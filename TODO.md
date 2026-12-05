@@ -10,6 +10,11 @@ Open work and known issues. Done items are removed; the git history has them.
     times. Make it incremental like `TextStructure`, or run it off the UI thread.
   - opening the file (`set_text`) takes about 20 s, most of it in highlighting and the issue check.
 
+- [ ] The GUI can't choose its config directory: `gui` takes `-c` (default `./openhasp-configs`) and fails without it, and
+  writes to `-o` (default `./output`). The menu entry of the AUR package (`packaging/openhasp-config-manager.desktop`) runs
+  in the home directory, so it needs `~/openhasp-configs` and writes `~/output`. Let the GUI open a directory (and
+  remember the last one), and keep its output in the config directory.
+
 ## 2. Editor
 
 - [ ] Move the GUI to Qt Quick: `docs/qt-quick-migration.md` (its table "Where we are" says what is next).
