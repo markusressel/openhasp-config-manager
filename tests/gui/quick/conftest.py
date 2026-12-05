@@ -55,18 +55,46 @@ def no_motion(monkeypatch: pytest.MonkeyPatch) -> None:
 def no_popups(qapp) -> Iterator[None]:
     """
     Fails a test in which a popup window shows: it grabs the keyboard and the mouse (on X11 the whole display). Popups
-    of QML stay items of the window (`popupType: Popup.Item`).
+    of QML stay items of the window (`popupType: Popup.Item`). Every window that shows is checked as it shows: a test
+    closes its popups before it ends.
     """
-    yield
-    from PyQt6.QtCore import Qt
-    from PyQt6.QtGui import QGuiApplication
+    from PyQt6.QtCore import QEvent, QObject, Qt
+    from PyQt6.QtGui import QWindow
 
-    popups = [
-        window.objectName() or type(window).__name__
-        for window in QGuiApplication.topLevelWindows()
-        if window.isVisible() and window.type() == Qt.WindowType.Popup
-    ]
+    popups: list[str] = []
+    kinds = (Qt.WindowType.Popup, Qt.WindowType.ToolTip)
+
+    class Watcher(QObject):
+        def eventFilter(self, watched: QObject | None, event: QEvent | None) -> bool:
+            if (
+                event is not None
+                and event.type() == QEvent.Type.Show
+                and isinstance(watched, QWindow)
+                and watched.type() in kinds
+            ):
+                popups.append(watched.objectName() or type(watched).__name__)
+            return False
+
+    watcher = Watcher()
+    qapp.installEventFilter(watcher)
+    yield
+    qapp.removeEventFilter(watcher)
     assert popups == [], f"popup windows showed: {popups}"
+
+
+@pytest.fixture(autouse=True)
+def python_errors(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """
+    Fails a test in which Python code that Qt called raised: a slot, a backend's method, the icon provider (an icon name
+    that is no icon). With Python's own `sys.excepthook` PyQt aborts the process there, and with it the whole test run.
+    """
+    import sys
+    import traceback
+
+    raised: list[str] = []
+    monkeypatch.setattr(sys, "excepthook", lambda *error: raised.append("".join(traceback.format_exception(*error))))
+    yield
+    assert not raised, "Python raised while Qt called it:\n" + "\n".join(raised)
 
 
 @pytest.fixture
