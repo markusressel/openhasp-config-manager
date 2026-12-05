@@ -61,6 +61,17 @@ class Slot(StrEnum):
         return Slot.of(self.side, not self.secondary)
 
 
+LAYOUT_VERSION = 2
+"""
+The version of the remembered arrangement (`ToolWindowLayout.to_json`), shared by the widget and the Qt Quick window. It
+goes up when the views change in a way that an older arrangement would put them in a bad place (2: the Files tree got a
+view of its own, the Plates view went into the Devices view).
+"""
+LAYOUT_KEY = f"window/tool_windows_v{LAYOUT_VERSION}"
+"""The QSettings key of the remembered arrangement."""
+SHOW_RAILS_KEY = "window/show_rails"
+"""The QSettings key of whether the rails show."""
+
 DEFAULT_SIZES = {Side.LEFT: 280, Side.RIGHT: 360, Side.BOTTOM: 280}
 """The size of a place across the window while it has none remembered: the width of a column, the height of the bottom."""
 

@@ -1,2 +1,13 @@
 module Ohcm.Window
 Main 1.0 Main.qml
+AppMenu 1.0 AppMenu.qml
+AppMenuBar 1.0 AppMenuBar.qml
+Chrome 1.0 Chrome.qml
+Rail 1.0 Rail.qml
+RailButton 1.0 RailButton.qml
+ToolHandle 1.0 ToolHandle.qml
+ToolHost 1.0 ToolHost.qml
+ToolSide 1.0 ToolSide.qml
+ToolView 1.0 ToolView.qml
+ToolWindowArea 1.0 ToolWindowArea.qml
+ToolWindowHeader 1.0 ToolWindowHeader.qml

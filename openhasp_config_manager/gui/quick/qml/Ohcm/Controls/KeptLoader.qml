@@ -11,6 +11,9 @@
 // shows (a `Skeleton`): only when the build takes longer than `Theme.placeholderDelay`, so a fast build shows no
 // placeholder; the placeholder then fades out and the content fades in.
 //
+// Instead of a `sourceComponent` it takes a QML file (`source`) with the `properties` its root gets as it is made: a
+// component made elsewhere can't get its required properties through a Loader.
+//
 // The Loader is inside, beside the placeholder, and stays invisible until the content is made: a Loader puts what it
 // builds into the window while it builds it (before its `item` is set), so a page would show half of itself.
 import QtQuick
@@ -19,6 +22,9 @@ import Ohcm
 Item {
     id: kept
     property alias sourceComponent: loader.sourceComponent
+    // a QML file to make instead of `sourceComponent`, and the initial properties of its root
+    property url source
+    property var properties: ({})
     property alias asynchronous: loader.asynchronous
     readonly property alias item: loader.item
     readonly property alias status: loader.status
@@ -89,6 +95,7 @@ Item {
             item.parent = visible ? loader : null
     }
     onShownChanged: if (shown) visited = true
+    onSourceChanged: loader.setSource(source, properties)
     onVisibleChanged: {
         if (!visible) hold()
         park()
@@ -96,6 +103,8 @@ Item {
     onMadeChanged: if (made) ready = true
     onReadyChanged: if (ready) settleFrames = 2
     Component.onCompleted: {
+        // a Loader that isn't active yet keeps the file and the properties until it is
+        if (source.toString() !== "") loader.setSource(source, properties)
         if (shown) visited = true
         if (made) ready = true
         hold()

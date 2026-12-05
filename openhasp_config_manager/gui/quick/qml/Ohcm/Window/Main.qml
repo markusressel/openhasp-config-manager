@@ -1,5 +1,5 @@
-// The window in Qt Quick (`OHCM_GUI=quick`): a placeholder until the shell (tool window rails, menus, status bar,
-// dialogs) and the parts arrive. `app` is the root of the backends (`gui/quick/app.py`).
+// The window in Qt Quick (`OHCM_GUI=quick`): the menus, the tool windows around the center, and a placeholder in the
+// center until the tabs and the preview arrive. `app` is the root of the backends (`gui/quick/app.py`).
 import QtQuick
 import QtQuick.Controls
 import Ohcm
@@ -16,27 +16,55 @@ ApplicationWindow {
     visible: true
     title: "openHASP Config Manager"
 
-    Column {
-        objectName: "placeholder"
-        anchors.centerIn: parent
-        spacing: Theme.space.s
+    menuBar: AppMenuBar { commands: window.app.commands }
 
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            name: "tablet-dashboard"
-            size: Theme.iconSize.xlarge
-            color: Theme.colors.text_muted
+    // the keys of the menus, wherever the focus is in the application
+    Instantiator {
+        model: window.app.commands.shortcuts
+        delegate: Shortcut {
+            required property var modelData
+            objectName: "shortcut_" + modelData.id
+            sequence: modelData.sequence
+            context: Qt.ApplicationShortcut
+            enabled: window.app.commands.enabledMap[modelData.id]
+            onActivated: window.app.commands.trigger(modelData.id)
         }
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "The window in Qt Quick is being built"
-            font.pointSize: Theme.fontSize.section
-        }
-        Label {
-            objectName: "config_dir"
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: window.app.configDir
-            color: Theme.colors.text_muted
+    }
+
+    ToolWindowArea {
+        anchors.fill: parent
+        app: window.app
+
+        Item {
+            anchors.fill: parent
+            Column {
+                objectName: "center_placeholder"
+                x: Math.round((parent.width - width) / 2)
+                y: Math.round((parent.height - height) / 2)
+                spacing: Theme.space.s
+
+                Icon {
+                    x: Math.round((parent.width - width) / 2)
+                    name: "tablet-dashboard"
+                    size: Theme.iconSize.xlarge
+                    color: Theme.colors.text_muted
+                }
+                Label {
+                    x: Math.round((parent.width - width) / 2)
+                    width: Math.ceil(implicitWidth)
+                    height: Math.ceil(implicitHeight)
+                    text: "The window in Qt Quick is being built"
+                    font.pointSize: Theme.fontSize.section
+                }
+                Label {
+                    objectName: "config_dir"
+                    x: Math.round((parent.width - width) / 2)
+                    width: Math.ceil(implicitWidth)
+                    height: Math.ceil(implicitHeight)
+                    text: window.app.configDir
+                    color: Theme.colors.text_muted
+                }
+            }
         }
     }
 }

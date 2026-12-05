@@ -111,6 +111,14 @@ class Size:
     """The size the main window opens with, as far as the screen allows."""
     DIALOG_WIDTH = 460
     """The widest a dialog gets: a card, not a page."""
+    RAIL = 28
+    """The thickness of a tool window rail: its buttons are as wide (left, right) or as high (bottom)."""
+    TOOL_HEADER = 28
+    """The height of the header of a tool window (its title, its buttons)."""
+    TOOL_MINIMUM = 120
+    """The smallest a tool window gets in either direction while its side is open."""
+    CENTER_MINIMUM = 320
+    """The smallest the center (the preview) gets in either direction: the tool windows give way first."""
 
 
 class IconSize:
