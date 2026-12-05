@@ -194,7 +194,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   another place by dragging its button to another group or rail (a rail without buttons stays, to take drops), or with *Move to*
   in the button's context menu; the title bars
   of the docks can't be dragged. `ToolWindowLayout` is the only arrangement: `apply_layout` builds the docks from it, and it is
-  remembered with the sizes of the places in the `window/tool_windows_v<LAYOUT_VERSION>` setting (*Restore default layout* resets it;
+  remembered with the sizes of the places in the `window/tool_windows_v<LAYOUT_VERSION>` setting (`LAYOUT_KEY` of the domain module, shared with the Qt Quick window) (*Restore default layout* resets it;
   bump `LAYOUT_VERSION` when a remembered arrangement would put new or changed docks in a bad place). Pass
   `icon=` (mdi6), `slot=` (its first place), `is_open=` and `compact=` (as high as its content, like the Devices list) to `_add_dock`, and add its `toggleViewAction()` to the View menu
   (`menus.py`); a dock without them still gets a button (at the bottom left, closed); one that can't be closed, like the preview,
@@ -260,6 +260,11 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
   `OHCM_SHOTS=<dir>` for those of the tests) after a change of the look, in both themes.
 - **Whole pixels.** A box at half a pixel draws blurred edges, and so does everything after it in a row: round what
   comes from text widths or ratios (`Math.ceil(implicitWidth)`, `Math.round(x)`); the gallery test checks the controls.
+- **Tool windows and menus.** The views around the center are `ToolWindows` (`gui/quick/window/tool_windows.py`,
+  `app.toolWindows`, QML `ToolWindowArea` in `Ohcm.Window`): a part shows its view with `toolWindows.provide(name, url)`
+  (a QML file whose root has `required property QtObject app`) and listens to `viewOpened`/`viewVisible`. The menus are
+  data (`gui/quick/window/menus.py`); what an entry does is registered with `app.commands.add(id, run, enabled=, checked=)`
+  (`commands.py`), and the menu bar and the shortcuts of the window are built from it.
 - Never block the main thread (`run_async` of `gui/qt/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both
   apply to the quick window as to the widgets.
 

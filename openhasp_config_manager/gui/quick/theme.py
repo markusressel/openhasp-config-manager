@@ -132,7 +132,7 @@ class Theme(QObject):
         `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
         `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `paneGripWidth`, `paneGripHeight`, `windowWidth`,
-        `windowHeight` and `dialogWidth`.
+        `windowHeight`, `dialogWidth`, `rail`, `toolHeader`, `toolMinimum` and `centerMinimum`.
         """
         return {
             "checkBox": Size.CHECK_BOX,
@@ -160,6 +160,10 @@ class Theme(QObject):
             "windowWidth": Size.WINDOW_WIDTH,
             "windowHeight": Size.WINDOW_HEIGHT,
             "dialogWidth": Size.DIALOG_WIDTH,
+            "rail": Size.RAIL,
+            "toolHeader": Size.TOOL_HEADER,
+            "toolMinimum": Size.TOOL_MINIMUM,
+            "centerMinimum": Size.CENTER_MINIMUM,
         }
 
     @pyqtProperty("QVariantMap", constant=True)

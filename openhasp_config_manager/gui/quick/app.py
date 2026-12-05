@@ -19,6 +19,9 @@ from PyQt6.QtQuick import QQuickWindow
 from PyQt6.QtWidgets import QApplication
 
 from openhasp_config_manager.gui.quick.engine import make_engine
+from openhasp_config_manager.gui.quick.window.commands import Commands
+from openhasp_config_manager.gui.quick.window.menus import window_menus
+from openhasp_config_manager.gui.quick.window.tool_windows import ToolWindows
 from openhasp_config_manager.gui.splash import mark, step
 from openhasp_config_manager.manager import ConfigManager
 
@@ -52,11 +55,25 @@ class App(QObject):
         self.deps = deps
         self._parts: dict[str, QObject] = {}
         """The backends of the parts by their names (none yet), each parented to the app."""
+        self._commands = Commands(self)
+        self._tool_windows = ToolWindows(parent=self)
+        self._tool_windows.register_commands(self._commands)
+        self._commands.set_menus(window_menus(self._tool_windows.menu_views()))
 
     @pyqtProperty(str, constant=True)
     def configDir(self) -> str:
         """The config directory, as the user gave it."""
         return str(self.deps.config_manager.cfg_root)
+
+    @pyqtProperty(QObject, constant=True)
+    def commands(self) -> Commands:
+        """The menus as data and what their entries do (`window/commands.py`)."""
+        return self._commands
+
+    @pyqtProperty(QObject, constant=True)
+    def toolWindows(self) -> ToolWindows:
+        """The views around the center and their rails (`window/tool_windows.py`)."""
+        return self._tool_windows
 
     @pyqtProperty("QVariantMap", constant=True)
     def parts(self) -> dict[str, QObject]:

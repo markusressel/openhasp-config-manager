@@ -9,7 +9,7 @@ written to be picked up again in a new context window: read "Where we are" first
 | Phase | State | PR |
 |---|---|---|
 | 0. Decide: baseline, spikes of the risks | done: go | #316 |
-| 1. Foundation | in progress: 1a infrastructure done, 1b shell and shared state next | 1a: phase-1-infra |
+| 1. Foundation | in progress: 1a infrastructure done, 1b shell and shared state: tool windows and menus as data done | 1a: phase-1-infra, 1b: phase-1b-tool-windows |
 | 2. Parts, in parallel | not started | |
 | 3. Integration | not started | |
 | 4. Switch-over: delete `gui/qt` | not started | |
@@ -313,3 +313,11 @@ states, fields and popups in the style; Markus looks at it.
   from xtouch-daemon, `OHCM_GUI=quick` with a placeholder window, `tests/gui/quick/` (branch `qt-quick/phase-1-infra`).
 - 2026-12-05: review of 1a: the controls on whole pixels (copied from xtouch-daemon, they placed what followed a text at
   fractions), `no_popups` checks every window as it shows, `python_errors`, no QML cache of the tests in `~/.cache`.
+- 2026-12-05: Phase 1b, step 7 (with the generic part of step 6): the tool windows and the menus as data (branch
+  `qt-quick/phase-1b-tool-windows`). `ToolWindows` (`gui/quick/window/tool_windows.py`, `app.toolWindows`) with a `Place`
+  per slot (its buttons a `KeyedListModel`) and the views as a `KeyedListModel`; the QML of Spike 3 split into
+  `ToolWindowArea`, `Rail`, `RailButton`, `ToolSide`, `ToolHost`, `ToolHandle`, `ToolView`, `ToolWindowHeader`; a part
+  shows its view with `toolWindows.provide(name, url)`. The menus are data (`window/menus.py`) and `Commands`
+  (`window/commands.py`, `app.commands`) runs their entries; `AppMenuBar`/`AppMenu` and the shortcuts of `Main` are built
+  from it, with the View menu's tool windows (Alt+1..7), *Tool window bars* and *Restore default layout*.
+  `LAYOUT_KEY`, `SHOW_RAILS_KEY` and `DEFAULT_SIZES` moved to the domain module, which got `open_view`, `has_size`, `size`.
