@@ -172,7 +172,8 @@ The backends above are made (`gui/quick/shared/`, `gui/quick/window/dialogs.py`)
 - `ActiveEditor` (`gui/quick/shared/follow.py`, planned for 1b-iii) is made now: Python that follows the signals of
   `tabs.editor` across tab switches.
 - Not made in 1b-i: the shell, menus, status bar, tool windows, `DraftActions`, the state file, the part stubs,
-  `errors.listen` to the status bar, the logs and screenshots of the devices (1b-ii, 1b-iii).
+  `errors.listen` to the status bar, the logs and screenshots of the devices (1b-ii, 1b-iii). Of §0b, `DEFAULT_SIZES`,
+  `ToolWindowLayout.open_view` and `has_size` come with the tool windows (step 7).
 - These classes duplicate logic of the widget classes (`PageLayoutEditorWidget`, `DeviceTabs`, `MainWindow`, the widget
   `PlateLink`), accepted until Phase 4 deletes `gui/qt`.
 
