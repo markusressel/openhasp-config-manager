@@ -81,6 +81,10 @@ pip3 install 'openhasp-config-manager[gui]'
 openhasp-config-manager gui -c "./openhasp-configs"
 ```
 
+While the GUI starts, a splash screen shows (the first start after an install or upgrade can take a few seconds). It needs
+Tk for Python (`tkinter`, on Arch Linux the package `tk`); without it, or without an X display, the GUI starts without
+one. How long each part of the start took is printed when the window shows.
+
 ## Working with an LLM next to the GUI
 
 The config files are plain text, so an LLM (or any tool) can edit them while the GUI is open. For context the files don't

@@ -42,7 +42,7 @@ dependencies = [
 gui = ["PyQt6>=6.12.0", "QtAwesome>=1.4.2", "qt-themes>=0.4.0", "pfzy>=0.3.4", "watchdog>=7.1.0", "segno>=1.6.6"]
 
 [project.scripts]
-openhasp-config-manager = "openhasp_config_manager.cli:cli"
+openhasp-config-manager = "openhasp_config_manager.launcher:main"
 
 [project.urls]
 homepage = "https://github.com/markusressel/openhasp-config-manager"
