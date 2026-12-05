@@ -1,8 +1,8 @@
 """
 What the entries of the menus do (`menus.py`): `Commands` holds the menus as data for QML, and a command per entry `id`
 that runs it and says whether it is enabled and checked. QML shows `menus`, binds `shortcuts`, reads `enabledMap` and
-`checkedMap` (complete: every entry of the menus has its key, also one no command is registered for yet, which is off),
-and calls `trigger(id)`.
+`checkedMap` (complete: every entry of the menus has its key, also one no command is registered for yet, which is off,
+and so has every registered command, also one of no entry), and calls `trigger(id)`.
 
 A backend registers its entries with `add(id, run, enabled=..., checked=...)` and tells when their state may have
 changed with `refresh()` (or `refresh_on(signal)`).
@@ -68,7 +68,8 @@ class Commands(QObject):
 
     def refresh(self) -> None:
         """Asks every command for its state again; QML hears of it only if it changed."""
-        ids = [item["id"] for item in flat(self._menus)]
+        # also a command of no entry (a button of a toolbar may bind to it)
+        ids = list(dict.fromkeys([*(item["id"] for item in flat(self._menus)), *self._commands]))
         enabled = {id: id in self._commands and self._commands[id].enabled() for id in ids}
         checked = {id: self._is_checked(id) for id in ids}
         if enabled != self._enabled or checked != self._checked:

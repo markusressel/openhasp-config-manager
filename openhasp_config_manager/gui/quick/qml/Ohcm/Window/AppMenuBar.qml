@@ -33,7 +33,9 @@ Chrome {
         if (byKey) menuItems[index].currentIndex = 0
     }
     function step(by) {
-        const next = (open + by + menuItems.length) % menuItems.length
+        // the menus there are now: `menuItems` keeps those of menus that went when the menus change
+        const count = commands.menus.length
+        const next = (open + by + count) % count
         show(next, true)
     }
     function registerMenu(index, menu) {

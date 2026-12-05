@@ -85,9 +85,9 @@ Chrome {
         readonly property int at: here ? Math.round(rail.markAt(target.slot, target.index)) : 0
         visible: here
         color: Theme.colors.accent
-        x: rail.vertical ? Theme.space.xxs : at - 1
-        y: rail.vertical ? at - 1 : Theme.space.xxs
-        width: rail.vertical ? rail.width - 2 * Theme.space.xxs : 2
-        height: rail.vertical ? 2 : rail.height - 2 * Theme.space.xxs
+        x: rail.vertical ? Theme.space.xxs : at - Math.floor(Theme.focusWidth / 2)
+        y: rail.vertical ? at - Math.floor(Theme.focusWidth / 2) : Theme.space.xxs
+        width: rail.vertical ? rail.width - 2 * Theme.space.xxs : Theme.focusWidth
+        height: rail.vertical ? Theme.focusWidth : rail.height - 2 * Theme.space.xxs
     }
 }

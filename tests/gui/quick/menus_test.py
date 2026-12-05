@@ -56,11 +56,12 @@ def test_commands_say_for_every_entry_whether_it_is_enabled_and_checked(qapp):
     ran: list[str] = []
     commands.add("a", lambda: on.update(a=not on["a"]), checked=lambda: on["a"])
     commands.add("b", lambda: ran.append("b"), enabled=lambda: on["a"])
+    commands.add("button", lambda: None)
     commands.refresh_on(state.changed)
 
-    # complete: also an entry no command is registered for (off)
-    assert commands.enabledMap == {"a": True, "b": False, "later": False}
-    assert commands.checkedMap == {"a": False, "b": False, "later": False}
+    # complete: also an entry no command is registered for (off), and a command of no entry (a button's)
+    assert commands.enabledMap == {"a": True, "b": False, "later": False, "button": True}
+    assert commands.checkedMap == {"a": False, "b": False, "later": False, "button": False}
 
     # an entry that is off does nothing
     commands.trigger("b")
