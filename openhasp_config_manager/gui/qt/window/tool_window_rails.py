@@ -33,6 +33,9 @@ from PyQt6.QtWidgets import (
 
 from openhasp_config_manager.gui.dimensions import UiDimensions
 from openhasp_config_manager.gui.domain.tool_window_rails import (
+    DEFAULT_SIZES,
+    LAYOUT_KEY,
+    SHOW_RAILS_KEY,
     RailClick,
     Side,
     Slot,
@@ -51,19 +54,12 @@ OPEN_PROPERTY = "railOpen"
 BUTTON_PROPERTY = "railButton"
 COMPACT_PROPERTY = "railCompact"
 
-# the arrangement of the docks; the version goes up when the docks change in a way that an older arrangement would put
-# them in a bad place (2: the Files tree got a dock of its own, the Plates dock went into the Devices dock)
-LAYOUT_VERSION = 2
-LAYOUT_KEY = f"window/tool_windows_v{LAYOUT_VERSION}"
-SHOW_RAILS_KEY = "window/show_rails"
 # what a dragged button carries: the object name of its dock
 MIME_TYPE = "application/x-openhasp-config-manager-tool-window"
 
 DEFAULT_ICON = "dock-window"
 # the place of a dock that wasn't described
 DEFAULT_SLOT = Slot.BOTTOM_LEFT
-# the size of a place across the window while it has none remembered: the width of a column, the height of the bottom
-DEFAULT_SIZES = {Side.LEFT: 280, Side.RIGHT: 360, Side.BOTTOM: 280}
 
 _TOOLBAR_AREAS = {
     Side.LEFT: Qt.ToolBarArea.LeftToolBarArea,

@@ -123,6 +123,28 @@ class Ui:
         MOUSE.mouseClick(self.window, button, Qt.KeyboardModifier.NoModifier, point)
         self.settle()
 
+    def drag(
+        self,
+        start: QPoint,
+        end: QPoint,
+        steps: int = 12,
+        halfway: Optional[Callable[[], None]] = None,
+    ) -> None:
+        """
+        Drags with the left button from `start` to `end` (points of the window) in `steps`, as a user does; `halfway()`
+        runs at the end of the way, before the button is let go. QTest, not QMouseEvents of our own: those (without the
+        state QTest keeps) let a `DragHandler` start on a plain click.
+        """
+        self.grab()
+        MOUSE.mousePress(self.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+        for step in range(1, steps + 1):
+            MOUSE.mouseMove(self.window, start + (end - start) * step / steps)
+            QGuiApplication.processEvents()
+        if halfway is not None:
+            halfway()
+        MOUSE.mouseRelease(self.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+        self.settle()
+
     @staticmethod
     def reachable(item: QQuickItem) -> bool:
         """Whether the middle of `item` is inside every clipping item above it: a click there reaches it."""

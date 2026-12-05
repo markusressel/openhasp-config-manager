@@ -16,10 +16,10 @@ SHOTS = os.environ.get("OHCM_SHOTS")
 
 
 @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])
-def test_the_window_shows_its_placeholder(make_ui, mode):
+def test_the_window_shows_its_center_placeholder(make_ui, mode):
     ui = make_ui(mode=mode)
 
-    assert ui.shows("placeholder")
+    assert ui.shows("center_placeholder")
     assert ui.text("config_dir") == str(TestBase.cfg_root)
     image = ui.grab(Path(SHOTS) / f"window_{mode}.png" if SHOTS else None)
     assert not image.isNull()

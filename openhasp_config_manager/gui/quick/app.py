@@ -6,7 +6,8 @@ window; `run_quick` shows the window until it closes. Started with `OHCM_GUI=qui
 Each part of the window gets a backend here and its QML in a module of its own (`qml/Ohcm/<Part>`). The owners of shared
 state are direct attributes (`docs/qt-quick-phase-1b.md`): `config` (the config directory, its devices, changes on disk),
 `drafts` (Python only), `plates` (connections and Live preview), `tabs` (the tabs and their `EditorState`s), `dialogs`,
-`status` and `ui_session` (Python only). The window is a placeholder so far: the shell and the rails come next.
+`status` and `ui_session` (Python only); `commands` (the menus as data) and `toolWindows` (the views around the center).
+The center of the window is a placeholder so far: the shell comes next.
 """
 
 import logging
@@ -28,6 +29,9 @@ from openhasp_config_manager.gui.quick.shared.drafts import Drafts
 from openhasp_config_manager.gui.quick.shared.plates import Plates
 from openhasp_config_manager.gui.quick.shared.tabs import Tabs
 from openhasp_config_manager.gui.quick.window.dialogs import Asker, Dialogs
+from openhasp_config_manager.gui.quick.window.commands import Commands
+from openhasp_config_manager.gui.quick.window.menus import window_menus
+from openhasp_config_manager.gui.quick.window.tool_windows import ToolWindows
 from openhasp_config_manager.gui.splash import mark, step
 from openhasp_config_manager.manager import ConfigManager
 
@@ -83,6 +87,10 @@ class App(QObject):
         self._plates = Plates(self._status, self.asker, lambda: self._config.deviceNames, parent=self)
         self._config.devicesChanged.connect(self._plates.rowsChanged)
         self._tabs = Tabs(self._config, self.drafts, self._plates, self._status, self.asker, self.ui_session, parent=self)
+        self._commands = Commands(self)
+        self._tool_windows = ToolWindows(parent=self)
+        self._tool_windows.register_commands(self._commands)
+        self._commands.set_menus(window_menus(self._tool_windows.menu_views()))
 
     def start(self) -> None:
         """Analyze the config directory and open the tabs of the last session (in the background)."""
@@ -118,6 +126,16 @@ class App(QObject):
     @pyqtProperty(QObject, constant=True)
     def status(self) -> OperationStatus:
         return self._status
+
+    @pyqtProperty(QObject, constant=True)
+    def commands(self) -> Commands:
+        """The menus as data and what their entries do (`window/commands.py`)."""
+        return self._commands
+
+    @pyqtProperty(QObject, constant=True)
+    def toolWindows(self) -> ToolWindows:
+        """The views around the center and their rails (`window/tool_windows.py`)."""
+        return self._tool_windows
 
 
 class QmlError(RuntimeError):

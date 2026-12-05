@@ -119,6 +119,16 @@ screen state per device (out of `DeviceControlsWidget.screen_state`: `screen(nam
 - `tool_windows.py`, `ToolWindows`: Spike 3's backend with the real views; `rails` and `views` as `KeyedListModel`s;
   `compact`, `showRails`; `open(name)`, `isOpen(name)`, `viewOpened(str, bool)`, `viewVisible`. Same `LAYOUT_KEY` and dock
   names as the widgets.
+  *As built (step 7)*: at `app.toolWindows` for now (the `Shell` may hold it later). The rails are a `Place` per slot
+  (`places.<slot>`: `buttons` a `KeyedListModel`, `shown`, `width`/`height`, `hasSize`, `compact`), the views one
+  `KeyedListModel` (`title`, `icon`, `slot`, `label`, `open`, `compact`, `source`). `viewVisible(name, bool)` is a signal,
+  `isVisible(name)` asks; also `close`, `toggle`, `move`, `restore_default_layout()`. A part shows its view with
+  `provide(name, url)` (a QML file whose root has `required property QtObject app`), so it edits nothing of the window.
+- *As built (step 6, the generic part)*: the menus as data are `menus.py` (xtouch-daemon's format: `entry`, `submenu`,
+  `menu`, `SEPARATOR`, `flat`, `shortcuts`; `window_menus(views)` has only the View menu so far), and what their entries do
+  is `Commands` (`commands.py`, `app.commands`: `menus`, `shortcuts`, `enabledMap`, `checkedMap`, `trigger(id)`; a backend
+  registers `add(id, run, enabled=, checked=)` and calls `refresh()`/`refresh_on(signal)`). The `Shell` gives these to QML
+  in place of its own `menus`/`shortcuts`/`enabledMap`/`checkedMap`/`trigger`, or holds `Commands`.
 - `draft_actions.py`, `DraftActions`: Save (with its confirmation), Revert, Deploy, Deploy-purge, through `Dialogs`,
   `config.wrote`, `tabs.mark_changed_in_background`; `deployProblems` (a `KeyedListModel`) shown by part 5.
 - `state_file.py`: `collect_gui_state(app, running)` (port of `gui_state_collector.py`), `GuiStatePublisher`, images through
@@ -173,7 +183,7 @@ The backends above are made (`gui/quick/shared/`, `gui/quick/window/dialogs.py`)
   `tabs.editor` across tab switches.
 - Not made in 1b-i: the shell, menus, status bar, tool windows, `DraftActions`, the state file, the part stubs,
   `errors.listen` to the status bar, the logs and screenshots of the devices (1b-ii, 1b-iii). Of §0b, `DEFAULT_SIZES`,
-  `ToolWindowLayout.open_view` and `has_size` come with the tool windows (step 7).
+  `ToolWindowLayout.open_view` and `has_size` came with the tool windows (step 7, #319).
 - These classes duplicate logic of the widget classes (`PageLayoutEditorWidget`, `DeviceTabs`, `MainWindow`, the widget
   `PlateLink`), accepted until Phase 4 deletes `gui/qt`.
 
@@ -224,6 +234,13 @@ Default places (names = the widget dock names, kept on purpose):
 | `page_jsonl_dock` | Page JSONL | code-json | BOTTOM_LEFT | no | 2 |
 | `logs_dock` | Logs | console | BOTTOM_RIGHT | no | 5 |
 
+*As built (step 7)*: `ToolWindowArea` takes the center as its content (`Main.qml` puts a placeholder there until
+`CenterArea`). A view (`ToolView`: `ToolWindowHeader` with its title, *Move to* and close, then the content in a
+`KeptLoader`, which got `source` and `properties` for that) is built when it first opens; while it builds the window is
+quiet (`Building`), so the first opening of a side doesn't grow, the later ones do. The sides and the rails move in whole
+pixels. The window's minimum size leaves room for the rails, the center and the open sides
+(`ToolWindowArea.minimumWidth`/`minimumHeight`), as the widget window's does. New tokens: `Theme.size.rail`, `toolHeader`, `toolMinimum`, `centerMinimum`.
+
 The preview is the center and can't be closed. Logs stream only while `logs_dock` is open; screenshots only while
 `live_device_dock` is visible.
 
@@ -234,8 +251,8 @@ Menus (port of `menus.py`, the editor's actions and `PlateLink`'s):
   `paste`, `duplicate` (Ctrl+D), `remove` (Del).
 - Page: `page.previous` (Alt+Left), `page.next` (Alt+Right), -, `plate.clear`.
 - Plate: `plate.live` (checkable), `plate.restore`, -, `deploy`.
-- View: `zoom.in`, `zoom.out`, `zoom.fit` (Ctrl+0, checkable), -, `tool.<name>` for the 7 views, `rails`, -, `layout.reset`,
-  -, Theme > `theme.dark` / `theme.light`.
+- View: `zoom.in`, `zoom.out`, `zoom.fit` (Ctrl+0, checkable), -, `tool.<name>` for the 7 views (Alt+1..7, in the order
+  of the widget window's View menu), `rails`, -, `layout.reset`, -, Theme > `theme.dark` / `theme.light`.
 - Help: `keys`.
 
 PgUp, PgDn and the nudge arrows are the preview's `Keys`, not menu entries.

@@ -61,6 +61,21 @@ class Slot(StrEnum):
         return Slot.of(self.side, not self.secondary)
 
 
+LAYOUT_VERSION = 2
+"""
+The version of the remembered arrangement (`ToolWindowLayout.to_json`), shared by the widget and the Qt Quick window. It
+goes up when the views change in a way that an older arrangement would put them in a bad place (2: the Files tree got a
+view of its own, the Plates view went into the Devices view).
+"""
+LAYOUT_KEY = f"window/tool_windows_v{LAYOUT_VERSION}"
+"""The QSettings key of the remembered arrangement."""
+SHOW_RAILS_KEY = "window/show_rails"
+"""The QSettings key of whether the rails show."""
+
+DEFAULT_SIZES = {Side.LEFT: 280, Side.RIGHT: 360, Side.BOTTOM: 280}
+"""The size of a place across the window while it has none remembered: the width of a column, the height of the bottom."""
+
+
 class RailClick(Enum):
     """What a click on the button of a view does, like in IntelliJ."""
 
@@ -157,6 +172,18 @@ class ToolWindowLayout:
         else:
             self.open.discard(name)
 
+    def open_view(self, name: str) -> List[str]:
+        """
+        Open a view: the other open view of its place closes.
+
+        :return: the views that closed
+        """
+        closed = self.others_open(name)
+        for other in closed:
+            self.open.discard(other)
+        self.open.add(name)
+        return closed
+
     def others_open(self, name: str) -> List[str]:
         """:return: the other open views of the place of a view: they close when it opens"""
         return [view for view in self.slots[self.slot_of(name)] if view != name and view in self.open]
@@ -164,6 +191,17 @@ class ToolWindowLayout:
     def shown(self, slot: Slot) -> Optional[str]:
         """:return: the open view of a place, None if none is open"""
         return next((view for view in self.slots[slot] if view in self.open), None)
+
+    def has_size(self, slot: Slot) -> bool:
+        """Whether a place has a size of its own (remembered, or set by the user), else it takes `DEFAULT_SIZES`."""
+        return slot in self.sizes
+
+    def size(self, slot: Slot) -> Tuple[int, int]:
+        """The size of a place as (width, height): its own, else `DEFAULT_SIZES` of its side in both directions."""
+        if slot in self.sizes:
+            return self.sizes[slot]
+        default = DEFAULT_SIZES[slot.side]
+        return default, default
 
     # --- arranging ---
 
