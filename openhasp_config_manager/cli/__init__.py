@@ -18,6 +18,7 @@ from openhasp_config_manager.cli.state import c_state
 from openhasp_config_manager.cli.upload import c_upload
 from openhasp_config_manager.cli.vars import c_vars
 from openhasp_config_manager.console import echo
+from openhasp_config_manager.gui import splash
 
 PARAM_CFG_DIR = "cfg_dir"
 PARAM_OUTPUT_DIR = "output_dir"
@@ -141,16 +142,24 @@ def gui(config_dir: Path, output_dir: Path):
     """
     Launches the GUI of openhasp-config-manager.
     """
+    # the splash screen started with the process (`launcher`), before the command line and Qt were loaded
+    start = splash.starting()
     try:
-        import PyQt6  # noqa: F401
-    except ImportError as e:
-        raise click.ClickException(
-            "The GUI needs the optional dependencies: pip install 'openhasp-config-manager[gui]' (PyQt6 is missing)"
-        ) from e
+        try:
+            import PyQt6  # noqa: F401
+        except ImportError as e:
+            raise click.ClickException(
+                "The GUI needs the optional dependencies: pip install 'openhasp-config-manager[gui]' (PyQt6 is missing)"
+            ) from e
 
-    from openhasp_config_manager.cli.gui import c_gui
+        with splash.step("Loading Qt and the modules of the GUI"):
+            from openhasp_config_manager.cli.gui import c_gui
+        splash.mark("the modules of the GUI")
 
-    c_gui(config_dir, output_dir)
+        c_gui(config_dir, output_dir, start)
+    finally:
+        if start is not None:
+            start.close()
 
 
 @cli.command(name="check")

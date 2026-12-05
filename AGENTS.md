@@ -47,6 +47,8 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 | `openhasp_config_manager/validation/`        | Validators for the processed files.                                           |
 | `openhasp_config_manager/openhasp_client/`   | `OpenHaspClient` (MQTT, HTTP, telnet) and the config/device models.           |
 | `openhasp_config_manager/gui/`               | PyQt6 GUI. `gui/domain/` holds Qt-free logic, `gui/qt/` the widgets.          |
+| `openhasp_config_manager/launcher.py`        | Entry point of the CLI: for `gui` it starts the splash screen before anything else loads. |
+| `openhasp_config_manager/gui/splash/`        | Splash screen: a Tk process (`screen.py`, stdlib only) and its Qt-free control. |
 | `openhasp_config_manager/haad/`              | haad integration: plate controllers, code-defined layouts (`layout/README.md`).|
 | `openhasp_config_manager/ad/`                | AppDaemon integration.                                                        |
 | `openhasp-configs/`                          | The user's own config directory (gitignored, see Agent guidelines).           |
@@ -210,6 +212,14 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   `LiveScreens` (`gui/qt/window/live_screens.py`) keeps a scheduler and the last image per open device and only wires the
   timer, `run_async` and the view (`gui/qt/widgets/live_screen_view.py`). Report new things that change the screen with
   `ConnectionController.screen_changed`.
+- **Splash screen** (`gui/splash/`): a process of its own in Tk, started by `launcher.main` before the command line and Qt are
+  imported (on a cold start that takes seconds). It runs `python -I -m openhasp_config_manager.gui.splash.screen VERSION`;
+  its standard input is the whole protocol: each line is what the start does now (shown once it lasted 1 s), EOF ends it,
+  so it ends with the GUI. The first paint of the main window ends it (`cli/gui.py`, `_when_painted`). Wrap new slow parts
+  of the start in `with step("..."):` (`gui.splash.step`): the splash screen shows a slow one, and the log gets one line with
+  the time of each part and a line for each step of 1 s or more. `screen.py` imports only the standard library and tkinter;
+  without a display or Tk there is no splash and the GUI starts as before. Its pictures (`base.png`, `sprites.png`) are made
+  by `scripts/splash.py` from `docs/images/icon.svg`: run it again after changing either.
 - **Logs**: `openhasp_client/logs.py` (Qt-free) parses the telnet output into `LogEntry`s (`segments()` are the parts a CLI or GUI styles)
   and `follow_logs` reconnects with a growing delay; the `logs` command and the Logs dock (`gui/qt/log_stream.py`, `widgets/log_view.py`)
   both use it. Each open device tab keeps its own log (`DeviceLogs`, `gui/qt/window/device_logs.py`) until the tab closes; the dock
