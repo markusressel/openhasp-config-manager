@@ -71,9 +71,11 @@ class QmlError(RuntimeError):
 def load_window(app: App, engine: QQmlApplicationEngine) -> QQuickWindow:
     """Loads the window (`Ohcm.Window/Main.qml`) for `app` into `engine`; raises `QmlError` for QML that fails."""
     problems: list[str] = []
-    engine.warnings.connect(lambda warnings: problems.extend(warning.toString() for warning in warnings))
+    # only while it loads: later warnings go to the log (`qtlog`), not into a list that grows as long as the window runs
+    listening = engine.warnings.connect(lambda warnings: problems.extend(warning.toString() for warning in warnings))
     engine.setInitialProperties({"app": app})
     engine.loadFromModule(WINDOW_MODULE, "Main")
+    engine.warnings.disconnect(listening)
     roots = engine.rootObjects()
     if not roots or problems:
         raise QmlError("\n".join(problems) or "the window did not load")
@@ -128,7 +130,9 @@ def when_drawn(window: QQuickWindow, drawn: Callable[[], None]) -> None:
         if done:
             return
         done = True
+        # not called again for every frame as long as the window lives (frames swapped meanwhile are queued: `done`)
+        window.frameSwapped.disconnect(connection)
         drawn()
 
     # Qt may swap the frames in its thread of rendering: queued, `first_frame` runs in this one
-    window.frameSwapped.connect(first_frame, Qt.ConnectionType.QueuedConnection)
+    connection = window.frameSwapped.connect(first_frame, Qt.ConnectionType.QueuedConnection)
