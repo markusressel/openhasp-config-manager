@@ -5,7 +5,7 @@
 #
 # Usage: packaging/aur/build-local.sh [<dir>] [<makepkg option>...]
 #
-#   <dir>               where to build (default: a new temporary directory); the packages end up there
+#   <dir>               where to build (default, or "": a new temporary directory); the packages end up there
 #   <makepkg option>    passed on to makepkg, e.g. --syncdeps to install missing dependencies with pacman
 #
 # The version is the one in pyproject.toml. Uncommitted changes are not part of the build.
@@ -28,12 +28,12 @@ pkg=openhasp-config-manager
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_dir="$(git -C "$script_dir" rev-parse --show-toplevel)"
 
+build_dir=""
 if [ $# -gt 0 ] && [[ "$1" != -* ]]; then
 	build_dir="$1"
 	shift
-else
-	build_dir="$(mktemp -d)"
 fi
+[ -n "$build_dir" ] || build_dir="$(mktemp -d)"
 mkdir -p "$build_dir"
 build_dir="$(cd "$build_dir" && pwd)"
 
