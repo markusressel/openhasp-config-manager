@@ -7,10 +7,11 @@ import Ohcm.Controls
 T.ToolTip {
     id: control
     popupType: T.Popup.Item
-    x: parent ? (parent.width - implicitWidth) / 2 : 0
-    y: parent ? parent.height + Theme.space.xs : 0
-    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
-                            implicitContentWidth + leftPadding + rightPadding)
+    // on whole pixels: a tooltip at half a pixel draws its edges and text blurred
+    x: parent ? Math.round((parent.width - implicitWidth) / 2) : 0
+    y: parent ? Math.round(parent.height) + Theme.space.xs : 0
+    implicitWidth: Math.ceil(Math.max(implicitBackgroundWidth + leftInset + rightInset,
+                                      implicitContentWidth + leftPadding + rightPadding))
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
     margins: Theme.space.s

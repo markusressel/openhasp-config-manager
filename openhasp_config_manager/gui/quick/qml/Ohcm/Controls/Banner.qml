@@ -12,7 +12,7 @@ Rectangle {
     readonly property color hue: Theme.tone(tone)
 
     implicitHeight: layout.implicitHeight + 2 * Theme.space.s
-    implicitWidth: layout.implicitWidth + 2 * Theme.space.m
+    implicitWidth: Math.ceil(layout.implicitWidth + 2 * Theme.space.m)
     radius: Theme.radius.small
     color: Theme.tint(hue, Theme.wash.rest)
     Rectangle { width: 3; height: parent.height; color: banner.hue; radius: 1 }

@@ -20,7 +20,7 @@ AbstractButton {
     topPadding: Theme.space.xxs
     bottomPadding: Theme.space.xxs
     spacing: Theme.space.xs
-    implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
+    implicitWidth: Math.ceil(contentItem.implicitWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(Theme.size.pillHeight, contentItem.implicitHeight + topPadding + bottomPadding)
     Accessible.role: clickable ? Accessible.Button : Accessible.StaticText
 

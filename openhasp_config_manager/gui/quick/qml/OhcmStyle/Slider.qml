@@ -15,8 +15,8 @@ T.Slider {
     hoverEnabled: true
 
     handle: Rectangle {
-        x: control.leftPadding + (control.horizontal ? control.visualPosition * (control.availableWidth - width) : (control.availableWidth - width) / 2)
-        y: control.topPadding + (control.horizontal ? (control.availableHeight - height) / 2 : control.visualPosition * (control.availableHeight - height))
+        x: Math.round(control.leftPadding + (control.horizontal ? control.visualPosition * (control.availableWidth - width) : (control.availableWidth - width) / 2))
+        y: Math.round(control.topPadding + (control.horizontal ? (control.availableHeight - height) / 2 : control.visualPosition * (control.availableHeight - height)))
         implicitWidth: Theme.size.sliderHandle
         implicitHeight: Theme.size.sliderHandle
         radius: width / 2
@@ -41,9 +41,9 @@ T.Slider {
         scale: control.horizontal && control.mirrored ? -1 : 1
         opacity: control.enabled ? 1 : Theme.disabledOpacity
         Rectangle {
-            y: control.horizontal ? 0 : control.visualPosition * parent.height
-            width: control.horizontal ? control.position * parent.width : Theme.size.sliderTrack
-            height: control.horizontal ? Theme.size.sliderTrack : control.position * parent.height
+            y: control.horizontal ? 0 : Math.round(control.visualPosition * parent.height)
+            width: control.horizontal ? Math.round(control.position * parent.width) : Theme.size.sliderTrack
+            height: control.horizontal ? Theme.size.sliderTrack : Math.round(control.position * parent.height)
             radius: parent.radius
             color: Theme.colors.accent
         }

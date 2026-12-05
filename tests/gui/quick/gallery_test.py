@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPointF, Qt
 
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick.engine import QML
@@ -225,6 +225,24 @@ def test_every_control_loads_without_warnings(make_qml, mode):
     assert ui.shows("style")
     assert ui.shows("controls")
     ui.grab(Path(SHOTS) / f"gallery_{mode}.png" if SHOTS else None)
+
+
+def test_every_control_sits_on_whole_pixels(make_qml):
+    """
+    A box at half a pixel draws its edges blurred, and so does everything after it in a row: the controls round the
+    widths that come from texts. Texts themselves may be as wide as their glyphs.
+    """
+    ui = make_qml(GALLERY)
+
+    texts = ("QQuickText", "QQuickTextInput", "QQuickTextEdit")
+    blurred = []
+    for item in ui.all_items():
+        if not item.isVisible() or any(item.inherits(kind) for kind in texts):
+            continue
+        at = item.mapToScene(QPointF(0, 0))
+        if at.x() != round(at.x()) or at.y() != round(at.y()):
+            blurred.append(f"{item.objectName() or item.metaObject().className()} at {at.x()}, {at.y()}")
+    assert blurred == []
 
 
 def test_popups_open_inside_the_window(make_qml):

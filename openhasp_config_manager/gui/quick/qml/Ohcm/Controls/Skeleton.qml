@@ -44,8 +44,8 @@ Column {
     Bar {
         visible: skeleton.titled
         level: skeleton.level(0)
-        width: Math.max(0, skeleton.width - 2 * skeleton.padding) * 0.3
-        height: Theme.controlHeight * 0.6
+        width: Math.round(Math.max(0, skeleton.width - 2 * skeleton.padding) * 0.3)
+        height: Math.round(Theme.controlHeight * 0.6)
     }
     Repeater {
         model: skeleton.rows
@@ -58,13 +58,13 @@ Column {
             readonly property real share: 0.4 + 0.1 * ((index * 7) % 4)
             Bar {
                 level: row.level
-                width: skeleton.nameWidth * (0.6 + 0.1 * ((row.index * 3) % 4))
-                height: Theme.controlHeight * 0.5
+                width: Math.round(skeleton.nameWidth * (0.6 + 0.1 * ((row.index * 3) % 4)))
+                height: Math.round(Theme.controlHeight * 0.5)
                 anchors.verticalCenter: parent.verticalCenter
             }
             Bar {
                 level: row.level
-                width: Math.max(0, skeleton.width - 2 * skeleton.padding - skeleton.nameWidth - row.spacing) * row.share
+                width: Math.round(Math.max(0, skeleton.width - 2 * skeleton.padding - skeleton.nameWidth - row.spacing) * row.share)
                 height: Theme.controlHeight
             }
         }

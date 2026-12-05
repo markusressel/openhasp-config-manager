@@ -16,7 +16,7 @@ AbstractButton {
 
     height: parent ? parent.height : implicitHeight
     implicitHeight: Theme.controlHeight - 2 * Theme.size.segmentInset
-    implicitWidth: content.implicitWidth + leftPadding + rightPadding
+    implicitWidth: Math.ceil(content.implicitWidth + leftPadding + rightPadding)
     width: shown ? implicitWidth : 0
     visible: width > 0
     clip: true

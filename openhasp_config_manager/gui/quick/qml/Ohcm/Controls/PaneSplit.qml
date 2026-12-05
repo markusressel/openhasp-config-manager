@@ -12,8 +12,8 @@ Item {
     default property list<Item> panes
     readonly property real handleWidth: Theme.space.m
     readonly property real total: Math.max(0, width - handleWidth)
-    // the room of the first pane, within what both panes need (the first one gives way where they don't both fit)
-    readonly property real firstWidth: Math.max(0, Math.min(Math.max(total * share, minimumFirst), total - minimumSecond))
+    // the room of the first pane, within what both panes need (the first one gives way where they don't both fit), in whole pixels
+    readonly property real firstWidth: Math.round(Math.max(0, Math.min(Math.max(total * share, minimumFirst), total - minimumSecond)))
     readonly property bool dragging: grab.pressed
     signal moved(real share)
     signal released()

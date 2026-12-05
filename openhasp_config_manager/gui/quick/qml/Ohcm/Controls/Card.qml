@@ -12,7 +12,7 @@ Rectangle {
     property alias spacing: column.spacing
     property int padding: Theme.space.m
 
-    implicitWidth: column.implicitWidth + 2 * padding
+    implicitWidth: Math.ceil(column.implicitWidth + 2 * padding)
     implicitHeight: column.implicitHeight + 2 * padding
     radius: Theme.radius.large
     color: Theme.colors.raised
