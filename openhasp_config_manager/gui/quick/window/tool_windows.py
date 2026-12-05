@@ -4,7 +4,7 @@ buttons at the left, right and bottom edge (`gui/domain/tool_window_rails.py` ha
 with the widget window, and the words: a place is a `Slot`). `ToolWindows` holds the arrangement for QML
 (`qml/Ohcm/Window/ToolWindowArea.qml`) and does what the user does to it: open and close a view, move it, resize a place.
 
-- `views`: a row per view (key: its name) with `title`, `icon`, `tip`, `slot`, `label` (of its place), `open`,
+- `views`: a row per view (key: its name) with `title`, `icon`, `slot`, `label` (of its place), `open`,
   `compact` and `source` (the QML of the view, "" for a placeholder). Its rows are never replaced, so the views QML built
   stay (and keep their state) when they move.
 - `places`: a `Place` per slot (`places.left_top`, ...) with the buttons of its group of a rail (`buttons`, a
@@ -273,7 +273,8 @@ class ToolWindows(QObject):
     def provide(self, name: str, source: QUrl | str) -> None:
         """
         The QML of a view (a file of the module of its part), instead of the placeholder: its root gets the `app`
-        (`required property QtObject app`) and fills the view below its header. Before the window loads.
+        (`required property QtObject app`) and fills the view below its header. Best before the window loads; later, it
+        takes the place of the placeholder (also one that shows).
         """
         if name not in self._views:
             raise KeyError(f"no view {name!r}")

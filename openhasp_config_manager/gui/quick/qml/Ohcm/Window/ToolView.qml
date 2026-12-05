@@ -47,7 +47,8 @@ Rectangle {
         shown: view.row.open
         source: view.row.source
         properties: ({app: view.area.app})
-        sourceComponent: view.row.source === "" ? placeholder : null
+        // until the part provides its own, then the source takes its place
+        sourceComponent: placeholder
     }
 
     // what shows until the part of the view provides its own (Phase 2 of the move to Qt Quick)
