@@ -141,15 +141,20 @@ class Dialogs(QObject):
             "buttons": [{"id": b.id, "text": b.text, "role": b.role} for b in buttons],
         }
         reject = next((b.id for b in buttons if b.role == "reject"), None)
-        self._cancel = reject if reject is not None else buttons[-1].id
+        cancel = self._cancel = reject if reject is not None else buttons[-1].id
         self.changed.emit()
         loop, answer = QEventLoop(), []  # type: tuple[QEventLoop, list[tuple[str, dict[str, Any]]]]
-        self._waiting = loop, answer
+        waiting = self._waiting = loop, answer
         self._depth += 1
         try:
             loop.exec()
         finally:
             self._depth -= 1
+        if not answer:
+            # the loop ended without an answer: the application quits (`QCoreApplication.exit` ends every loop, and
+            # a loop started after it returns at once). The question is answered with its Esc.
+            assert self._waiting is waiting, "a question that replaced this one answered it"
+            self.answer(cancel)
         return answer[0]
 
     @pyqtSlot(str)

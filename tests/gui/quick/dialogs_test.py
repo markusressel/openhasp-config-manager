@@ -77,3 +77,21 @@ def test_a_question_while_one_waits_answers_the_first_one_with_its_esc(qapp):
     # THEN
     assert answers == [SAVE, CANCEL]
     assert dialogs.waiting == 0
+
+
+def test_a_question_whose_loop_ends_without_an_answer_gets_its_esc(qapp):
+    # quitting ends every event loop (`QCoreApplication.exit`), also the one a question waits in
+    dialogs = Dialogs()
+
+    def quit_loop():
+        loop, _ = dialogs._waiting
+        loop.exit()
+
+    _later(quit_loop)
+
+    # WHEN
+    answer = dialogs.ask("Unsaved", "Save it?", SAVE_DISCARD_CANCEL)
+
+    # THEN
+    assert answer == CANCEL
+    assert dialogs.isOpen is False and dialogs.waiting == 0
