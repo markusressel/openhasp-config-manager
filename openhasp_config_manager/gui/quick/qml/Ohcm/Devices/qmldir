@@ -1,0 +1,4 @@
+module Ohcm.Devices
+DevicesView 1.0 DevicesView.qml
+LiveDeviceView 1.0 LiveDeviceView.qml
+LogsView 1.0 LogsView.qml

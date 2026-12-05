@@ -4,6 +4,7 @@ directory. `make_ui(**deps)` makes a window (`Ui`), `make_qml(source)` a window 
 any warning of QML.
 """
 
+import asyncio
 import importlib.util
 import os
 from collections.abc import Callable, Iterator
@@ -144,6 +145,7 @@ def make_ui(qapp, qml_mistakes: list[str]) -> Iterator[MakeUi]:
         deps.setdefault("dialogs", FakeDialogs())
         deps.setdefault("watch", False)
         deps.setdefault("background", at_once)
+        deps.setdefault("state_file", False)
         if "settings" not in deps:
             deps.setdefault("ui_session", UiSessionStore.in_memory())
         app = App(Dependencies(config_manager, **deps))
@@ -159,10 +161,25 @@ def make_ui(qapp, qml_mistakes: list[str]) -> Iterator[MakeUi]:
 
     yield make
     for ui in made:
+        # what the backends sent (Live preview, a deployment) ends and calls back before they go
+        _drain_async_loop()
         # the QML goes before the backends it binds to (as in `run_quick`)
         close_window(ui.engine, ui.app)
+    _drain_async_loop()
     QGuiApplication.processEvents()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def _drain_async_loop() -> None:
+    """Lets the background asyncio loop of a test (`async_loop`) finish what runs, and Qt take its callbacks."""
+    from PyQt6.QtCore import QCoreApplication
+
+    from openhasp_config_manager.gui.qtcore import async_bridge
+
+    loop = async_bridge._GLOBAL_ASYNC_LOOP
+    if loop is not None and loop.is_running():
+        asyncio.run_coroutine_threadsafe(asyncio.sleep(0.05), loop).result(timeout=5)
+    QCoreApplication.processEvents()
 
 
 @pytest.fixture
@@ -214,3 +231,65 @@ def broker(monkeypatch):
     broker = Broker()
     monkeypatch.setattr(connection, "OpenHaspClient", lambda device: Client(broker, device))
     return broker
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    """Records what is sent to the plates, per device."""
+    from openhasp_config_manager.gui.quick.shared import plate_link
+    from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
+    from tests.gui.quick.support.plates import RECORDED, Plates
+
+    plates = Plates()
+
+    def recording(name):
+        async def method(client, *args):
+            plates.record(client._device.name, name, *args)
+
+        return method
+
+    for name in RECORDED:
+        monkeypatch.setattr(OpenHaspClient, name, recording(name))
+    monkeypatch.setattr(plate_link, "SEND_DELAY_SECONDS", 0)
+    return plates
+
+
+@pytest.fixture
+def make_app(qapp, async_loop, broker, sent):
+    """
+    Makes the backends of the window (`App`) without a window, for a config directory: `make_app(cfg_root, **deps)`. The
+    devices load at once (`at_once`), changes on disk are not watched, the dialogs are a `FakeDialogs` and the UI session
+    is in memory, unless the test gives others.
+    """
+    from PyQt6 import sip
+    from PyQt6.QtCore import QCoreApplication, QEvent
+
+    from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
+    from openhasp_config_manager.gui.quick.app import App, Dependencies
+    from openhasp_config_manager.gui.quick.shared.config import at_once
+    from tests.gui.quick.support.dialogs import FakeDialogs
+    from tests.helpers import create_config_manager
+
+    made = []
+
+    def make(cfg_root, **deps):
+        deps.setdefault("dialogs", FakeDialogs())
+        deps.setdefault("watch", False)
+        deps.setdefault("background", at_once)
+        deps.setdefault("state_file", False)
+        if "settings" not in deps:
+            deps.setdefault("ui_session", UiSessionStore.in_memory())
+        app = App(Dependencies(create_config_manager(cfg_root), **deps))
+        made.append(app)
+        app.start()
+        return app
+
+    yield make
+    for app in made:
+        app.shutdown()
+    # what was sent and what closing the connections scheduled ends, and calls back, before the backends go
+    asyncio.run_coroutine_threadsafe(asyncio.sleep(0.05), async_loop).result(timeout=5)
+    QCoreApplication.processEvents()
+    for app in made:
+        sip.delete(app)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

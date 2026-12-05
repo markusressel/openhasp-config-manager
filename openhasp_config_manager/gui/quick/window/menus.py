@@ -143,9 +143,157 @@ def tool_window_entries(views: Sequence[tuple[str, str]]) -> list[Entry]:
     ]
 
 
+# the ids of the entries (`Commands` runs them: `shell.py`, `draft_actions.py`, the tool windows)
+SAVE, REVERT, DEPLOY, DEPLOY_PURGE, RELOAD, QUIT = "save", "revert", "deploy", "deploy_purge", "reload", "quit"
+UNDO, REDO, EDIT_MODE, SNAP, RESET_INTERACTIONS = "undo", "redo", "edit_mode", "snap", "reset_interactions"
+CUT, COPY, PASTE, DUPLICATE, REMOVE = "cut", "copy", "paste", "duplicate", "remove"
+PAGE_PREVIOUS, PAGE_NEXT = "page.previous", "page.next"
+PLATE_LIVE, PLATE_RESTORE, PLATE_CLEAR = "plate.live", "plate.restore", "plate.clear"
+ZOOM_IN, ZOOM_OUT, ZOOM_FIT = "zoom.in", "zoom.out", "zoom.fit"
+THEME_DARK, THEME_LIGHT = "theme.dark", "theme.light"
+KEYS = "keys"
+
+EDIT_IDS = {UNDO: "undo", REDO: "redo", CUT: "cut", COPY: "copy", PASTE: "paste", DUPLICATE: "duplicate", REMOVE: "remove"}
+"""The entries of the Edit menu that go to the part with the focus, and the action the part is asked for."""
+
+
+def file_menu() -> Entry:
+    return menu(
+        "file",
+        "&File",
+        [
+            entry(SAVE, "&Save", Std.Save, description="Write the changes of the draft into the .jsonl files"),
+            entry(REVERT, "&Revert", description="Discard the changes of the draft and load the files again"),
+            SEPARATOR,
+            entry(
+                DEPLOY,
+                "&Deploy",
+                description="Upload the saved files to the plate, like the deploy command of the CLI. "
+                "Unsaved changes of the draft are not deployed",
+            ),
+            entry(
+                DEPLOY_PURGE,
+                "Deploy and remove &other files…",
+                description="Deploy, and delete the files on the plate that the deploy doesn't upload (they are listed first)",
+            ),
+            SEPARATOR,
+            entry(RELOAD, "Reload &devices", "Ctrl+R", description="Read the config directory again"),
+            SEPARATOR,
+            entry(QUIT, "&Quit", Std.Quit),
+        ],
+    )
+
+
+def edit_menu() -> Entry:
+    return menu(
+        "edit",
+        "&Edit",
+        [
+            entry(UNDO, "&Undo", Std.Undo),
+            entry(REDO, "&Redo", Std.Redo),
+            SEPARATOR,
+            entry(
+                EDIT_MODE,
+                "&Edit mode",
+                "Ctrl+E",
+                description="On: select, move and change objects. Off: interact with the page like on the plate",
+                checkable=True,
+            ),
+            entry(
+                SNAP,
+                "S&nap",
+                "Ctrl+G",
+                description="Snap to the grid and to other objects (hold Alt to move freely)",
+                checkable=True,
+            ),
+            entry(
+                RESET_INTERACTIONS,
+                "Rese&t interactions",
+                description="Put the objects back as the files say: what touching them changed is forgotten",
+            ),
+            SEPARATOR,
+            entry(CUT, "Cu&t", Std.Cut),
+            entry(COPY, "&Copy", Std.Copy),
+            entry(
+                PASTE, "&Paste", Std.Paste, description="Paste the copied objects where the mouse is, or next to the originals"
+            ),
+            entry(DUPLICATE, "&Duplicate", "Ctrl+D"),
+            entry(REMOVE, "Re&move", "Del"),
+        ],
+    )
+
+
+def page_menu() -> Entry:
+    return menu(
+        "page",
+        "&Page",
+        [
+            entry(PAGE_PREVIOUS, "&Previous page", "Alt+Left"),
+            entry(PAGE_NEXT, "&Next page", "Alt+Right"),
+            SEPARATOR,
+            entry(PLATE_CLEAR, "&Clear page", description="Delete the objects of the page on the plate"),
+        ],
+    )
+
+
+def plate_menu() -> Entry:
+    return menu(
+        "plate",
+        "P&late",
+        [
+            entry(
+                PLATE_LIVE,
+                "&Live preview",
+                description="Send the draft to the plate while editing (nothing is stored on it)",
+                checkable=True,
+            ),
+            entry(
+                PLATE_RESTORE,
+                "&Restore plate",
+                description="Rebuild the pages from the files on the plate, like a restart",
+            ),
+            SEPARATOR,
+            entry(
+                DEPLOY,
+                "&Deploy",
+                description="Upload the saved files to the plate, like the deploy command of the CLI",
+            ),
+        ],
+    )
+
+
+def view_menu(views: Sequence[tuple[str, str]]) -> Entry:
+    return menu(
+        "view",
+        "&View",
+        [
+            entry(ZOOM_IN, "Zoom &in", "Ctrl++", "Ctrl+="),
+            entry(ZOOM_OUT, "Zoom &out", "Ctrl+-"),
+            entry(
+                ZOOM_FIT,
+                "&Fit to window",
+                "Ctrl+0",
+                description="Keep the whole plate in view as the window changes its size",
+                checkable=True,
+            ),
+            SEPARATOR,
+            *tool_window_entries(views),
+            SEPARATOR,
+            submenu(
+                "&Theme",
+                [entry(THEME_DARK, "&Dark", checkable=True), entry(THEME_LIGHT, "&Light", checkable=True)],
+            ),
+        ],
+    )
+
+
+def help_menu() -> Entry:
+    return menu("help", "&Help", [entry(KEYS, "&Keyboard shortcuts", "F1", description="The keys of the window")])
+
+
 def window_menus(views: Sequence[tuple[str, str]]) -> list[Entry]:
     """
-    The menus of the window; `views` are the tool windows (name, title) in the order of the View menu. Only the View
-    menu so far: File, Edit, Page, Plate and Help come with the shell (`docs/qt-quick-phase-1b.md`, §3).
+    The menus of the window (`docs/qt-quick-phase-1b.md`, §3; the entries of the widget window's menus, its editor's
+    and its plate's actions); `views` are the tool windows (name, title) in the order of the View menu.
     """
-    return [menu("view", "&View", tool_window_entries(views))]
+    return [file_menu(), edit_menu(), page_menu(), plate_menu(), view_menu(views), help_menu()]

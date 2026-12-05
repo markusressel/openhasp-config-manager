@@ -38,6 +38,11 @@ CARD_JSONL = '{"page": 3, "id": 7, "obj": "label", "x": 5, "text": "card"}\n'
 
 @pytest.fixture
 def cfg_root(tmp_path) -> Path:
+    return two_devices(tmp_path)
+
+
+def two_devices(tmp_path: Path) -> Path:
+    """The test device with a page that includes a shared part twice and another file, and another device."""
     config = (TEST_CFG_ROOT / DEVICE_DIR / "config.json").read_text()
     return copy_test_config(
         tmp_path,

@@ -27,6 +27,25 @@ Chrome {
             color: Theme.colors.text_muted
             elide: Text.ElideRight
         }
+        // the buttons the part of the view gives its header (`toolWindows.provide_actions`): each runs a command
+        Repeater {
+            model: header.row.actions
+            IconButton {
+                required property var modelData
+                readonly property QtObject commands: header.area.app.commands
+                objectName: "toolAction_" + modelData.id
+                implicitWidth: Theme.size.pillHeight
+                implicitHeight: Theme.size.pillHeight
+                iconName: modelData.icon
+                tip: modelData.tip
+                checkable: false
+                checked: commands.checkedMap[modelData.id] === true
+                enabled: commands.enabledMap[modelData.id] === true
+                icon.width: Theme.iconSize.medium
+                icon.height: Theme.iconSize.medium
+                onClicked: commands.trigger(modelData.id)
+            }
+        }
         IconButton {
             id: more
             objectName: "toolMore_" + header.name

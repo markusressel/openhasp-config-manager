@@ -50,9 +50,9 @@ def test_the_views_start_in_their_places(make_ui):
     assert _host_of(ui, "logs_dock") == ""
     assert not ui.shows("side_right")
     # a closed view isn't built
-    assert ui.find("toolPlaceholder_logs_dock") is None
+    assert ui.find("partScope_logs") is None
     assert ui.item("railButton_devices_dock").property("checked") is True
-    assert ui.shows("center_placeholder")
+    assert ui.shows("centerMessage")
     # the compact Devices view takes what it asks for, the Files view the rest
     assert ui.item("host_left_top").height() < ui.item("host_left_bottom").height()
     _shot(ui, "start")
@@ -130,7 +130,7 @@ def test_a_button_is_dragged_to_another_rail_and_back(make_ui):
     ui = make_ui()
     tools = ui.app.toolWindows
     view = ui.item("toolView_devices_dock")
-    content = ui.item("toolPlaceholder_devices_dock")
+    content = ui.item("partScope_devices")
     button = ui.item("railButton_devices_dock")
     right = ui.item("rail_right")
 
@@ -153,7 +153,7 @@ def test_a_button_is_dragged_to_another_rail_and_back(make_ui):
     assert _host_of(ui, "devices_dock") == "right_bottom"
     # the same view, with what was built in it
     assert ui.item("toolView_devices_dock") is view
-    assert ui.item("toolPlaceholder_devices_dock") is content
+    assert ui.item("partScope_devices") is content
     assert not ui.shows("toolDragGhost")
     # the left rail stays, to take drops
     assert ui.shows("rail_left")
@@ -319,14 +319,43 @@ def test_a_view_that_shows_takes_what_a_part_provides(make_ui, tmp_path):
     ui = make_ui()
     view = tmp_path / "FilesView.qml"
     view.write_text('import QtQuick\nItem {\n    required property QtObject app\n    objectName: "providedFiles"\n}\n')
-    assert ui.shows("toolPlaceholder_files_dock")
+    assert ui.shows("partScope_files")
 
-    # WHEN: provided while the view shows its placeholder
+    # WHEN: provided while the view shows the stub of its part
     ui.app.toolWindows.provide("files_dock", QUrl.fromLocalFile(str(view)))
 
     # THEN: the part's view takes its place
     assert ui.item("providedFiles").isVisible()
-    assert ui.find("toolPlaceholder_files_dock") is None
+    assert ui.find("partScope_files") is None
+
+
+def test_a_part_puts_buttons_into_the_header_of_its_view(make_ui):
+    from openhasp_config_manager.gui.quick.window.tool_windows import HeaderAction
+
+    ui = make_ui()
+    tools, commands = ui.app.toolWindows, ui.app.commands
+    ran = []
+    on = {"pinned": False}
+    commands.add("files.pin", lambda: on.update(pinned=not on["pinned"]), checked=lambda: on["pinned"], keys=["Ctrl+Shift+P"])
+    tools.provide_actions("files_dock", [HeaderAction("files.pin", "pin", "Pin it")])
+
+    # WHEN
+    ui.click("toolAction_files.pin")
+
+    # THEN: the command ran, and the button shows its state
+    assert on["pinned"] and ui.item("toolAction_files.pin").property("checked") is True
+    # a command of no menu entry has its own keys
+    assert {"id": "files.pin", "sequence": "Ctrl+Shift+P"} in commands.shortcuts
+    ui.key(Qt.Key.Key_P, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
+    assert not on["pinned"]
+
+    # WHEN: the command goes
+    commands.remove("files.pin")
+
+    # THEN: its keys and its state go with it
+    assert all(shortcut["id"] != "files.pin" for shortcut in commands.shortcuts)
+    assert ui.item("toolAction_files.pin").property("enabled") is False
+    assert ran == []
 
 
 def test_the_window_keeps_room_for_the_open_views_and_the_rails(make_ui):
