@@ -1,38 +1,12 @@
-from dataclasses import dataclass
-from enum import Enum
 from typing import List, Optional
 
 from PyQt6 import QtCore
 from PyQt6.QtWidgets import QHeaderView, QMenu, QTreeWidget, QTreeWidgetItem, QWidget
 
-from openhasp_config_manager.gui.domain.connection import ConnectionStatus
+from openhasp_config_manager.gui.domain.devices import DeviceAction, DeviceRow
 from openhasp_config_manager.gui.domain.draft.page_objects import page_label
 from openhasp_config_manager.gui.qt.components import ThemedIcons, UiComponents
 from openhasp_config_manager.gui.qt.window.status_bar import connection_icon
-
-
-@dataclass(frozen=True)
-class DeviceRow:
-    """A device of the config directory in the Devices panel; `connection` only while it is open (it has a tab)."""
-
-    device: str
-    connection: Optional[ConnectionStatus] = None
-    live: bool = False
-
-    @property
-    def is_open(self) -> bool:
-        return self.connection is not None
-
-
-class DeviceAction(Enum):
-    """What the context menu of a row asks for."""
-
-    OPEN = "open"
-    CLOSE = "close"
-    DEPLOY = "deploy"
-    RESTORE_PLATE = "restore_plate"
-    REBOOT = "reboot"
-    CONFIG = "config"
 
 
 class DevicesPanel(QWidget):

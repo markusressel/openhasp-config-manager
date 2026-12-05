@@ -9,7 +9,7 @@ from PyQt6.QtGui import QColor  # noqa: E402
 from PyQt6.QtWidgets import QPushButton  # noqa: E402
 
 from openhasp_config_manager.gui.domain.log_history import LogLinkState  # noqa: E402
-from openhasp_config_manager.gui.qt.log_stream import LogStreamController  # noqa: E402
+from openhasp_config_manager.gui.qtcore.log_stream import LogStreamController  # noqa: E402
 from openhasp_config_manager.gui.qt.theme import current_colors  # noqa: E402
 from openhasp_config_manager.gui.qt.widgets.log_view import LogView  # noqa: E402
 from openhasp_config_manager.openhasp_client.logs import LogConnectionEvent, parse_log_line  # noqa: E402

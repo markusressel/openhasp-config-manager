@@ -100,7 +100,7 @@ class _Plates:
 
 @pytest.fixture
 def broker(create_window, monkeypatch) -> _Broker:
-    from openhasp_config_manager.gui.qt import connection
+    from openhasp_config_manager.gui.qtcore import connection
 
     broker = _Broker()
     monkeypatch.setattr(connection, "OpenHaspClient", lambda device: _Client(broker, device))
@@ -290,7 +290,7 @@ class TestDevicesPanel(TestBase):
 
     def test_the_context_menu_closes_a_device_and_opens_its_config(self, window):
         # GIVEN
-        from openhasp_config_manager.gui.qt.widgets.devices_panel import DeviceAction
+        from openhasp_config_manager.gui.domain.devices import DeviceAction
 
         panel = window.devices_panel
         menu = panel.menu(OTHER_DEVICE)

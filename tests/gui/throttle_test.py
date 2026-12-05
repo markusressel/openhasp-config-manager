@@ -6,7 +6,7 @@ from tests import TestBase
 @pytest.mark.usefixtures("qapp")
 class TestLatestValueThrottle(TestBase):
     def _throttle(self, sent):
-        from openhasp_config_manager.gui.qt.throttle import LatestValueThrottle
+        from openhasp_config_manager.gui.qtcore.throttle import LatestValueThrottle
 
         return LatestValueThrottle(sent.append, interval_ms=20)
 

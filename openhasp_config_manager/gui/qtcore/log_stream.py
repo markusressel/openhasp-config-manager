@@ -6,7 +6,7 @@ from typing import Callable, Optional
 from PyQt6 import QtCore
 
 from openhasp_config_manager.gui.domain.log_history import ColorDetector, LogLinkState
-from openhasp_config_manager.gui.qt.async_bridge import get_global_async_loop
+from openhasp_config_manager.gui.qtcore.async_bridge import get_global_async_loop
 from openhasp_config_manager.openhasp_client.logs import LogConnectionEvent, LogEntry
 from openhasp_config_manager.openhasp_client.model.device import Device
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient

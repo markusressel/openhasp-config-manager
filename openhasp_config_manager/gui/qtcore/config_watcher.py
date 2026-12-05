@@ -7,7 +7,7 @@ from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
 from openhasp_config_manager.gui.domain.config_changes import is_relevant_change
-from openhasp_config_manager.gui.qt.watchdog_patch import apply_watchdog_patch
+from openhasp_config_manager.gui.qtcore.watchdog_patch import apply_watchdog_patch
 
 LOGGER = logging.getLogger(__name__)
 

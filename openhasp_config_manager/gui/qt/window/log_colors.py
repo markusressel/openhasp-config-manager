@@ -3,7 +3,7 @@ from pathlib import Path
 from PyQt6.QtWidgets import QMessageBox
 
 from openhasp_config_manager.gui.domain.device_config_text import set_debug_ansi
-from openhasp_config_manager.gui.qt.operations import BusyState, error_text, run_busy
+from openhasp_config_manager.gui.qtcore.operations import BusyState, error_text, run_busy
 from openhasp_config_manager.manager import CONFIG_FILE_NAME
 
 

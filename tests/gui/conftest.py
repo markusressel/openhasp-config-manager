@@ -10,7 +10,7 @@ def qapp():
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PyQt6.QtWidgets import QApplication
 
-    from openhasp_config_manager.gui.qt.garbage_collection import MainThreadGarbageCollector
+    from openhasp_config_manager.gui.qtcore.garbage_collection import MainThreadGarbageCollector
 
     app = QApplication.instance() or QApplication([])
     # like the app: the asyncio thread of the tests must never delete the widgets of earlier tests
@@ -24,7 +24,7 @@ def async_loop(qapp):
     import asyncio
     import threading
 
-    from openhasp_config_manager.gui.qt import async_bridge
+    from openhasp_config_manager.gui.qtcore import async_bridge
 
     loop = asyncio.new_event_loop()
     thread = threading.Thread(target=loop.run_forever, daemon=True)
@@ -74,7 +74,7 @@ def create_window(settings, async_loop, cfg_root, tmp_path, monkeypatch):
     connection to a plate. The windows are closed after the test, discarding their drafts.
     """
     from openhasp_config_manager.cli.common import _create_config_manager
-    from openhasp_config_manager.gui.qt import connection
+    from openhasp_config_manager.gui.qtcore import connection
     from openhasp_config_manager.gui.qt.window.main import MainWindow
 
     monkeypatch.setattr(connection, "OpenHaspClient", _FakeConnectionClient)

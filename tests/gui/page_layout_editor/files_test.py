@@ -123,8 +123,8 @@ class TestFiles(TestBase):
     def test_the_chosen_file_is_remembered_for_the_next_start(self, editor, settings):
         # GIVEN
         from openhasp_config_manager.gui.domain.file_tree import config_root_of
-        from openhasp_config_manager.gui.qt.operations import OperationStatus
-        from openhasp_config_manager.gui.qt.ui_session_store import UiSessionStore
+        from openhasp_config_manager.gui.qtcore.operations import OperationStatus
+        from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
         from openhasp_config_manager.gui.qt.widgets.pagelayout.page_layout_editor import PageLayoutEditorWidget
 
         root = config_root_of(editor.session.device.path)

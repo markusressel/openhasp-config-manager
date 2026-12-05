@@ -52,6 +52,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 | `openhasp_config_manager/gui/`               | PyQt6 GUI. `gui/domain/` holds Qt-free logic, `gui/qt/` the widgets.          |
 | `openhasp_config_manager/launcher.py`        | Entry point of the CLI: for `gui` it starts the splash screen before anything else loads. |
 | `openhasp_config_manager/gui/splash/`        | Splash screen: a Tk process (`screen.py`, stdlib only) and its Qt-free control. |
+| `openhasp_config_manager/gui/qtcore/`        | Qt without widgets, shared by both windows: `run_async`, the watcher, connections, `OperationStatus`, the UI session store. |
 | `openhasp_config_manager/gui/quick/`         | The GUI in Qt Quick (being built, `OHCM_GUI=quick`): backends, engine, `qml/` (see Qt Quick). |
 | `openhasp_config_manager/haad/`              | haad integration: plate controllers, code-defined layouts (`layout/README.md`).|
 | `openhasp_config_manager/ad/`                | AppDaemon integration.                                                        |
@@ -64,8 +65,8 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 - Type hints on public functions. Use `logging` (module loggers), not `print()`, except for user-facing CLI output (`console.py`).
 - Fail fast: no defensive fallbacks that hide configuration or programming errors.
 - GUI: keep logic that does not need Qt in `gui/domain/` so it can be tested without a display. Long-running work (config analysis,
-  device communication) runs through `run_async` (`gui/qt/async_bridge.py`) so the window stays responsive; never block the Qt main thread.
-  The automatic garbage collection is off: `MainThreadGarbageCollector` (`gui/qt/garbage_collection.py`) collects in the main thread,
+  device communication) runs through `run_async` (`gui/qtcore/async_bridge.py`) so the window stays responsive; never block the Qt main thread.
+  The automatic garbage collection is off: `MainThreadGarbageCollector` (`gui/qtcore/garbage_collection.py`) collects in the main thread,
   because a collection in the asyncio thread would delete widgets in reference cycles there and crash Qt. Don't turn it back on.
 - Templates: everything that renders or inspects a Jinja2 template goes through `processing/template_rendering.py` (nested templates,
   unknown variables staying as written, ...). Don't use `jinja2` directly elsewhere; test new cases there.
@@ -144,7 +145,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   the devices that see the file and the `!include` paths. Refused: what the config needs (`common`, `devices`, device folders, their
   `config.json` and startup scripts; `boot.cmd` can't be deleted), anything that leaves a `.cmd` running a missing file (the device
   couldn't be loaded), a name a device already has on the plate, a run file longer than the limit of the device (`max_file_name_length` in its `config.json`, 255 by default; the smallest of all devices for `common`), and files with unsaved changes.
-- **Changes on disk** (an LLM or editor edits the config directory while the GUI runs): `ConfigWatcher` (`gui/qt/config_watcher.py`,
+- **Changes on disk** (an LLM or editor edits the config directory while the GUI runs): `ConfigWatcher` (`gui/qtcore/config_watcher.py`,
   watchdog, debounced) reports changed paths to `MainWindow._on_config_changed`. A draft without changes reloads quietly (same page and
   zoom; a failing reload keeps what is shown and reports it in the status bar). A draft with changes is never replaced: a banner offers
   *Reload from disk* or *Keep my changes*. Writes of the app itself (Save) are recognized by content (`OwnWrites`), so they don't count.
@@ -173,7 +174,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   page of the tab of the device that was active last, `set_view`; names and tooltips agreed with the user): *Live preview* sends the draft to the plate while editing (nothing is stored
   on it), *Restore plate* rebuilds the pages from the files on the plate like a restart, *Deploy* uploads the saved files. *Revert*
   discards the draft; *Undo*/*Redo* step through the edits of the draft.
-- **Connections**: one per open device (`PlateConnections` in `gui/qt/connection.py`), opened with its first tab and closed with
+- **Connections**: one per open device (`PlateConnections` in `gui/qtcore/connection.py`), opened with its first tab and closed with
   its last one, with the device's `PlateLink` (`PlateConnections.link`); `MainWindow.connection` is the active tab's. Live preview keeps running in a background tab and sends what
   changes for its device, also edits of a shared file in another tab; it runs on at most `MAX_LIVE_PREVIEWS` devices
   (`gui/domain/live_preview.py`), more are refused, nothing is turned off by itself. The status shows in a dot in each tab's
@@ -181,7 +182,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   with their plate, the others dimmed; its context menu opens, closes, deploys, restores, reboots) and, for the active tab, the
   status bar. The Files tree (with Save/Revert/Deploy below it) is a dock of its own below it, `files_dock`.
 - **Remembered state**: what should survive a restart for a config directory or a device goes into `UiSession`/`DeviceSession`
-  (`gui/domain/ui_session.py`) as a dataclass field with a default, then `ui_session.save()` (`gui/qt/ui_session_store.py`).
+  (`gui/domain/ui_session.py`) as a dataclass field with a default, then `ui_session.save()` (`gui/qtcore/ui_session_store.py`).
   The open tabs (`UiSession.open_tabs`, `MainWindow._remember_tabs`) are opened again on start (`_restore_tabs`; part
   tabs once their device is loaded, found by the description of their instance); tabs of devices or parts that are gone are
   skipped, and Live preview is never turned on again. App-wide
@@ -225,7 +226,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   without a display or Tk there is no splash and the GUI starts as before. Its pictures (`base.png`, `sprites.png`) are made
   by `scripts/splash.py` from `docs/images/icon.svg`: run it again after changing either.
 - **Logs**: `openhasp_client/logs.py` (Qt-free) parses the telnet output into `LogEntry`s (`segments()` are the parts a CLI or GUI styles)
-  and `follow_logs` reconnects with a growing delay; the `logs` command and the Logs dock (`gui/qt/log_stream.py`, `widgets/log_view.py`)
+  and `follow_logs` reconnects with a growing delay; the `logs` command and the Logs dock (`gui/qtcore/log_stream.py`, `widgets/log_view.py`)
   both use it. Each open device tab keeps its own log (`DeviceLogs`, `gui/qt/window/device_logs.py`) until the tab closes; the dock
   shows the active tab's. The plate only allows one telnet connection, a second one is closed while logging in, so the logs stream
   only while the dock is open (raised or not), then all of them. The level of a line is the ANSI color the plate sends (`debug.ansi`), otherwise it is guessed from tag and words.
@@ -260,7 +261,7 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
   `OHCM_SHOTS=<dir>` for those of the tests) after a change of the look, in both themes.
 - **Whole pixels.** A box at half a pixel draws blurred edges, and so does everything after it in a row: round what
   comes from text widths or ratios (`Math.ceil(implicitWidth)`, `Math.round(x)`); the gallery test checks the controls.
-- Never block the main thread (`run_async` of `gui/qt/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both
+- Never block the main thread (`run_async` of `gui/qtcore/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both
   apply to the quick window as to the widgets.
 
 ## Testing

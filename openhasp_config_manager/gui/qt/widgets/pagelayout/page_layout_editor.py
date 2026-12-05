@@ -34,11 +34,11 @@ from openhasp_config_manager.gui.domain.touch_actions import page_command
 from openhasp_config_manager.gui.domain.ui_session import DeviceSession
 from openhasp_config_manager.gui.qt.components import UiComponents
 from openhasp_config_manager.gui.qt.layouts import frozen
-from openhasp_config_manager.gui.qt.operations import BusyState, OperationStatus
-from openhasp_config_manager.gui.qt.async_bridge import qBridge
-from openhasp_config_manager.gui.qt.ui_session_store import UiSessionStore
+from openhasp_config_manager.gui.qtcore.operations import BusyState, OperationStatus
+from openhasp_config_manager.gui.qtcore.async_bridge import qBridge
+from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
 from openhasp_config_manager.gui.qt.widgets.message_panel import ErrorBanner
-from openhasp_config_manager.gui.qt.widgets.pagelayout import OpenHaspDevicePagesData
+from openhasp_config_manager.gui.domain.draft.pages_data import OpenHaspDevicePagesData
 from openhasp_config_manager.gui.qt.widgets.pagelayout.jsonl_preview import PageJsonlPreviewWidget
 from openhasp_config_manager.gui.qt.widgets.pagelayout.problems_panel import ProblemsPanel
 from openhasp_config_manager.gui.qt.widgets.pagelayout.widget_picker import OpenHASPWidgetPicker

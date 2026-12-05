@@ -490,7 +490,7 @@ class TestTabsOfTheLastSession(TestBase):
 
     def test_tabs_of_a_device_or_part_that_is_gone_are_skipped(self, create_window, settings, cfg_root, tile):
         from openhasp_config_manager.gui.domain.ui_session import TabSession
-        from openhasp_config_manager.gui.qt.ui_session_store import UiSessionStore
+        from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
         from openhasp_config_manager.gui.qt.window.device_tabs import PartTab
 
         # GIVEN: the tabs of the last session, and the device and a part of two of them are gone

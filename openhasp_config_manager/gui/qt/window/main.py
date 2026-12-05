@@ -36,9 +36,9 @@ from openhasp_config_manager.gui.domain.draft.session import PlateSession
 from openhasp_config_manager.gui.domain.tool_window_rails import Slot
 from openhasp_config_manager.gui.domain.ui_session import TabSession
 from openhasp_config_manager.gui.qt.components import ThemedIcons
-from openhasp_config_manager.gui.qt.config_watcher import ConfigWatcher
+from openhasp_config_manager.gui.qtcore.config_watcher import ConfigWatcher
 from openhasp_config_manager.gui.qt.preview_image import png_bytes, render_plate
-from openhasp_config_manager.gui.qt.window.gui_state_publisher import GuiStatePublisher
+from openhasp_config_manager.gui.qtcore.window.gui_state_publisher import GuiStatePublisher
 from openhasp_config_manager.gui.qt.window.device_logs import DeviceLogs
 from openhasp_config_manager.gui.qt.window.live_screens import LiveScreens
 from openhasp_config_manager.gui.qt.window.device_tabs import DeviceTab, DeviceTabs, PartTab
@@ -50,20 +50,21 @@ from openhasp_config_manager.gui.qt.window.menus import create_menus, show_edito
 from openhasp_config_manager.gui.qt.window.source_sync import SourceEditorSync
 from openhasp_config_manager.gui.qt.window.status_bar import StatusBarController
 from openhasp_config_manager.gui.qt.window.tool_window_rails import ToolWindowRails, describe_dock
-from openhasp_config_manager.gui.qt.connection import ConnectionController, PlateConnections
-from openhasp_config_manager.gui.qt.log_stream import LogStreamController
+from openhasp_config_manager.gui.qtcore.connection import ConnectionController, PlateConnections
+from openhasp_config_manager.gui.qtcore.log_stream import LogStreamController
 from openhasp_config_manager.gui.qt.widgets.device_controls import DeviceControlsWidget
 from openhasp_config_manager.gui.qt.widgets.log_view import LogView
-from openhasp_config_manager.gui.qt.operations import OperationStatus, error_text
-from openhasp_config_manager.gui.qt.ui_session_store import UiSessionStore
+from openhasp_config_manager.gui.qtcore.operations import OperationStatus, error_text
+from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
 from openhasp_config_manager.gui.qt.theme import ThemeMode, apply_theme
-from openhasp_config_manager.gui.qt.async_bridge import run_async
+from openhasp_config_manager.gui.qtcore.async_bridge import run_async
 from openhasp_config_manager.gui.qt.widgets.source.code_view import CodeView
 from openhasp_config_manager.gui.qt.widgets.source.rendered_view import FileRenderedView
 from openhasp_config_manager.gui.qt.widgets.source.file_tree import FileTreeWidget
 from openhasp_config_manager.gui.qt.widgets.message_panel import MessagePanel, DiskConflictBanner, file_list_text
-from openhasp_config_manager.gui.qt.widgets.devices_panel import DeviceAction, DeviceRow, DevicesPanel
-from openhasp_config_manager.gui.qt.widgets.pagelayout import OpenHaspDevicePagesData
+from openhasp_config_manager.gui.domain.devices import DeviceAction, DeviceRow
+from openhasp_config_manager.gui.qt.widgets.devices_panel import DevicesPanel
+from openhasp_config_manager.gui.domain.draft.pages_data import OpenHaspDevicePagesData
 from openhasp_config_manager.gui.qt.widgets.pagelayout.page_layout_editor import PageLayoutEditorWidget
 from openhasp_config_manager.gui.qt.widgets.pagelayout.plate_link import PlateLink
 from openhasp_config_manager.gui.qt.widgets.source.source_editor import SourceEditorWidget

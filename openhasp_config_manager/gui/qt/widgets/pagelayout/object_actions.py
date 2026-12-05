@@ -13,7 +13,7 @@ from openhasp_config_manager.gui.domain.draft.clipboard import (
 from openhasp_config_manager.gui.domain.draft.page_objects import OpenHASPWidgetType, create_object, next_free_id
 from openhasp_config_manager.gui.domain.problems import object_name
 from openhasp_config_manager.gui.domain.tabs import last_tabview_id
-from openhasp_config_manager.gui.qt.operations import error_text
+from openhasp_config_manager.gui.qtcore.operations import error_text
 from openhasp_config_manager.gui.qt.widgets.pagelayout.openhasp_widgets.editable_widget import EditableWidget
 
 LOCKED_POSITION_HINT = "the position is a template or a percentage: use pixels for x/y in the properties to move it"

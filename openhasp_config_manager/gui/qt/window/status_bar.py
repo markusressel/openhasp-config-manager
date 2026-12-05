@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow, QProgressBar, QTo
 from openhasp_config_manager.gui.dimensions import UiDimensions
 from openhasp_config_manager.gui.domain.connection import ConnectionStatus, LinkState, Severity
 from openhasp_config_manager.gui.domain.draft.page_objects import page_label
-from openhasp_config_manager.gui.qt.operations import OperationStatus
+from openhasp_config_manager.gui.qtcore.operations import OperationStatus
 from openhasp_config_manager.gui.qt.theme import current_colors
 
 
