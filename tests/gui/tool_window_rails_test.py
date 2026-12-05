@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from openhasp_config_manager.gui.domain.tool_window_rails import (
+    DEFAULT_SIZES,
     RailClick,
     Side,
     Slot,
@@ -58,6 +59,25 @@ class TestLayout(TestBase):
         layout.set_open("logs", True)
         assert layout.others_open("page") == ["code"]
         assert layout.others_open("logs") == []
+
+    def test_opening_a_view_closes_the_open_one_of_its_place(self):
+        layout = _layout()
+        layout.set_open("logs", True)
+
+        assert layout.open_view("page") == ["code"]
+        assert layout.open == {"devices", "page", "logs"}
+        # again: nothing else closes
+        assert layout.open_view("page") == []
+
+    def test_a_place_has_a_size_of_its_own_or_the_default_of_its_side(self):
+        layout = _layout()
+        assert not layout.has_size(Slot.RIGHT_TOP)
+        assert layout.size(Slot.RIGHT_TOP) == (DEFAULT_SIZES[Side.RIGHT],) * 2
+
+        layout.sizes[Slot.RIGHT_TOP] = (300, 200)
+
+        assert layout.has_size(Slot.RIGHT_TOP)
+        assert layout.size(Slot.RIGHT_TOP) == (300, 200)
 
     def test_a_view_moves_to_another_place_and_within_its_place(self):
         layout = _layout()

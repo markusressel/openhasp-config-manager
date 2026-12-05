@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 
 from openhasp_config_manager.gui.dimensions import UiDimensions
 from openhasp_config_manager.gui.domain.tool_window_rails import (
+    DEFAULT_SIZES,
     RailClick,
     Side,
     Slot,
@@ -62,8 +63,6 @@ MIME_TYPE = "application/x-openhasp-config-manager-tool-window"
 DEFAULT_ICON = "dock-window"
 # the place of a dock that wasn't described
 DEFAULT_SLOT = Slot.BOTTOM_LEFT
-# the size of a place across the window while it has none remembered: the width of a column, the height of the bottom
-DEFAULT_SIZES = {Side.LEFT: 280, Side.RIGHT: 360, Side.BOTTOM: 280}
 
 _TOOLBAR_AREAS = {
     Side.LEFT: Qt.ToolBarArea.LeftToolBarArea,
