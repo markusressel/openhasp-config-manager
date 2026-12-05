@@ -56,7 +56,8 @@ class TestStateFile(TestBase):
             and device["page"] == 2
         )
         assert [obj["file"] for obj in device["selection"]] == [f"{DEVICE_DIR}/other.jsonl"]
-        assert state["editor"] == {"mode": "source", "current": None, "files": []}
+        # as the widget window says it without open files (its Code view starts in Rendered)
+        assert state["editor"] == {"mode": "rendered", "current": None, "files": []}
         assert state["connection"]["state"] == app.plates.active_connection.status.link.value
         assert state["files_changed_on_disk"] == [] and state["load_error"] is None
 

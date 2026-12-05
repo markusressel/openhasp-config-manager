@@ -19,8 +19,8 @@ if TYPE_CHECKING:
     from openhasp_config_manager.gui.quick.app import App
 
 VIEW = "jsonl_dock"
-SOURCE = "source"
-"""The mode of the view (`source`, `split`, `rendered`), as the state file says it."""
+RENDERED = "rendered"
+"""The mode of the view (`source`, `split`, `rendered`), as the state file says it: the widget window's default."""
 
 
 class CodeBackend(PartBackend):
@@ -58,4 +58,4 @@ class CodeBackend(PartBackend):
 
     def state(self) -> Dict[str, Any]:
         """The `editor` section of the state file (`describe_editor`)."""
-        return describe_editor(SOURCE, [], None, self.app.config.cfg_root)
+        return describe_editor(RENDERED, [], None, self.app.config.cfg_root)
