@@ -64,6 +64,8 @@ Chrome {
                 Keys.onReturnPressed: bar.tabs.activate(key)
                 Keys.onEnterPressed: bar.tabs.activate(key)
                 Keys.onDeletePressed: bar.tabs.close(key)
+                // Delete is the tab's, not *Remove* of the Edit menu (an application shortcut, asked first)
+                Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Delete
 
                 background: Rectangle {
                     radius: Theme.radius.small

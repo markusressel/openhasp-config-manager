@@ -308,6 +308,22 @@ class TestTabsBar:
         assert tabs.tabs == []
         assert ui.text("centerMessage_title") == "Select a device"
 
+    def test_delete_on_a_tab_closes_it_and_removes_no_object(self, ui):
+        # GIVEN: a selected object, which *Remove* (Del) would remove
+        editor, session = ui.app.tabs.editor, ui.app.tabs.session
+        editor.set_edit_mode(True)
+        editor.select([find_object(session, 1)])
+        assert ui.app.commands.enabledMap["remove"]
+
+        # WHEN: Del on the focused tab, through the window system (shortcuts are asked first)
+        ui.focus(f"tab_dev:{TEST_DEVICE}")
+        QTest.keyClick(ui.window, Qt.Key.Key_Delete)
+        ui.settle()
+
+        # THEN: the tab closed, without asking to remove the object
+        assert ui.app.tabs.tabs == []
+        assert ui.app.asker.titles == []
+
     def test_a_refused_live_preview_leaves_the_switch_off(self, ui):
         ui.app.plates.live_preview_refusal = lambda name: "Live preview runs on too many plates"
 
