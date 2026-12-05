@@ -1,14 +1,14 @@
 # Plan: the GUI in Qt Quick
 
-Status: **Phase 0 (decide)**. The window is Qt Widgets (`gui/qt`). This page is the plan and the log of the move to Qt Quick,
+Status: **Phase 1 (foundation) is next**; Phase 0 decided to go. The window is Qt Widgets (`gui/qt`). This page is the plan and the log of the move to Qt Quick,
 written to be picked up again in a new context window: read "Where we are" first, then the phase it names.
 
 ## Where we are
 
 | Phase | State | PR |
 |---|---|---|
-| 0. Decide: baseline, spikes of the risks | in progress: baseline, spike 1 (code editor) and spike 3 (tool windows) done; spike 2 (folding) open | #316 |
-| 1. Foundation | not started | |
+| 0. Decide: baseline, spikes of the risks | done: go | #316 |
+| 1. Foundation | next | |
 | 2. Parts, in parallel | not started | |
 | 3. Integration | not started | |
 | 4. Switch-over: delete `gui/qt` | not started | |
@@ -102,8 +102,8 @@ process start to the first paint of the window (`gui.splash` logs it).
 
 | Risk | Spike | Result |
 |---|---|---|
-| The code editor (`QPlainTextEdit`: highlighting, folding, gutter, completion, hover, search) has no counterpart in QML | 1 | see below: works except folding |
-| Folding | 2 | open |
+| The code editor (`QPlainTextEdit`: highlighting, folding, gutter, completion, hover, search) has no counterpart in QML | 1, 2 | works, see below |
+| Folding | 2 | works as a projection, see below |
 | Docking: 8 views on IntelliJ-like rails (`QDockWidget`); QML has no docks | 3 | feasible, see below |
 | The preview (`QGraphicsScene`, drag, resize, select, Interact mode) | | low: `QQuickPaintedItem`s with the same painting, as xtouch-daemon's strips |
 | The asyncio thread bridged to Qt (`run_async`) | | low: backends are `QObject`s like the widgets |
@@ -126,18 +126,53 @@ So: an editor in QML is feasible. Rules from it: attach the highlighter before s
 (a theme switch) load the text again instead of `rehighlight()`. Typing is about 3x slower than now but well within a frame.
 Folding can't use hidden blocks.
 
-### Spike 2: folding (open, next)
+### Spike 2: folding as a projection (`spikes/qml_code_editor/folding/`): works
 
-The editor shows a *projection* of the file: folded ranges replaced by a placeholder (`{ ... }`), with a mapping of positions
-between the shown text and the file, in `gui/domain/source` (Qt-free, tested), like the fold regions of IntelliJ. To check:
+The `TextEdit` shows a projection of the file: each folded range is replaced by a placeholder (`{ … }`, the first line kept).
+`projection.py` (Qt-free, about 350 lines, 23 tests in `projection_test.py`, one randomized over 200 texts with folds, edits,
+undo and redo) maps positions between the shown text and the file and turns edits of the view into edits of the file. Undo is
+ours, on the file text; the document's own undo is off. `demo.py` is the editor, `measure.py` drives it offscreen.
 
-- the mapping under edits before, after and around folded ranges, and selection across a fold;
-- undo: folding changes the text of the `TextEdit`, so the editor's own undo stack can't be used. Undo becomes ours, on the
-  file's text (in `SourceBuffer`), which also matches how the draft's undo works;
-- what the rest of the editor reads through the mapping: issues, hover, completion, rename, search, links, the cursor's object.
+The API: `FoldedText(text)` with `view_text()`, `to_view(file_pos, bias)` / `to_file(view_pos, bias)` and their ranges (a
+selection across a placeholder covers the whole fold), `file_line` / `view_line`, `fold()`, `fold_all()`, `unfold()`,
+`unfold_all()` (they return `Change`s to apply to the view), `edit_view(pos, removed, added)` (what `contentsChange`
+reports; a refused edit returns a corrective `Change` and opens the fold), `edit_file(...)` (undo, outside changes), `undo()`,
+`redo()`, `break_merge()` (typing in a row is one step).
 
-If this doesn't hold, the fallback xtouch-daemon names is a widget window with `QQuickWidget` parts, which loses motion across
-the seams and needs two sets of rules. Decide before Phase 1.
+Works: highlighting and the gutter (file line numbers, fold markers ▸ / ▾, a click folds); the top line and the cursor stay
+where they were when folding; the cursor skips over a placeholder; a backspace after one opens the fold and leaves the file
+alone; deleting a selection over one removes the folded text, and undo brings it back; undo and redo keep the folds.
+
+| Measure (5,000 lines, 500 objects, until drawn) | Spike run (machine under some load) | Rerun (load average 4.5) |
+|---|---|---|
+| Load with highlighting, first frame | 350 ms | 341 ms |
+| Fold / unfold one object (replace its range with a `QTextCursor`) | 12 / 12 ms | 12 / 12 ms |
+| The same by setting the whole text | 240 / 240 ms | 240 / 242 ms |
+| Fold all / unfold all | 80 / 265 ms | 150 / 620-940 ms |
+| Keystroke next to a fold, mean / p95 / max | 6.0 / 8.8 / 16 ms | 10.2 / 14.9 / 35 ms |
+| Undo / redo of a word | 8 / 8 ms | 21 / 18 ms |
+
+Where a keystroke goes beyond Spike 1's 3.5 ms: `TextStructure.update` (about 1.3 ms per changed character: it splits the
+whole text, the same as the open item in TODO.md), the projection's linear scan of its folds (0.5 ms with 500 folds; bisect
+if needed), the gutter (0.6 ms). Files of the config are a few hundred lines, so this is ample there.
+
+The rule for the editor: all logic works on the file text (`SourceBuffer`); the widget shows the view, and every hand-off
+converts. Issues and links: file ranges to `to_view_range` (a jump into a fold unfolds first); hover and completion:
+`positionAt`, `to_file`, the domain, `to_view` for the popup; search and rename run on the file and apply through
+`edit_file` (a hit in a fold opens it); the object at the cursor: `to_file(cursor)`; the gutter: `file_line` per block, the
+fold markers from `TextStructure`. Copy and cut must be ours (the view would copy the `…`).
+
+Open:
+
+- **A render bug of `TextEdit` (Qt 6.12)**: after a large change that also moves the viewport (fold all, far down the file),
+  it draws no text until the viewport moves. Workaround: move it by 1 px and back after the first frame, one empty frame.
+  Single folds don't show it. Check against a newer Qt, report it (QTBUG) if it stays.
+- Folds that no longer match an object after an edit (the `{` deleted) must be dropped: compare with
+  `TextStructure.foldable()`.
+- A click on a placeholder should unfold it (IntelliJ). Folding is no undo step (as in IntelliJ).
+- The highlighter sees the view text, so `vars` hidden in a fold can't color the first line of an `!include`.
+- Not tested: input methods (preedit), dragging text, the threaded render loop on a display. A refused edit is corrected one
+  turn of the event loop later (changing the document inside its own `contentsChange` is unsafe).
 
 ### Spike 3: tool windows (`spikes/qml_tool_windows/`): feasible
 
@@ -230,10 +265,13 @@ states, fields and popups in the style; Markus looks at it.
 
 ## Decisions
 
-- 2026-12-05: move to Qt Quick, if Spike 2 holds (Markus: "pretty positive", after xtouch-daemon).
+- 2026-12-05: move to Qt Quick (Markus: "pretty positive", after xtouch-daemon); all three spikes hold, so: go.
+- 2026-12-05: folding is a projection of the file with our own undo (Spike 2), not hidden blocks.
+- 2026-12-05: the tool windows keep `ToolWindowLayout` as their model (Spike 3).
 - 2026-12-05: big bang on `dev/qml` with parallel parts, as xtouch-daemon did, but over several sessions; no long life of two GUIs.
 
 ## Log
 
 - 2026-12-05: the plan, the baseline (`tests/gui/probe_widgets.py`), Spike 1 (`spikes/qml_code_editor/`).
 - 2026-12-05: Spike 3, tool windows: feasible (`spikes/qml_tool_windows/`).
+- 2026-12-05: Spike 2, folding as a projection: works (`spikes/qml_code_editor/folding/`). Phase 0 done.
