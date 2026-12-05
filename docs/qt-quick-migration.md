@@ -7,7 +7,7 @@ written to be picked up again in a new context window: read "Where we are" first
 
 | Phase | State | PR |
 |---|---|---|
-| 0. Decide: baseline, spikes of the risks | in progress: baseline done, spike 1 (code editor) done, spike 2 (folding) open | this one |
+| 0. Decide: baseline, spikes of the risks | in progress: baseline, spike 1 (code editor) and spike 3 (tool windows) done; spike 2 (folding) open | #316 |
 | 1. Foundation | not started | |
 | 2. Parts, in parallel | not started | |
 | 3. Integration | not started | |
@@ -104,7 +104,7 @@ process start to the first paint of the window (`gui.splash` logs it).
 |---|---|---|
 | The code editor (`QPlainTextEdit`: highlighting, folding, gutter, completion, hover, search) has no counterpart in QML | 1 | see below: works except folding |
 | Folding | 2 | open |
-| Docking: 8 views on IntelliJ-like rails (`QDockWidget`); QML has no docks | 3 | open. xtouch-daemon built movable panels by hand in a PR of its own (#38): build once, reparent between hosts, a picture follows the drag |
+| Docking: 8 views on IntelliJ-like rails (`QDockWidget`); QML has no docks | 3 | feasible, see below |
 | The preview (`QGraphicsScene`, drag, resize, select, Interact mode) | | low: `QQuickPaintedItem`s with the same painting, as xtouch-daemon's strips |
 | The asyncio thread bridged to Qt (`run_async`) | | low: backends are `QObject`s like the widgets |
 
@@ -139,12 +139,39 @@ between the shown text and the file, in `gui/domain/source` (Qt-free, tested), l
 If this doesn't hold, the fallback xtouch-daemon names is a widget window with `QQuickWidget` parts, which loses motion across
 the seams and needs two sets of rules. Decide before Phase 1.
 
-### Spike 3: tool windows (open)
+### Spike 3: tool windows (`spikes/qml_tool_windows/`): feasible
 
-A `Rail` of buttons per edge with two groups each, views that move between places by drag, places that show one view at a
-time, sizes that are remembered (`ToolWindowLayout` in `gui/domain/tool_window_rails.py` stays the model). Built on
-xtouch-daemon's panels (hosts, parking item, `PanelWindow`, the picture that follows a drag). Check: drag between rails, the
-split of a side between its two places, a view in a window of its own.
+Three rails with two groups each, six places around the center, six panels built once (each with a counter and a text field
+to prove that its state survives a move), driven offscreen by `driver.py` (all checks pass, no QML warnings), screenshots in
+`shots/`. The model is `ToolWindowLayout` from `gui/domain/tool_window_rails.py`, unchanged, through a small backend.
+
+What works: open and close by button (the button's checked state is the model's), one open view per place, the two places of a
+side splitting it; dragging a button to another group or rail, with a `grabToImage` picture following the mouse, a mark for
+the insertion point and the target place highlighted (the drop is the model's `drop_target`); *Move to* in a context menu
+(`Popup.Item`, with a submenu); handles whose sizes go back to the model and into `QSettings`; sides that open and close in
+200 ms (ease-out); Space and the Menu key / Shift+F10 on a button. A panel moved from the left to the right rail kept its state.
+
+| Measure (offscreen, dummy panels, until drawn) | Mean | Max |
+|---|---|---|
+| Move a view to another side | 1.5 ms | 2.2 ms |
+| Open or close a view | 0.7 ms | 1.4 ms |
+| Resize step | 0.6 ms | 2.1 ms |
+| A frame of the open/close animation | 1.3 ms | 2.7 ms |
+
+From xtouch-daemon: panels built once, parked in an invisible item and reparented into hosts that stay in the splits (a
+`SplitView` doesn't follow items reparented in and out); an animated `extent` that sets `SplitView.preferredWidth` in a handler
+(the split overwrites a binding when its handle is dragged); the drag picture. Different: one host per place (6), not per
+panel and side; the drag starts on a rail button, not a panel header.
+
+To do in the real thing (about 500-700 lines of QML and a 150-line backend, plus fitting the real views in):
+
+- The model: an `open_view()` that closes the other view of the place (the widgets do it through `others_open` today);
+  `DEFAULT_SIZES` into the domain module; a floating state (a view in a window of its own, xtouch-daemon's `PanelWindow`);
+  "compact" views; whether a place has a remembered size should be explicit.
+- Sizes: a host gets its side's new size only at the next polish, so read the sizes from the side when a handle is let go.
+- Lists of rails and panels as `KeyedListModel`s: a replaced model builds the panels again and loses the focus.
+- Not done: a floating window, dragging onto a place in the window (as IntelliJ allows), animated drops, Tab order across the
+  rails. Tests: `QTest` mouse events, not hand-made `QMouseEvent`s (those started the `DragHandler` on a plain click).
 
 ## Phases
 
@@ -209,3 +236,4 @@ states, fields and popups in the style; Markus looks at it.
 ## Log
 
 - 2026-12-05: the plan, the baseline (`tests/gui/probe_widgets.py`), Spike 1 (`spikes/qml_code_editor/`).
+- 2026-12-05: Spike 3, tool windows: feasible (`spikes/qml_tool_windows/`).
