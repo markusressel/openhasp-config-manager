@@ -256,3 +256,34 @@ class TestClearAndRestore(TestBase):
 
         # THEN
         assert editor.error == {"text": "", "canRetry": False}
+
+    def test_clear_page_does_nothing_if_live_preview_was_turned_on_while_it_asked(self, editor, plate, dialogs):
+        # GIVEN
+        out_of_sync = []
+        editor.plate.pageOutOfSync.connect(out_of_sync.append)
+        dialogs.answer = YES
+        dialogs.on_ask = lambda title: editor.plate.setLive(True) if title == "Clear page" else None
+
+        # WHEN
+        editor.plate.clearPage()
+
+        # THEN: the page on the plate follows the draft, it is not cleared after it was sent
+        wait_until(lambda: plate.calls and plate.calls[-1] == ("set_page", 9) and not editor.busy.busy)
+        assert plate.calls.count(("clear_page", 9)) == 1
+        assert out_of_sync == []
+
+    def test_restore_plate_happens_if_the_draft_was_loaded_again_while_it_asked(self, editor, plate, dialogs):
+        # GIVEN: the files of the device changed on disk meanwhile: a new `Device` of the same plate
+        import copy
+
+        def reload(_title):
+            editor.pages_data.device = copy.copy(editor.pages_data.device)
+
+        dialogs.answer = YES
+        dialogs.on_ask = reload
+
+        # WHEN
+        editor.plate.restorePlate()
+
+        # THEN
+        wait_until(lambda: plate.calls == [("restore_from_files",)])

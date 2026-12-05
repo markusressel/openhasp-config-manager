@@ -144,8 +144,8 @@ class PlateLink(QObject):
             f"until Restore plate or Live preview fills it again. The draft in the editor is not changed.",
             YES_CANCEL,
         )
-        # the dialog waited in an event loop: the tab may be gone, or show another device
-        if answer == YES and self._view is view and self._device() is device:
+        # the dialog waited in an event loop: the tab may be gone, show another device, or Live preview may be on
+        if answer == YES and self._still_shows(view, device) and self._can[1]:
             self._clear_page(index)
 
     @pyqtSlot()
@@ -161,7 +161,7 @@ class PlateLink(QObject):
             f"like after a restart. {RESTORE_PLATE_HINT}",
             YES_CANCEL,
         )
-        if answer == YES and self._view is view and self._device() is device:
+        if answer == YES and self._still_shows(view, device) and self._can[2]:
             self.restore_plate()
 
     # --- the view ---
@@ -203,6 +203,14 @@ class PlateLink(QObject):
         """The device of the view, None without one."""
         view = self._view
         return None if view is None or view.session is None else view.pages_data.device
+
+    def _still_shows(self, view: Optional["EditorState"], device: Device) -> bool:
+        """
+        Whether the link still sends the page of this view of this device, after a question waited in an event loop. By
+        name: a draft that is loaded again (e.g. its files changed on disk) has a new `Device` of the same plate.
+        """
+        current = self._device()
+        return self._view is view and current is not None and current.name == device.name
 
     def _page_objects(self, index: int) -> List[Dict]:
         """The objects of the draft of the view shown on a page (also those of page 0)."""
@@ -280,7 +288,7 @@ class PlateLink(QObject):
             (Button(RESTORE, "Restore plate", "accept"), Button(KEEP, "Keep the draft", "reject")),
         )
         # the dialog waited in an event loop: Live preview may be on again, the tab gone
-        if answer == RESTORE and not self._live and self._view is view and self._device() is device:
+        if answer == RESTORE and not self._live and self._still_shows(view, device):
             self.restore_plate()
 
     def _show_live_page(self, index: int):
