@@ -38,7 +38,8 @@ Item {
     })
 
     function registerView(name, item) {
-        viewItems[name] = item
+        // a new map, so the bindings that read it before the view was there hear of it
+        viewItems = Object.assign({}, viewItems, {[name]: item})
         Qt.callLater(arrange)
     }
 
@@ -202,7 +203,8 @@ Item {
                     text: modelData.label
                     checkable: true
                     checked: viewMenu.row.slot === modelData.slot
-                    enabled: !checked
+                    // not `!checked`: a click checks the item before it triggers, which would turn it off first
+                    enabled: viewMenu.row.slot !== modelData.slot
                     // a triggered checkable item checks itself: the binding comes back from the backend
                     onTriggered: {
                         checked = Qt.binding(() => viewMenu.row.slot === modelData.slot)

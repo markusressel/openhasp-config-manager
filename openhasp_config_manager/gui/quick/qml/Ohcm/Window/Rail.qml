@@ -13,14 +13,14 @@ Chrome {
     readonly property real length: vertical ? height : width
     readonly property string firstSlot: vertical ? side + "_top" : "bottom_left"
     readonly property string secondSlot: vertical ? side + "_bottom" : "bottom_right"
-    readonly property int thickness: area.tools.showRails ? Theme.size.rail : 0
+    // its thickness, which slides to 0 while the rails are hidden; in whole pixels, as everything beside it moves along
+    property real thickness: area.tools.showRails ? Theme.size.rail : 0
+    Behavior on thickness { ResizeAnimation {} }
 
     objectName: "rail_" + side
     edge: side === "left" ? "right" : side === "right" ? "left" : "top"
-    implicitWidth: vertical ? thickness : 0
-    implicitHeight: vertical ? 0 : thickness
-    Behavior on implicitWidth { ResizeAnimation {} }
-    Behavior on implicitHeight { ResizeAnimation {} }
+    implicitWidth: vertical ? Math.round(thickness) : 0
+    implicitHeight: vertical ? 0 : Math.round(thickness)
     visible: (vertical ? width : height) > 0
     clip: true
 
