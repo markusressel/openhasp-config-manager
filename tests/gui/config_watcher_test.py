@@ -10,7 +10,7 @@ from tests.gui.helpers import wait_until
 @pytest.fixture
 def watcher(qapp, tmp_path):
     pytest.importorskip("watchdog")
-    from openhasp_config_manager.gui.qt.config_watcher import ConfigWatcher
+    from openhasp_config_manager.gui.qtcore.config_watcher import ConfigWatcher
 
     root = tmp_path / "cfg"
     (root / "devices" / "a").mkdir(parents=True)

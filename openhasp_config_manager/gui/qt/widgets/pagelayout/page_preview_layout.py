@@ -18,7 +18,7 @@ from openhasp_config_manager.gui.domain.touch_actions import object_command
 from openhasp_config_manager.gui.domain.touch_groups import group_values
 from openhasp_config_manager.gui.qt.components import UiComponents
 from openhasp_config_manager.gui.qt.theme import current_colors
-from openhasp_config_manager.gui.qt.async_bridge import qBridge
+from openhasp_config_manager.gui.qtcore.async_bridge import qBridge
 from openhasp_config_manager.gui.qt.widgets.pagelayout.openhasp_widgets.registry import ITEM_CLASSES
 from openhasp_config_manager.gui.qt.widgets.pagelayout.openhasp_widgets.button import HaspButtonItem
 from openhasp_config_manager.gui.qt.widgets.pagelayout.openhasp_widgets.drawing import set_font_files

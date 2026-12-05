@@ -16,7 +16,7 @@ from openhasp_config_manager.gui.domain.file_operations import (
     plan_delete,
     plan_move,
 )
-from openhasp_config_manager.gui.qt.operations import error_text
+from openhasp_config_manager.gui.qtcore.operations import error_text
 from openhasp_config_manager.gui.qt.widgets.source.file_tree import DELETE, MOVE, NEW_FILE, NEW_FOLDER, RENAME, REVEAL
 
 

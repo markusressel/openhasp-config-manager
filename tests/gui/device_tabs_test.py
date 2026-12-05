@@ -212,7 +212,7 @@ class TestDeviceLogs(TestBase):
     @pytest.fixture(autouse=True)
     def _no_telnet(self, monkeypatch):
         """The streams don't connect: what a stream receives is given to it by the test."""
-        from openhasp_config_manager.gui.qt.log_stream import LogStreamController
+        from openhasp_config_manager.gui.qtcore.log_stream import LogStreamController
 
         monkeypatch.setattr(LogStreamController, "_restart", lambda self: None)
 

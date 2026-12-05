@@ -56,3 +56,27 @@ def test_the_qml_cache_goes_to_the_runtime_directory_unless_chosen():
     without: dict[str, str] = {}
     cache_qml_in_memory(without)
     assert QML_CACHE not in without
+
+
+def test_qml_reaches_the_owners_of_shared_state(async_loop, broker, make_ui, tmp_path):
+    from PyQt6.QtQml import QQmlExpression
+
+    from tests.gui.helpers import create_editor_cfg_root
+    from tests.helpers import create_config_manager
+
+    ui = make_ui(config_manager=create_config_manager(create_editor_cfg_root(tmp_path)))
+    ui.app.tabs.openDevice("test_device")
+    assert ui.app.tabs.message["kind"] == "", ui.app.tabs.message
+
+    def evaluate(source: str):
+        value, undefined = QQmlExpression(ui.engine.rootContext(), ui.window, source).evaluate()
+        assert not undefined, source
+        return value
+
+    assert evaluate("app.config.deviceNames") == ["test_device"]
+    assert evaluate("app.tabs.editor.hasSession") is True
+    assert evaluate("app.tabs.activeId") == "dev:test_device"
+    assert evaluate("app.tabs.editor.plate.canLive") is True
+    assert evaluate("app.plates.activeStatus.text") == "Connecting…"
+    assert evaluate("app.dialogs.dialog.open") is False
+    assert evaluate("app.tabs.message.kind") == ""

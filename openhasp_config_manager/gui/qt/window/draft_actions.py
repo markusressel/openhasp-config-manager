@@ -9,8 +9,8 @@ from openhasp_config_manager.check import Issue, check_device_files
 from openhasp_config_manager.deployment import OutputGenerationError, deploy_device, obsolete_files
 from openhasp_config_manager.gui.domain.draft.files import FileChange, SaveConflictError, plan_save, write_save
 from openhasp_config_manager.gui.domain.draft.session import PlateSession
-from openhasp_config_manager.gui.qt.async_bridge import run_async
-from openhasp_config_manager.gui.qt.operations import error_text, run_busy
+from openhasp_config_manager.gui.qtcore.async_bridge import run_async
+from openhasp_config_manager.gui.qtcore.operations import error_text, run_busy
 from openhasp_config_manager.gui.qt.widgets.deploy_problems import DeployProblemsDialog
 from openhasp_config_manager.manager import ConfigManager
 from openhasp_config_manager.openhasp_client.model.device import Device

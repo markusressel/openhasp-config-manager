@@ -6,7 +6,7 @@ from tests import TestBase
 
 @pytest.fixture
 def store_for(settings):
-    from openhasp_config_manager.gui.qt.ui_session_store import UiSessionStore
+    from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
 
     return lambda root: UiSessionStore(root, settings)
 
@@ -60,7 +60,7 @@ class TestUiSessionStore(TestBase):
         assert store_for(tmp_path).session.selected_device is None
 
     def test_in_memory_saves_nothing(self, settings):
-        from openhasp_config_manager.gui.qt.ui_session_store import UiSessionStore
+        from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
 
         store = UiSessionStore.in_memory()
         store.session.selected_device = "plate"

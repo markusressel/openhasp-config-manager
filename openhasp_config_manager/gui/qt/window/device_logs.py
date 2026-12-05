@@ -3,7 +3,7 @@ from typing import Callable, Dict, Optional
 from PyQt6 import QtCore
 from PyQt6.QtWidgets import QStackedWidget
 
-from openhasp_config_manager.gui.qt.log_stream import LogStreamController
+from openhasp_config_manager.gui.qtcore.log_stream import LogStreamController
 from openhasp_config_manager.gui.qt.widgets.log_view import LogView
 
 

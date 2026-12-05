@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Callable, Optional
 from PyQt6.QtCore import QEvent, QObject, QTimer
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from openhasp_config_manager.gui.qt.async_bridge import setup_global_async_loop, get_global_async_loop
-from openhasp_config_manager.gui.qt.garbage_collection import MainThreadGarbageCollector
+from openhasp_config_manager.gui.qtcore.async_bridge import setup_global_async_loop, get_global_async_loop
+from openhasp_config_manager.gui.qtcore.garbage_collection import MainThreadGarbageCollector
 from openhasp_config_manager.gui.splash import Start, mark, step
 
 if TYPE_CHECKING:

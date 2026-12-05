@@ -9,7 +9,7 @@ from openhasp_config_manager.gui.domain.draft.files import LoadedDevice
 from openhasp_config_manager.gui.domain.draft.part_focus import PartFocus
 from openhasp_config_manager.gui.qt.window.status_bar import connection_icon
 from openhasp_config_manager.gui.qt.widgets.message_panel import MessagePanel
-from openhasp_config_manager.gui.qt.widgets.pagelayout import OpenHaspDevicePagesData
+from openhasp_config_manager.gui.domain.draft.pages_data import OpenHaspDevicePagesData
 from openhasp_config_manager.gui.qt.widgets.pagelayout.page_layout_editor import PageLayoutEditorWidget
 from openhasp_config_manager.openhasp_client.model.device import Device
 

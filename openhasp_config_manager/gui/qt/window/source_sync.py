@@ -11,7 +11,7 @@ from openhasp_config_manager.gui.domain.source.cmd_completion import object_type
 from openhasp_config_manager.gui.domain.source.issues import SourceIssue
 from openhasp_config_manager.gui.domain.variables.definitions import Definition, VariableDefinitions
 from openhasp_config_manager.gui.domain.variables.usages import Usage, VariableUsages
-from openhasp_config_manager.gui.qt.ui_session_store import UiSessionStore
+from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
 from openhasp_config_manager.gui.qt.widgets.source.code_view import CodeView
 from openhasp_config_manager.gui.qt.widgets.source.rendered_view import FileRenderedView
 from openhasp_config_manager.gui.qt.widgets.pagelayout.page_layout_editor import PageLayoutEditorWidget

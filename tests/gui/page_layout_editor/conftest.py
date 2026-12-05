@@ -39,8 +39,9 @@ def boot_cmd():
 
 @pytest.fixture
 def editor(qapp, async_loop, plate, tmp_path, monkeypatch, editor_files, boot_cmd):
-    from openhasp_config_manager.gui.qt.operations import OperationStatus
-    from openhasp_config_manager.gui.qt.widgets.pagelayout import OpenHaspDevicePagesData, plate_link
+    from openhasp_config_manager.gui.qtcore.operations import OperationStatus
+    from openhasp_config_manager.gui.domain.draft.pages_data import OpenHaspDevicePagesData
+    from openhasp_config_manager.gui.qt.widgets.pagelayout import plate_link
     from openhasp_config_manager.gui.qt.widgets.pagelayout.page_layout_editor import PageLayoutEditorWidget
 
     monkeypatch.setattr(plate_link, "SEND_DELAY_SECONDS", 0)

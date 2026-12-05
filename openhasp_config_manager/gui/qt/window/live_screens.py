@@ -15,8 +15,8 @@ from openhasp_config_manager.gui.domain.live_screen import (
     reachable,
     status_text,
 )
-from openhasp_config_manager.gui.qt.async_bridge import run_async
-from openhasp_config_manager.gui.qt.operations import error_text
+from openhasp_config_manager.gui.qtcore.async_bridge import run_async
+from openhasp_config_manager.gui.qtcore.operations import error_text
 from openhasp_config_manager.gui.qt.widgets.live_screen_view import LiveScreenView
 from openhasp_config_manager.openhasp_client.model.device import Device
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient

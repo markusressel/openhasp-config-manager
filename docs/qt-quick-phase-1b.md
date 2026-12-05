@@ -143,6 +143,50 @@ screen state per device (out of `DeviceControlsWidget.screen_state`: `screen(nam
 placeholder QML view in its module (`Ohcm.Preview`, `Ohcm.Properties`, `Ohcm.Code`, `Ohcm.Files`, `Ohcm.Devices`), already in
 `qmldir` and registered in `App`, so Phase 2 never edits `app.py`, the Window module or `menus.py`.
 
+### As built in 1b-i: where the backends differ from the above, and why
+
+The backends above are made (`gui/quick/shared/`, `gui/quick/window/dialogs.py`), wired into `App`, with their tests in
+`tests/gui/quick/shared/`. Where they differ from this design:
+
+- `App`: `config`, `tabs`, `plates`, `dialogs`, `status` are Qt properties (stored as `_config`, ... because a `pyqtProperty`
+  can't share its name with an attribute); `drafts`, `ui_session` and `asker` are plain attributes. `app.asker` is what the
+  backends ask through (`deps.dialogs`, a `FakeDialogs` in tests), `app.dialogs` is always a real `Dialogs`, so QML binds to
+  the same type in tests. `App.start()` loads the config directory (and starts the watcher), `App.shutdown()` stops the
+  watcher and closes the connections; `run_quick` and `close_window` call them. The shell and the part stubs come in 1b-ii.
+- `Dependencies`: `dialogs`, `settings`, `ui_session`, `watch` and `background` (`config.in_thread` in the app,
+  `config.at_once` in tests: loading runs synchronously) instead of `load_device`/`analyze`. Tests that want another loader
+  monkeypatch `files.load_device`, which `ConfigDirectory` calls through its module.
+- `ConfigDirectory.load_device(name, on_success, on_error, fresh=True, on_stale=None)`: `fresh=False` reloads the files of a
+  draft (after a change on disk) without starting a new generation of the loads of the device, `on_stale` is told when a
+  result is dropped. Also `generation(name)`, `relative(path)`, `set_load_error`/`clear_load_error` and `loadErrorChanged`.
+- `EditorState`: the QML properties `undoAction`/`redoAction` (not `undo`/`redo`: those are the slots), `snapping` (the
+  attribute `snap` and the slot `setSnap`), `isBusy` (`busy` is the `BusyState`), `plate` (the `PlateLink`). More signals:
+  `snapChanged`, `busyChanged`, `dimmingChanged`, `plateChanged`; `pageChanged` and `dirtyChanged` carry nothing,
+  `selectedComponentChanged` carries the key as `object`. `partBar.instances` are the full descriptions of the instances
+  (`short_instance` is still in `gui/qt`). Messages next to an object go out as `messageRequested(uid, text)` from
+  `show_message(obj, text)`.
+- `ObjectActions` works on draft dicts (`move([(obj, x, y)])`, `nudge_selected`, `add`, `duplicate_selected`,
+  `copy_selected`, `paste(position)`, `remove_selected`, `use_pixel_positions`); the preview turns its items into these.
+- `PlateLink` (`gui/quick/shared/plate_link.py`): QML `live`, `canLive`, `canClear`, `canRestore`, `tips`, slots `setLive`,
+  `clearPage`, `restorePlate`; questions through the `Asker`, a refusal through `tell`. `gui/qtcore/connection.py` knows a
+  link only as a `Protocol` (`stop_live_preview`, `set_view`, `deleteLater`), so it imports nothing of `gui/qt`.
+- `Plates(status, dialogs, device_names)` takes a callable for the device names (no dependency on `ConfigDirectory`), and
+  has `set_active(name)` (the tabs call it) and `set_sending(name, who, busy)` (busy while any sender is).
+- `Dialogs` is one complete dict property, `dialog` (`open`, `kind` question|text|choice, `title`, `text`, `detail`, `rich`,
+  `buttons`, `check`, `checked`, `label`, `value`, `options`, `current`), with `answer(id)`, `reject()`, `setChecked`,
+  `setValue`, `setCurrent`. A new question answers an open one with its reject button first.
+- `Tabs` is `Tabs(TabLoading, QObject)`: the loading and the reload policy are the mixin in `tab_loading.py`, with
+  `DiskChanges` (the banner's backend). `Tabs.save_draft` is a hook (`None` until 1b-ii sets it to `DraftActions.save`): the
+  question when closing a dirty part on its own offers Save only when it is set. The editor of a closed tab is deleted
+  (`deleteLater`) after `activeChanged`.
+- `ActiveEditor` (`gui/quick/shared/follow.py`, planned for 1b-iii) is made now: Python that follows the signals of
+  `tabs.editor` across tab switches.
+- Not made in 1b-i: the shell, menus, status bar, tool windows, `DraftActions`, the state file, the part stubs,
+  `errors.listen` to the status bar, the logs and screenshots of the devices (1b-ii, 1b-iii). Of §0b, `DEFAULT_SIZES`,
+  `ToolWindowLayout.open_view` and `has_size` came with the tool windows (step 7, #319).
+- These classes duplicate logic of the widget classes (`PageLayoutEditorWidget`, `DeviceTabs`, `MainWindow`, the widget
+  `PlateLink`), accepted until Phase 4 deletes `gui/qt`.
+
 ## 2. Contracts between parts
 
 - **Active tab**: QML binds to `app.tabs.editor.*` (never null). Python follows the active editor with

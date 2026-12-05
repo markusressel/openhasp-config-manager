@@ -9,10 +9,10 @@ from openhasp_config_manager.gui.domain.draft.model import DraftChange
 from openhasp_config_manager.gui.domain.draft.page_objects import get_page_objects
 from openhasp_config_manager.gui.domain.draft.session import PlateSession
 from openhasp_config_manager.gui.domain.live_preview import LivePlate, LiveUpdate
-from openhasp_config_manager.gui.qt.async_bridge import qBridge, run_async
+from openhasp_config_manager.gui.qtcore.async_bridge import qBridge, run_async
 from openhasp_config_manager.gui.qt.components import UiComponents
-from openhasp_config_manager.gui.qt.operations import OperationStatus, error_text, run_busy
-from openhasp_config_manager.gui.qt.throttle import LatestValueThrottle
+from openhasp_config_manager.gui.qtcore.operations import OperationStatus, error_text, run_busy
+from openhasp_config_manager.gui.qtcore.throttle import LatestValueThrottle
 from openhasp_config_manager.openhasp_client.model.device import Device
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
 

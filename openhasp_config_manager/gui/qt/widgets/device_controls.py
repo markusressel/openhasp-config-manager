@@ -5,9 +5,9 @@ from PyQt6.QtWidgets import QFrame, QMessageBox, QSlider, QToolButton, QWidget
 
 from openhasp_config_manager.gui.dimensions import UiDimensions
 from openhasp_config_manager.gui.qt.components import ThemedIcons, UiComponents
-from openhasp_config_manager.gui.qt.operations import BusyState, OperationStatus, run_busy, error_text
-from openhasp_config_manager.gui.qt.async_bridge import run_async, qBridge
-from openhasp_config_manager.gui.qt.throttle import LatestValueThrottle
+from openhasp_config_manager.gui.qtcore.operations import BusyState, OperationStatus, run_busy, error_text
+from openhasp_config_manager.gui.qtcore.async_bridge import run_async, qBridge
+from openhasp_config_manager.gui.qtcore.throttle import LatestValueThrottle
 from openhasp_config_manager.openhasp_client.model.device import Device
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
 
