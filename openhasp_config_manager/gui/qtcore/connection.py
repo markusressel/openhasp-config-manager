@@ -1,5 +1,5 @@
 import logging
-from typing import TYPE_CHECKING, Dict, List, Optional, Callable, Awaitable
+from typing import Dict, List, Optional, Callable, Awaitable, Protocol
 
 from PyQt6 import QtCore
 
@@ -10,8 +10,19 @@ from openhasp_config_manager.gui.qtcore.async_bridge import run_async
 from openhasp_config_manager.openhasp_client.model.device import Device
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
 
-if TYPE_CHECKING:
-    from openhasp_config_manager.gui.qt.widgets.pagelayout.plate_link import PlateLink
+
+class PlateLink(Protocol):
+    """
+    What the tabs of a device do on its plate: the `PlateLink` of the widget window (`gui/qt`) or of the Qt Quick one
+    (`gui/quick/shared/plate_link.py`).
+    """
+
+    def stop_live_preview(self) -> None: ...
+
+    def set_view(self, view) -> None: ...
+
+    def deleteLater(self) -> None: ...
+
 
 LOGGER = logging.getLogger(__name__)
 
@@ -149,12 +160,12 @@ class PlateConnections(QtCore.QObject):
     # (device name, ScreenChange): the screen of the plate of an open device changed
     screenChanged = QtCore.pyqtSignal(str, object)
 
-    def __init__(self, create_link: Callable[[str], "PlateLink"], parent: Optional[QtCore.QObject] = None):
+    def __init__(self, create_link: Callable[[str], PlateLink], parent: Optional[QtCore.QObject] = None):
         """:param create_link: makes the `PlateLink` of a device (by its name)"""
         super().__init__(parent)
         self._create_link = create_link
         self._connections: Dict[str, ConnectionController] = {}
-        self._links: Dict[str, "PlateLink"] = {}
+        self._links: Dict[str, PlateLink] = {}
         # the tabs (or whatever else uses a connection) per device
         self._users: Dict[str, List[object]] = {}
 
@@ -189,7 +200,7 @@ class PlateConnections(QtCore.QObject):
         """:return: the connection of an open device"""
         return self._connections[name]
 
-    def link(self, name: str) -> "PlateLink":
+    def link(self, name: str) -> PlateLink:
         """:return: what the tabs of an open device do on its plate"""
         return self._links[name]
 

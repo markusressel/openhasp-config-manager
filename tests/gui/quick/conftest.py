@@ -126,18 +126,28 @@ def make_ui(qapp, qml_mistakes: list[str]) -> Iterator[MakeUi]:
     from PyQt6.QtGui import QGuiApplication
 
     from openhasp_config_manager.gui.domain.tokens import ThemeMode
+    from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
     from openhasp_config_manager.gui.quick.app import App, Dependencies, close_window, load_window
+    from openhasp_config_manager.gui.quick.shared.config import at_once
     from openhasp_config_manager.gui.quick.engine import make_engine
     from openhasp_config_manager.gui.quick.theme import Theme
     from tests import TestBase
+    from tests.gui.quick.support.dialogs import FakeDialogs
     from tests.gui.quick.ui import Ui
     from tests.helpers import create_config_manager
 
     made: list[Ui] = []
 
     def make(mode: ThemeMode = ThemeMode.DARK, **deps: Any) -> Ui:
+        """The devices load at once, nothing is watched, a `FakeDialogs` answers, the UI session is in memory (unless given)."""
         config_manager = deps.pop("config_manager", None) or create_config_manager(TestBase.cfg_root)
+        deps.setdefault("dialogs", FakeDialogs())
+        deps.setdefault("watch", False)
+        deps.setdefault("background", at_once)
+        if "settings" not in deps:
+            deps.setdefault("ui_session", UiSessionStore.in_memory())
         app = App(Dependencies(config_manager, **deps))
+        app.start()
         engine = make_engine(Theme(mode))
         window = load_window(app, engine)
         _show(window, qml_mistakes, engine)
@@ -193,3 +203,14 @@ def make_qml(qapp, qml_mistakes: list[str]) -> Iterator[MakeUi]:
         sip.delete(engine)
     QGuiApplication.processEvents()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture
+def broker(monkeypatch):
+    """The connections to the plates listen to it (no MQTT)."""
+    from openhasp_config_manager.gui.qtcore import connection
+    from tests.gui.quick.support.plates import Broker, Client
+
+    broker = Broker()
+    monkeypatch.setattr(connection, "OpenHaspClient", lambda device: Client(broker, device))
+    return broker
