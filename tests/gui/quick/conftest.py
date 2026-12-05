@@ -5,6 +5,7 @@ any warning of QML.
 """
 
 import importlib.util
+import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,9 @@ if importlib.util.find_spec("PyQt6") is None:
 
 MakeUi = Callable[..., Any]
 _software_set = False
+
+# Qt would keep the QML it compiled in ~/.cache of the test's application name, and load it again from there
+os.environ["QML_DISABLE_DISK_CACHE"] = "1"
 
 
 @pytest.fixture(autouse=True)
