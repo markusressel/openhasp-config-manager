@@ -263,6 +263,12 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
   comes from text widths or ratios (`Math.ceil(implicitWidth)`, `Math.round(x)`); the gallery test checks the controls.
 - Never block the main thread (`run_async` of `gui/qtcore/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both
   apply to the quick window as to the widgets.
+- **Shared state has one owner** (`gui/quick/shared/`, design in `docs/qt-quick-phase-1b.md`): `app.config` (the config
+  directory, the watcher, loading), `app.drafts` (`ConfigDraft`, the sessions), `app.tabs` (tabs, their `EditorState`,
+  `app.tabs.editor` is never null), `app.plates` (connections, `PlateLink`s, Live preview). Parts read and call them; they
+  ask the user through `app.asker` (`Dialogs`, `FakeDialogs` in tests) and check the tab again after the answer. Python that
+  follows the active editor uses `ActiveEditor` (`follow.py`). Tests of them, without a window: `tests/gui/quick/shared/`
+  (`make_app`).
 
 ## Testing
 

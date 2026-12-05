@@ -9,7 +9,7 @@ written to be picked up again in a new context window: read "Where we are" first
 | Phase | State | PR |
 |---|---|---|
 | 0. Decide: baseline, spikes of the risks | done: go | #316 |
-| 1. Foundation | in progress: 1a infrastructure done, 1b shell and shared state next | 1a: phase-1-infra |
+| 1. Foundation | in progress: 1a infrastructure done, 1b-i backends without a window in review, 1b-ii/iii (window, shell) next | 1a: phase-1-infra, 1b-i: phase-1b-backends |
 | 2. Parts, in parallel | not started | |
 | 3. Integration | not started | |
 | 4. Switch-over: delete `gui/qt` | not started | |
@@ -224,12 +224,13 @@ bar, `Dialogs`, the owners of shared state and the contracts below; its design i
 
 What 1a left for 1b to know:
 
-- `App` (`gui/quick/app.py`) has `deps` (`Dependencies(config_manager, extra)`), `configDir` and `parts` (a map of the
-  backends of the parts by name, empty). Add the shell and the owners of shared state there.
+- `App` (`gui/quick/app.py`) has `deps` (`Dependencies`), `configDir` and, since 1b-i, the owners of shared state:
+  `config`, `tabs`, `plates`, `dialogs`, `status` (and `drafts`, `ui_session`, `asker` for Python). There is no `parts`
+  map anymore: add the shell and the backends of the parts as properties of `App`.
 - `run_quick(qapp, deps, shown)` runs in the `QApplication` of `cli/gui.py`, which also starts the asyncio loop and
-  `MainThreadGarbageCollector` for both windows. Both still live in `gui/qt` (`async_bridge.py`,
-  `garbage_collection.py`, only `QtCore`): move them to a shared place before Phase 4 deletes `gui/qt`. Zoom needs
-  `run_quick` to own the application (loop), as in xtouch-daemon.
+  `MainThreadGarbageCollector` for both windows. Since 1b-i both live in `gui/qtcore` (`async_bridge.py`,
+  `garbage_collection.py`, only `QtCore`), with the other modules both windows share. Zoom needs `run_quick` to own the
+  application (loop), as in xtouch-daemon.
 - The style is chosen with `QT_QUICK_CONTROLS_STYLE` (set in `make_engine`), not `QQuickStyle`: PyQt6 6.12.0 has no
   `QtQuickControls2` (6.12.1 has).
 - `errors.install()` logs an exception of a slot instead of ending the program; the shell should `errors.listen()` and
@@ -313,3 +314,8 @@ states, fields and popups in the style; Markus looks at it.
   from xtouch-daemon, `OHCM_GUI=quick` with a placeholder window, `tests/gui/quick/` (branch `qt-quick/phase-1-infra`).
 - 2026-12-05: review of 1a: the controls on whole pixels (copied from xtouch-daemon, they placed what followed a text at
   fractions), `no_popups` checks every window as it shows, `python_errors`, no QML cache of the tests in `~/.cache`.
+- 2026-12-05: Phase 1b-i, the backends without a window (branch `qt-quick/phase-1b-backends`): the modules both windows
+  share to `gui/qtcore`, `DeviceRow` and the pages data to `gui/domain`, `Dialogs` (questions in a nested event loop) with
+  `FakeDialogs`, `EditorState`, `ObjectActions`, `PlateLink`, `Plates`, `ConfigDirectory`, `Drafts`, `Tabs`, `ActiveEditor`,
+  wired into `App`, with the tests of editing, part mode, files, Live preview, plates, tabs and disk changes ported
+  headless (`tests/gui/quick/shared/`). They duplicate logic of the widget classes until Phase 4 deletes those.
