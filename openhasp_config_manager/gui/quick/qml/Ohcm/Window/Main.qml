@@ -10,8 +10,9 @@ ApplicationWindow {
     objectName: "main_window"
     required property QtObject app
 
-    width: Theme.size.windowWidth
-    height: Theme.size.windowHeight
+    // as far as the screen allows
+    width: Math.min(Theme.size.windowWidth, Screen.desktopAvailableWidth)
+    height: Math.min(Theme.size.windowHeight, Screen.desktopAvailableHeight)
     visible: true
     title: "openHASP Config Manager"
 
