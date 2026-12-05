@@ -114,6 +114,10 @@ class TestMenus:
         sections = {section["title"]: section for section in ui.app.shell.keys}
         assert {"keys": "Ctrl+E", "text": "Edit mode"} in sections["Edit"]["items"]
         assert {"keys": "PgUp, PgDown", "text": "Previous, next page"} in sections["Page"]["items"]
+        # nothing is cut off (long lists of keys and texts wrap)
+        labels = ui.items("keysPopover_keys") + ui.items("keysPopover_text")
+        assert labels and not [label.property("text") for label in labels if label.property("truncated")]
+        assert any(label.property("lineCount") > 1 for label in labels)
         _shot(ui, "keys")
         ui.key(Qt.Key.Key_Escape)
         assert not popover.property("visible")

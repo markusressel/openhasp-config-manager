@@ -50,17 +50,20 @@ Popover {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: Theme.space.m
-                        // the keys, then what they do
+                        // the keys, then what they do; long ones wrap (nothing is cut off)
                         Label {
+                            objectName: "keysPopover_keys"
                             Layout.preferredWidth: Math.round(Theme.size.dialogWidth * 0.5)
+                            Layout.alignment: Qt.AlignTop
                             text: modelData.keys
-                            font.family: "monospace"
-                            elide: Text.ElideRight
+                            wrapMode: Text.Wrap
                         }
                         Label {
+                            objectName: "keysPopover_text"
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             text: modelData.text
-                            elide: Text.ElideRight
+                            wrapMode: Text.Wrap
                         }
                     }
                 }
