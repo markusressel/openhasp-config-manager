@@ -21,7 +21,11 @@ ApplicationWindow {
     visible: true
     title: shell.title
 
-    menuBar: AppMenuBar { id: appMenuBar; commands: window.app.commands }
+    // while a question of the window waits (`DialogHost`, modal) no key of the menus acts behind it: its field keeps
+    // its own keys (Undo, Delete, ...)
+    readonly property bool asking: app.dialogs.isOpen
+
+    menuBar: AppMenuBar { id: appMenuBar; commands: window.app.commands; blocked: window.asking }
     footer: StatusBar { id: statusBar; app: window.app }
 
     onClosing: close => { if (!window.shell.closeAllowed()) close.accepted = false }
@@ -33,7 +37,7 @@ ApplicationWindow {
         function onKeysRequested() { keysPopover.open() }
     }
 
-    // the keys of the menus, wherever the focus is in the application
+    // the keys of the menus, wherever the focus is in the application (not while a question waits)
     Instantiator {
         model: window.app.commands.shortcuts
         delegate: Shortcut {
@@ -41,7 +45,7 @@ ApplicationWindow {
             objectName: "shortcut_" + modelData.id
             sequence: modelData.sequence
             context: Qt.ApplicationShortcut
-            enabled: window.app.commands.enabledMap[modelData.id] === true
+            enabled: !window.asking && window.app.commands.enabledMap[modelData.id] === true
             onActivated: window.app.commands.trigger(modelData.id)
         }
     }

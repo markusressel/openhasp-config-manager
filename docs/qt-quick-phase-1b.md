@@ -224,7 +224,8 @@ The backends above are made (`gui/quick/shared/`, `gui/quick/window/dialogs.py`)
   paste, duplicate, remove in Edit mode with a selection. The Live device stub registers `live_device.refresh` and the
   Logs stub `logs.clear` and `logs.follow` (checkable), each as a button in the header of its view.
 - The window's QML: `DialogHost` (text field, choice list with Up/Down, check box, rich text and detail; Enter accepts,
-  Esc rejects, the focus goes back), `CenterArea` (`TabsBar`, the disk and error banners, the center from
+  Esc rejects, the focus goes back; while it is open no key of the menus acts, not even a mnemonic: its field keeps
+  Undo and Delete), `CenterArea` (`TabsBar`, the disk and error banners, the center from
   `toolWindows.centerSource`, `CenterMessage`), `TabsBar` (dot or live icon, title, dirty mark, close, middle click,
   drag to move, then Live preview, Clear page, Restore plate), `StatusBar`, `PartScope`, `PartPlaceholder`,
   `KeysPopover` (Help > Keyboard shortcuts, F1). No `Chrome.qml`: nothing needed it.

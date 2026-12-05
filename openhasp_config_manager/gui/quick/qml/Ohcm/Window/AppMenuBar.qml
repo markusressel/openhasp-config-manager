@@ -13,6 +13,8 @@ Chrome {
     property int open: -1
     /// the menus, by the index of their title
     property var menuItems: []
+    /// no key opens a menu (a modal question waits)
+    property bool blocked: false
 
     objectName: "menuBar"
     implicitHeight: Theme.controlHeight + Theme.space.xs
@@ -89,6 +91,7 @@ Chrome {
             Shortcut {
                 sequence: "Alt+" + modelData.mnemonic
                 context: Qt.ApplicationShortcut
+                enabled: !bar.blocked
                 onActivated: bar.toggle(index, true)
             }
         }

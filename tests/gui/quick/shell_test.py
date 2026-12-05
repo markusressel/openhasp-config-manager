@@ -21,6 +21,7 @@ from tests.helpers import DEVICE_DIR, TEST_DEVICE, create_config_manager
 SHOTS = os.environ.get("OHCM_SHOTS")
 CTRL = Qt.KeyboardModifier.ControlModifier
 SHIFT = Qt.KeyboardModifier.ShiftModifier
+ALT = Qt.KeyboardModifier.AltModifier
 
 
 def _shot(ui, name: str):
@@ -354,6 +355,33 @@ class TestDialogHost:
 
         self._ask_then(ui, tab_to_cancel)
         assert dialogs.ask("Remove", "Remove p1b1?", YES_CANCEL) == CANCEL
+
+    def test_the_keys_of_the_window_do_nothing_behind_a_question(self, make_window):
+        # GIVEN: a change of the draft, and a question with a text field
+        ui = make_window(dialogs=None)
+        session = ui.app.tabs.session
+        session.set_source_value(find_object(session, 1), "x", 20)
+        seen = {}
+
+        def press_keys():
+            try:
+                ui.type("2")
+                # through the window system, as a user types (the field is asked first)
+                QTest.keyClick(ui.window, Qt.Key.Key_E, CTRL)
+                QTest.keyClick(ui.window, Qt.Key.Key_Z, CTRL)
+                ui.settle()
+                seen.update(edit_mode=ui.app.tabs.editor.edit_mode, x=_x(ui), field=ui.text("dialog_field"))
+                QTest.keyClick(ui.window, Qt.Key.Key_F, ALT)
+                ui.settle()
+                seen["menu"] = ui.item("menuBar").property("open")
+            finally:
+                ui.app.dialogs.reject()
+
+        self._ask_then(ui, press_keys)
+        ui.app.dialogs.ask_text("New file", "Name", default="page")
+
+        # THEN: neither Edit mode, nor the draft's undo, nor a menu; Ctrl+Z undid the field's typing
+        assert seen == {"edit_mode": False, "x": 20, "menu": -1, "field": "page"}
 
     def test_text_choice_and_check_box(self, dialog_ui):
         ui = dialog_ui
