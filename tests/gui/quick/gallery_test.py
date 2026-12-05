@@ -24,7 +24,7 @@ import Ohcm.Controls
 
 ApplicationWindow {
     id: window
-    width: 1000; height: 760
+    width: 1000; height: 800
     visible: true
 
     ListModel { id: rows; ListElement { name: "one" } ListElement { name: "two" } }
@@ -74,7 +74,10 @@ ApplicationWindow {
             }
             ScrollView {
                 width: 280; height: 40
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOn }
+                id: scrolled
+                ScrollBar.vertical: ScrollBar {
+                    parent: scrolled; x: scrolled.width - width; height: scrolled.height; policy: ScrollBar.AlwaysOn
+                }
                 Label { text: "1\\n2\\n3\\n4\\n5" }
             }
             SplitView {
