@@ -1,4 +1,5 @@
 import asyncio
+import os
 import signal
 import sys
 import threading
@@ -16,16 +17,33 @@ if TYPE_CHECKING:
     # imported in c_gui(), after the QApplication exists
     from openhasp_config_manager.gui.qt.window.main import MainWindow
 
+GUI_VARIABLE = "OHCM_GUI"
+"""`OHCM_GUI=quick` starts the window in Qt Quick (`gui/quick`, being built: docs/qt-quick-migration.md)."""
+
+
+def wants_quick(environ=os.environ) -> bool:
+    return environ.get(GUI_VARIABLE) == "quick"
+
 
 def c_gui(config_dir: Path, output_dir: Path, start: Optional[Start] = None):
     """
     Runs the GUI. Each part of its start is a `step` (the splash screen shows a slow one, the log names it); the first
     paint of the window ends the `start` (its splash screen).
     """
+    quick = wants_quick()
+    if quick:
+        from openhasp_config_manager.gui.quick.engine import cache_qml_in_memory
+
+        cache_qml_in_memory()
     with step("Starting Qt"):
         app = QApplication(sys.argv)
         MainThreadGarbageCollector(app)
 
+    if quick:
+        _start_async_loop()
+        sys.exit(_run_quick(app, config_dir, output_dir, start))
+
+    with step("Applying the theme"):
         from openhasp_config_manager.gui.qt.window.main import create_application_settings
         from openhasp_config_manager.gui.qt.theme import apply_theme, load_theme_mode
 
@@ -33,14 +51,7 @@ def c_gui(config_dir: Path, output_dir: Path, start: Optional[Start] = None):
         apply_theme(load_theme_mode())
 
     # 1. Start a background thread to host the asyncio loop
-    setup_global_async_loop(asyncio.new_event_loop())
-
-    def run_loop(loop):
-        asyncio.set_event_loop(loop)
-        loop.run_forever()
-
-    thread = threading.Thread(target=run_loop, args=(get_global_async_loop(),), daemon=True)
-    thread.start()
+    _start_async_loop()
 
     # 2. Setup UI
     with step("Loading the modules of the window"):
@@ -56,11 +67,36 @@ def c_gui(config_dir: Path, output_dir: Path, start: Optional[Start] = None):
     if start is not None:
         _when_painted(window, start.shown)
     window.show()
-    _quit_on_signals(app, window)
+    _quit_on_signals(app, window.quit_discarding_drafts)
     install_exception_hook(window)
 
     # 3. Standard Qt Execution (No qasync!)
     sys.exit(app.exec())
+
+
+def _start_async_loop() -> None:
+    """The asyncio loop of `async_bridge` (device communication, long work), in a thread of its own."""
+    setup_global_async_loop(asyncio.new_event_loop())
+
+    def run_loop(loop):
+        asyncio.set_event_loop(loop)
+        loop.run_forever()
+
+    thread = threading.Thread(target=run_loop, args=(get_global_async_loop(),), daemon=True)
+    thread.start()
+
+
+def _run_quick(app: QApplication, config_dir: Path, output_dir: Path, start: Optional[Start]) -> int:
+    """The window in Qt Quick (`OHCM_GUI=quick`); its first frame ends the `start`."""
+    with step("Loading the modules of the window"):
+        from openhasp_config_manager.cli.common import _create_config_manager
+        from openhasp_config_manager.gui.quick.app import Dependencies, name_application, run_quick
+    name_application()
+    mark("Qt and the modules of the window")
+    with step("Reading the config directory"):
+        config_manager = _create_config_manager(config_dir, output_dir)
+    _quit_on_signals(app, lambda: None)
+    return run_quick(app, Dependencies(config_manager), start.shown if start is not None else None)
 
 
 def _when_painted(window: QWidget, painted: Callable[[], None]) -> None:
@@ -94,14 +130,15 @@ def install_exception_hook(window: "MainWindow"):
     sys.excepthook = _hook
 
 
-def _quit_on_signals(app: QApplication, window: "MainWindow"):
+def _quit_on_signals(app: QApplication, before_quit: Callable[[], None]):
     """
-    Close the window (which saves its state and stops the plate connection) and quit on SIGINT (Ctrl+C) and SIGTERM.
+    Quit on SIGINT (Ctrl+C) and SIGTERM, after `before_quit` (the widget window closes, which saves its state and stops
+    the plate connection).
     """
 
     def _handle(_signum, _frame):
         # no dialogs from a signal handler: unsaved drafts are discarded (and logged)
-        window.quit_discarding_drafts()
+        before_quit()
         app.quit()
 
     signal.signal(signal.SIGINT, _handle)
