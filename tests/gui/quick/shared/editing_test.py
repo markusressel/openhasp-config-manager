@@ -112,6 +112,39 @@ class TestLockedPosition(TestBase):
         assert editor.is_movable(obj) is True
 
 
+class TestMove(TestBase):
+    def test_a_drag_moves_in_whole_pixels_in_one_step(self, editor):
+        # GIVEN
+        first, second = page_object(editor, 1), page_object(editor, 2)
+
+        # WHEN: the preview's coordinates are reals
+        editor.objects.move([(first, 40.6, 12.2), (second, 3.0, 4.9)])
+
+        # THEN
+        assert (editor.session.source_of(first)["x"], editor.session.source_of(first)["y"]) == (40, 12)
+        assert isinstance(editor.session.source_of(second)["x"], int)
+        assert editor.undoAction["text"] == "Undo Move 2 objects"
+
+    def test_a_drag_never_replaces_a_template_or_percentage(self, editor):
+        # GIVEN
+        locked = page_object(editor, 2)
+        editor.session.set_source_value(locked, "x", "10%")
+        free = page_object(editor, 1)
+        failures, messages = [], []
+        editor.status.failed.connect(lambda *args: failures.append(args))
+        editor.messageRequested.connect(lambda uid, text: messages.append(uid))
+
+        # WHEN
+        editor.objects.move([(free, 30, 0), (locked, 50, 0)])
+
+        # THEN
+        assert editor.session.source_of(locked)["x"] == "10%"
+        assert editor.session.source_of(free)["x"] == 30
+        assert [description for description, _ in failures] == ["Moving p9b2"]
+        assert messages == [editor.session.object_uid(locked)]
+        assert editor.undoAction["text"] == "Undo Move p9b1"
+
+
 class TestDraftChanges(TestBase):
     def test_a_change_of_values_refreshes_and_adding_reloads_the_page(self, editor):
         # GIVEN
@@ -137,6 +170,33 @@ class TestDraftChanges(TestBase):
 
         # THEN
         assert (editor.page, editor.pageLabel, editor.selected) == (1, "Page 1", [])
+
+    def test_listeners_never_see_a_selection_of_removed_objects(self, editor, dialogs):
+        # GIVEN: a listener that reads the selection (like the state file)
+        dialogs.answer = YES
+        _select(editor, 1, 2)
+        seen = []
+        editor.stateChanged.connect(lambda: seen.append(editor.selection))
+
+        # WHEN (this raised a KeyError: the page was built again while the removed objects were still selected)
+        editor.objects.remove_selected()
+
+        # THEN
+        assert editor.selected == []
+        assert seen and seen[-1] == []
+
+    def test_clearing_selects_no_file(self, editor):
+        # GIVEN
+        _select(editor, 1)
+        revealed = []
+        editor.selectedComponentChanged.connect(revealed.append)
+
+        # WHEN
+        editor.clear()
+
+        # THEN
+        assert revealed == [None]
+        assert (editor.selected_component, editor.jsonl_dimmed_component) == (None, None)
 
     def test_interact_mode_selects_nothing(self, editor):
         # GIVEN

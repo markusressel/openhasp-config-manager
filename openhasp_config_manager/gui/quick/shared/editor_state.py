@@ -367,6 +367,10 @@ class EditorState(QObject):
     # --- data ---
 
     def clear(self):
+        # like a selection of nothing: the file tree no longer shows the file of a selected object
+        self._set_selection([])
+        self.highlighted_component = None
+        self.jsonl_dimmed_component = None
         if self.session is not None:
             self.session.remove_listener(self._on_draft_changed)
         self.part_focus = None
@@ -375,7 +379,6 @@ class EditorState(QObject):
         self.pages_data = None
         self.current_index = 1
         self.page_objects = []
-        self.selected = []
         self.problems = []
         self._error = ("", None)
         self.pageChanged.emit()
@@ -432,9 +435,12 @@ class EditorState(QObject):
         LOGGER.debug(f"Setting page index {index}")
         self.current_index = index
         self.page_objects = get_page_objects(self.working_objects, index=index)
-        # first: the selection is reported (`stateChanged`), and the problems must not name removed objects then
-        self._update_page_views()
+        # the problems first, then the selection, then the signals: whatever a listener reads (`stateChanged`) must neither
+        # name removed objects (problems) nor objects of the draft before it was loaded again (selection)
+        self._find_problems()
         self._set_selection([])
+        self.problemsChanged.emit()
+        self.stateChanged.emit()
         self.objectsChanged.emit(RELOAD)
         self.pageChanged.emit()
         self.fileStateChanged.emit()
@@ -605,10 +611,13 @@ class EditorState(QObject):
 
     def _update_page_views(self):
         """Update what is derived from the objects of the page: the problems."""
-        screen = self.pages_data.device.config.openhasp_config_manager.device.screen
-        self.problems = find_problems(self.page_objects, screen.width, screen.height)
+        self._find_problems()
         self.problemsChanged.emit()
         self.stateChanged.emit()
+
+    def _find_problems(self):
+        screen = self.pages_data.device.config.openhasp_config_manager.device.screen
+        self.problems = find_problems(self.page_objects, screen.width, screen.height)
 
     def validate_property(self, obj: Dict, key: str, value: Any) -> Optional[str]:
         if key == "id" and is_id_used(self.working_objects, obj.get("page"), value, ignore=obj):

@@ -107,10 +107,19 @@ class ObjectActions(QObject):
                 editor.editing.use_pixel_position(obj)
 
     def move(self, moves: Sequence[Move]):
-        """Objects were dragged (the preview): one step."""
+        """
+        Objects were dragged (the preview): one step, in whole pixels (the preview's coordinates are reals). Objects that
+        can't be moved (see `is_movable`) are left where they are, and why is explained: their templates are never replaced.
+        """
+        locked = [obj for obj, _x, _y in moves if not self.is_movable(obj)]
+        if locked:
+            self.report_locked(locked)
+        moves = [(obj, x, y) for obj, x, y in moves if not any(obj is other for other in locked)]
+        if not moves:
+            return
         with self._editor.session.edit(self._describe("Move", [obj for obj, _x, _y in moves])):
             for obj, x, y in moves:
-                self._move(obj, x, y)
+                self._move(obj, int(x), int(y))
 
     def nudge_selected(self, dx: int, dy: int):
         editor = self._editor
@@ -127,7 +136,7 @@ class ObjectActions(QObject):
             for obj in movable:
                 self._move(obj, geometry_value(obj, "x") + dx, geometry_value(obj, "y") + dy)
 
-    def _move(self, obj: Dict, x: float, y: float):
+    def _move(self, obj: Dict, x: int, y: int):
         self._editor.editing.set_source_value(obj, "x", x)
         self._editor.editing.set_source_value(obj, "y", y)
 
