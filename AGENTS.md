@@ -255,8 +255,11 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
 - **Build only what shows**: `Reveal`, `KeptLoader`, a `Loader` with `active` on first need; a hidden page leaves the tree
   of items; rich text only where needed. xtouch-daemon's `docs/development/qt-quick.md` has the reasons and more rules.
 - **Tests fail on QML warnings**: `make_ui(**deps)` and `make_qml(source)` of `tests/gui/quick/conftest.py` fail a test on
-  any warning (a binding to `undefined` is only a warning, and the item shows nothing). Look at a screenshot
-  (`Ui.grab(path)`) after a change of the look, in both themes.
+  any warning (a binding to `undefined` is only a warning, and the item shows nothing); every test there also fails on
+  a popup window and on an exception in Python that Qt called (`python_errors`). Look at a screenshot (`Ui.grab(path)`,
+  `OHCM_SHOTS=<dir>` for those of the tests) after a change of the look, in both themes.
+- **Whole pixels.** A box at half a pixel draws blurred edges, and so does everything after it in a row: round what
+  comes from text widths or ratios (`Math.ceil(implicitWidth)`, `Math.round(x)`); the gallery test checks the controls.
 - Never block the main thread (`run_async` of `gui/qt/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both
   apply to the quick window as to the widgets.
 

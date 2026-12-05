@@ -265,8 +265,8 @@ The plan of the phase:
   `$XDG_RUNTIME_DIR/openhasp-config-manager/qmlcache` unless `QML_DISK_CACHE_PATH` is set (xtouch-daemon: 12 s to 1 s on ZFS).
   Packaging: Qt Quick is in the PyQt6 wheels; a distro package needs `qt6-declarative`.
 - Tests: `tests/gui/quick/` with `Ui` (find by `objectName`, `click` that lays out and scrolls into view, `key`, `type`,
-  `settle`, `wait_until`, `grab`), autouse `software`, `isolated`, `no_motion`, `no_popups`, and `make_ui(**deps)` that fails
-  a test on any QML warning. A probe like `probe_widgets.py` for the same numbers.
+  `settle`, `wait_until`, `grab`), autouse `software`, `isolated`, `no_motion`, `no_popups`, `python_errors`, and
+  `make_ui(**deps)` that fails a test on any QML warning. A probe like `probe_widgets.py` for the same numbers.
 - AGENTS.md gets the rules of this page that apply to every QML change.
 
 ### Phase 2: parts, in parallel (one agent per part, in a worktree, each in its own files)
@@ -311,3 +311,5 @@ states, fields and popups in the style; Markus looks at it.
 - 2026-12-05: Spike 2, folding as a projection: works (`spikes/qml_code_editor/folding/`). Phase 0 done.
 - 2026-12-05: Phase 1a, the infrastructure: tokens, engine, theme, icons, `KeyedListModel`, the style and the controls
   from xtouch-daemon, `OHCM_GUI=quick` with a placeholder window, `tests/gui/quick/` (branch `qt-quick/phase-1-infra`).
+- 2026-12-05: review of 1a: the controls on whole pixels (copied from xtouch-daemon, they placed what followed a text at
+  fractions), `no_popups` checks every window as it shows, `python_errors`, no QML cache of the tests in `~/.cache`.
