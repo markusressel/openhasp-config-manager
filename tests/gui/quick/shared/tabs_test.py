@@ -223,6 +223,60 @@ class TestLoading(TestBase):
         assert [action["id"] for action in message["actions"]] == ["reload"]
 
 
+class _Deferred:
+    """A `Background` whose loads run at once but report only when the test lets them (`finish`), in any order."""
+
+    def __init__(self):
+        self.pending = []
+
+    def __call__(self, work, on_success, on_error):
+        try:
+            result = work()
+        except Exception as ex:
+            self.pending.append(lambda error=ex: on_error(error))
+            return
+        self.pending.append(lambda: on_success(result))
+
+    def finish(self, index: int = 0):
+        self.pending.pop(index)()
+
+
+class TestStaleLoads(TestBase):
+    def test_a_load_that_was_started_anew_is_dropped_and_a_reload_after_changes_goes_on(self, make_app, cfg_root):
+        # GIVEN: the device loads, the file changes, and it loads anew
+        background = _Deferred()
+        app = make_app(cfg_root, background=background)
+        background.finish()
+        editor_file = cfg_root / DEVICE_DIR / "editor.jsonl"
+        app.tabs.openDevice(TEST_DEVICE)
+        editor_file.write_text(EDITOR_JSONL.replace('"x": 10', '"x": 77'))
+        app.tabs.load_device(TEST_DEVICE)
+
+        # WHEN: the newer load reports first, then the older one
+        background.finish(1)
+        background.finish(0)
+
+        # THEN: the newer one is shown
+        assert _label(app)["x"] == 77
+
+        # WHEN: the file changes, and while the device reloads it is loaded anew (which reports first), and it changes again
+        app.tabs.editor.set_page(9)
+        editor_file.write_text(EDITOR_JSONL.replace('"x": 10', '"x": 5'))
+        app.tabs.reload_files({editor_file})
+        app.tabs.load_device(TEST_DEVICE)
+        background.finish(1)
+        editor_file.write_text(EDITOR_JSONL.replace('"x": 10', '"x": 6'))
+        app.tabs.reload_files({editor_file})
+        background.finish(0)
+
+        # THEN: the reload was dropped, and the change meanwhile is loaded
+        assert _label(app)["x"] == 5
+        assert len(background.pending) == 1
+        background.finish()
+        assert _label(app)["x"] == 6 and app.tabs.editor.current_index == 9
+        assert background.pending == [] and app.tabs.page_after_reload == {}
+
+
 class TestUndoPerFile(TestBase):
     SHARED_JSONL = '{"page": 1, "id": 5, "obj": "label", "text": "shared"}\n'
 

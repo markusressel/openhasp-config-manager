@@ -118,6 +118,14 @@ class TestChangesOnDisk(TestBase):
         assert _label(app)["x"] == 10
         assert "editor.jsonl" in app.config.load_error["message"]
 
+        # WHEN: an object is not closed yet (written halfway)
+        failures.clear()
+        editor_file.write_text(EDITOR_JSONL + '{"page": 9, "id": 3,')
+
+        # THEN
+        wait_until(lambda: failures)
+        assert _label(app)["x"] == 10
+
         # WHEN: the file is fixed
         editor_file.write_text(EDITOR_JSONL.replace('"x": 10', '"x": 5'))
 
@@ -137,6 +145,7 @@ class TestChangesOnDisk(TestBase):
         wait_until(lambda: failures)
         assert "Unknown variable 'nope'" in failures[0]
         assert _label(app)["x"] == 10
+        assert "Unknown variable 'nope'" in app.config.load_error["message"]
         assert app.tabs.session.changes() == []
 
     def test_a_tab_in_the_background_follows_the_files_when_it_is_shown_again(self, app, cfg_root, editor_file):

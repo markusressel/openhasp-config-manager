@@ -418,6 +418,9 @@ class Tabs(TabLoading, QObject):
         With the last tab of a device its connection and Live preview end.
         :return: whether it was closed
         """
+        if tab not in self.tabs:
+            # closed already, e.g. while a question about another tab waited (`close_device`)
+            return True
         if tab.is_part and tab.alone and tab.focus.session.is_dirty:
             self.activate_tab(tab)
             if not self._ask_to_save_part_alone(tab):
@@ -436,6 +439,8 @@ class Tabs(TabLoading, QObject):
         tab.editor.set_plate(None)
         if not others:
             self._skip_parts_to_restore(tab.name, "its tab was closed")
+        # what its editor still sends doesn't count for the plate anymore (its `busy` isn't followed after the tab is gone)
+        self.plates.set_sending(tab.name, tab.editor, False)
         self._remove(tab)
         self.plates.close(tab.name, tab)
         self._update_model()
@@ -460,8 +465,23 @@ class Tabs(TabLoading, QObject):
             else:
                 self.activate_tab(following)
         if editor is not None:
-            # after everybody follows the next editor (QML may still bind to this one until then)
+            self._delete_editor(editor)
+
+    @staticmethod
+    def _delete_editor(editor: EditorState):
+        """
+        The editor of a closed tab goes, after everybody follows the next editor (QML may still bind to this one until
+        then), and not while it still sends to the plate: what sends calls it back when done (`run_busy`, `set_error`).
+        """
+        if not editor.busy.busy:
             editor.deleteLater()
+            return
+
+        def __when_done(busy: bool):
+            if not busy:
+                editor.deleteLater()
+
+        editor.busy.changed.connect(__when_done)
 
     def close_device(self, name: str):
         """Close the tabs of a device, until one is not closed (a question of a part on its own was cancelled)."""

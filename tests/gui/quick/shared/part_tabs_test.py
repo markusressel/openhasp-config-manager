@@ -206,6 +206,69 @@ class TestPartTabs(TestBase):
         assert dialogs.titles == ["Unsaved part"] * 3
         assert tabs.tabs == [] and tabs.active is None
 
+    def test_closing_a_device_skips_a_tab_that_was_closed_while_a_question_waited(self, app, tile, cfg_root):
+        # GIVEN: the pages, a changed part on its own, and a part tab of an instance
+        tabs = app.tabs
+        pages = tabs.active
+        tabs.edit_part(tile)
+        instance = tabs.active
+        tabs.activate_tab(pages)
+        tabs.edit_part((cfg_root / DEVICE_DIR / "card.jsonl").resolve())
+        alone = tabs.active
+        alone.editor.editing.set_source_value(alone.editor.page_objects[0], "x", 6)
+        assert tabs.tabs == [pages, alone, instance]
+        dialogs = app.asker
+
+        # WHEN: the tab of the instance is closed while the question about the part on its own waits
+        def close_meanwhile(_title):
+            dialogs.on_ask = None
+            assert tabs.close_tab(instance)
+
+        dialogs.on_ask = close_meanwhile
+        dialogs.answer = DISCARD
+        tabs.close_device(TEST_DEVICE)
+
+        # THEN
+        assert dialogs.titles == ["Unsaved part"]
+        assert tabs.tabs == [] and tabs.active is None
+        assert app.plates.names == []
+
+    def test_a_closed_tab_does_not_keep_its_plate_busy(self, app, tile):
+        # GIVEN: a part tab that is sending to the plate
+        tabs = app.tabs
+        tabs.edit_part(tile)
+        tab = tabs.active
+        tab.editor.busy.enter()
+        assert app.plates.get(TEST_DEVICE).status.sending
+
+        # WHEN
+        tabs.close_tab(tab)
+
+        # THEN: the tab of the pages stays, and the plate is not busy for it
+        assert tabs.tabs == [tabs.find(TEST_DEVICE)]
+        assert not app.plates.get(TEST_DEVICE).status.sending
+
+    def test_the_editor_of_a_closed_tab_is_deleted_only_after_it_is_done_sending(self, app, tile):
+        from PyQt6 import sip
+        from PyQt6.QtCore import QCoreApplication, QEvent
+
+        # GIVEN: a part tab that is sending to the plate
+        tabs = app.tabs
+        tabs.edit_part(tile)
+        editor = tabs.editor
+        editor.busy.enter()
+
+        # WHEN
+        tabs.close_tab(tabs.active)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+        # THEN: what sends can still call it back when it is done (`run_busy` leaves its `busy`)
+        assert not sip.isdeleted(editor)
+        editor.busy.leave()
+        editor.set_error("Sending failed")
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert sip.isdeleted(editor)
+
     def test_a_revert_goes_on_in_the_instance_and_a_part_that_is_not_included_anymore_closes_its_tab(
         self, app, tile, cfg_root
     ):
