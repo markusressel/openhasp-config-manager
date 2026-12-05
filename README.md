@@ -1,4 +1,31 @@
-# openhasp-config-manager
+<h1 align="center">
+  <img src="docs/images/icon-animated.svg" width="144" height="144" alt="The icon of openhasp-config-manager: an openHASP plate with two tiles and a slider">
+  <br>
+  openhasp-config-manager
+  <br>
+</h1>
+
+<h4 align="center">Design, check and deploy the pages of all your openHASP plates from one config directory.</h4>
+
+<div align="center">
+
+[![Programming Language](https://img.shields.io/badge/Python-3.12--3.15-3776AB?logo=python&logoColor=white)]()
+[![GUI](https://img.shields.io/badge/PyQt6-41CD52?logo=qt&logoColor=white)]()
+[![Python package](https://github.com/markusressel/openhasp-config-manager/actions/workflows/pythonpackage.yml/badge.svg)](https://github.com/markusressel/openhasp-config-manager/actions/workflows/pythonpackage.yml)
+[![PyPI](https://img.shields.io/pypi/v/openhasp-config-manager?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/openhasp-config-manager/)
+[![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/markusressel/openhasp-config-manager/pkgs/container/openhasp-config-manager)
+[![License](https://img.shields.io/badge/license-AGPLv3-blue.svg)](/LICENSE)
+
+</div>
+
+<p align="center">
+  <a href="#getting-started"><b>Documentation</b></a> ·
+  <a href="#installation"><b>Install</b></a> ·
+  <a href="#gui"><b>GUI</b></a> ·
+  <a href="https://github.com/markusressel/openhasp-config-manager/releases"><b>Releases</b></a>
+</p>
+
+<p align="center"><img src="docs/screenshots/gui.png" width="90%" alt="The GUI: devices and files, the page preview with the properties of the selected object, and the text editor next to the rendered JSONL"></p>
 
 The missing management layer for your openHASP setup. A powerful suite of tools to simplify hardware UI design, combining
 a logic-aware config engine with a robust API client and deployment automation.
@@ -31,8 +58,6 @@ a logic-aware config engine with a robust API client and deployment automation.
 * 🪄 **AppDaemon Integration Utilities:** Seamlessly integrate with AppDaemon for advanced automations and logic.
 
 # GUI
-
-![The GUI: devices and files, the page preview with the properties of the selected object, and the text editor next to the rendered JSONL](docs/screenshots/gui.png)
 
 A graphical editor for your config directory: preview the pages of a plate, edit objects visually or as text, and deploy.
 The preview and the text editor follow each other, and both follow changes to the files on disk, so you can also edit them
