@@ -1,16 +1,17 @@
 # Plan: the GUI in Qt Quick
 
-Status: **Phase 1 (foundation) in progress**: 1a (the infrastructure) is done, 1b (the window shell and the owners of
-shared state) is next. The window is Qt Widgets (`gui/qt`). This page is the plan and the log of the move to Qt Quick,
-written to be picked up again in a new context window: read "Where we are" first, then the phase it names.
+Status: **Phase 1 (foundation) done when 1b-ii/iii merge**; Phase 2 (the parts, in parallel) is next. The widget window
+(`gui/qt`) is still the default; `OHCM_GUI=quick` starts the window in Qt Quick, with every view a placeholder. This page is
+the plan and the log of the move to Qt Quick, written to be picked up again in a new context window: read "Where we are"
+first, then "Contracts for Phase 2" and the phase it names.
 
 ## Where we are
 
 | Phase | State | PR |
 |---|---|---|
 | 0. Decide: baseline, spikes of the risks | done: go | #316 |
-| 1. Foundation | in progress: 1a infrastructure done; 1b: tool windows and menus as data done, 1b-i backends without a window in review, the rest of the window (shell) next | 1a: phase-1-infra, 1b: phase-1b-tool-windows, 1b-i: phase-1b-backends |
-| 2. Parts, in parallel | not started | |
+| 1. Foundation | done when 1b-ii/iii merge: 1a infrastructure, 1b tool windows and menus, 1b-i backends, 1b-ii/iii the shell, the window, the state file, the start and the part stubs | 1a: phase-1-infra, 1b: #319, 1b-i: #320, 1b-ii/iii: phase-1b-shell |
+| 2. Parts, in parallel | next: see "Contracts for Phase 2" | |
 | 3. Integration | not started | |
 | 4. Switch-over: delete `gui/qt` | not started | |
 | 5. Cleanup, performance, polish | not started | |
@@ -209,6 +210,48 @@ To do in the real thing (about 500-700 lines of QML and a 150-line backend, plus
 - Not done: a floating window, dragging onto a place in the window (as IntelliJ allows), animated drops, Tab order across the
   rails. Tests: `QTest` mouse events, not hand-made `QMouseEvent`s (those started the `DragHandler` on a plain click).
 
+## Contracts for Phase 2
+
+What a part of Phase 2 builds on. The design is `docs/qt-quick-phase-1b.md` (§2 and §5, with its "As built" notes); this
+is what is there now.
+
+- **Where a part lives.** Its backend is a `PartBackend` (`gui/quick/part.py`) in its own package, already made as a
+  stub and registered in `App`: `app.preview` (`preview/backend.py`), `app.properties` (`properties/`), `app.code`
+  (`code/`), `app.files` (`files/`), `app.devices`, `app.liveDevice`, `app.logs` (`devices/`). Its QML is in its own
+  module, already in a `qmldir`: `Ohcm.Preview`, `Ohcm.Properties`, `Ohcm.Code`, `Ohcm.Files`, `Ohcm.Devices`. Replace the
+  placeholder files (`PartPlaceholder`) and fill in the stubs; keep their names and signatures (the shell, the state
+  file and the tests call them). A part edits nothing in `gui/quick/shared/`, `gui/quick/window/`, `app.py`, `menus.py`
+  or `Ohcm.Window`; a contract that is missing goes to the main session.
+- **Its views.** A part shows its views in its constructor: `app.toolWindows.provide(view, qml_file(module, name))`; the
+  preview is the center, `app.toolWindows.provide_center(url)`. The root of a view has `required property QtObject app`
+  and is a `PartScope { app: ...; part: "<name>" }` (`Ohcm.Window`), which tells the shell when it gets the focus. Buttons
+  in the header of a view: `app.toolWindows.provide_actions(view, [HeaderAction(command_id, icon, tip)])`, whose commands
+  the part registers with `app.commands.add(id, run, enabled=, checked=, keys=)` (`keys` for a command without a menu
+  entry). `viewOpened`/`viewVisible` say when it shows (logs stream and screenshots run only then).
+- **The Edit menu.** A part lists in `editable` (`set_editable([...])`) the actions of `EDIT_ACTIONS` it does now and does
+  them in `edit(action)`; the shell asks only the part with the focus. Undo and Redo go to `app.tabs.editor` when the part
+  doesn't list them (and with `UndoKeys` also from a text field). The preview stub already routes copy, paste, duplicate,
+  remove to `editor.objects` and `zoom_in`/`zoom_out`/`zoom_fit` to its `fits` (*View > Zoom*); the real preview keeps
+  that.
+- **The active tab.** QML binds to `app.tabs.editor` (an `EditorState`, never null). Python follows it with
+  `ActiveEditor(app.tabs, [(signal, slot)])` (`shared/follow.py`). The selection is `editor.selected` (QML: uids), changed
+  through `editor.select(objects)`; edits through `editor.editing` or `editor.objects`; page through
+  `editor.go_to_page`.
+- **Shared state.** `app.config` (devices, `changedOnDisk`, `written`, `wrote(path, text)` after every write),
+  `app.drafts`, `app.tabs` (`openDevice`, `close_device`, `edit_part`, `reload_files`, `is_part_file`), `app.plates`
+  (`rows`, `screen`/`set_screen`, `setLive`, connections). Ask through `app.asker` (a `FakeDialogs` in tests) and check the
+  tab again after the answer. Report through `app.status` (`OperationStatus`, the status bar shows it).
+- **Save, Revert, Deploy**: `app.draftActions` (`save()`, `revert()`, `deploy(purge)`, or `app.commands.trigger("save")`
+  from a button); the problems of a failed deployment are `draftActions.deployProblems` (a `KeyedListModel`) for the
+  devices part to show.
+- **What the shell calls on a part.** `app.shell.reveal(path, line)` opens the Code view and calls `app.code.reveal`.
+  Closing asks `app.code.dirty_files()`. The state file takes `app.code.state()` (the `editor` section, on
+  `app.code.stateChanged`) and `app.preview.render_png(editor)` (`preview.png` and `preview/<device>/current.png`, None
+  until the preview paints). Every part's `shutdown()` runs once when the window closes, before the shared backends stop.
+- **Tests** of a part go into `tests/gui/quick/<part>/`: `make_app(cfg_root)` for backends without a window, `make_ui()`
+  for the QML (it fails on any QML warning); `FakeDialogs` answers. `state_file=False` is the default there; a test of the
+  state file passes `state_file=True` with a copy of the config.
+
 ## Phases
 
 Each phase is one or more PRs into the branch `dev/qml`, which merges into `main` at the switch-over (Phase 4). Until then the
@@ -219,7 +262,7 @@ widget window stays the default, and `OHCM_GUI=quick` starts the new one.
 Split in two: **1a, the infrastructure** (done): `gui/domain/tokens.py`, `gui/quick/` (`engine.py`, `app.py`, `theme.py`,
 `icons.py`, `models.py`, `building.py`, `errors.py`, `qtlog.py`), the QML modules `Ohcm` (the singletons `Theme` and
 `Building`), `OhcmStyle`, `Ohcm.Controls` and `Ohcm.Window` (`Main.qml`, a placeholder), the start with `OHCM_GUI=quick`
-and the test harness of `tests/gui/quick/`. **1b, the window** (next): the shell with its rails, menus as data, the status
+and the test harness of `tests/gui/quick/`. **1b, the window** (done): the shell with its rails, menus as data, the status
 bar, `Dialogs`, the owners of shared state and the contracts below; its design is `docs/qt-quick-phase-1b.md`.
 
 What 1a left for 1b to know:
@@ -227,7 +270,7 @@ What 1a left for 1b to know:
 - `App` (`gui/quick/app.py`) has `deps` (`Dependencies`), `configDir` and, since 1b-i, the owners of shared state:
   `config`, `tabs`, `plates`, `dialogs`, `status` (and `drafts`, `ui_session`, `asker` for Python), next to `commands` and
   `toolWindows`. There is no `parts`
-  map anymore: add the shell and the backends of the parts as properties of `App`.
+  map anymore: the shell and the backends of the parts are properties of `App` (1b-ii/iii).
 - `run_quick(qapp, deps, shown)` runs in the `QApplication` of `cli/gui.py`, which also starts the asyncio loop and
   `MainThreadGarbageCollector` for both windows. Since 1b-i both live in `gui/qtcore` (`async_bridge.py`,
   `garbage_collection.py`, only `QtCore`), with the other modules both windows share. Zoom needs `run_quick` to own the
@@ -328,3 +371,10 @@ states, fields and popups in the style; Markus looks at it.
   `FakeDialogs`, `EditorState`, `ObjectActions`, `PlateLink`, `Plates`, `ConfigDirectory`, `Drafts`, `Tabs`, `ActiveEditor`,
   wired into `App`, with the tests of editing, part mode, files, Live preview, plates, tabs and disk changes ported
   headless (`tests/gui/quick/shared/`). They duplicate logic of the widget classes until Phase 4 deletes those.
+- 2026-12-06: Phase 1b-ii/iii, the shell and the window (branch `qt-quick/phase-1b-shell`): `Shell` (all menus with the
+  keys of the widget window, focus of the parts for the Edit menu, `UndoKeys`, closing, `reveal`, the window's size,
+  errors to the status bar, a popover of the keys), `DraftActions` (Save, Revert, Deploy with their questions, the
+  problems of a failed deployment), `StatusBar`, the state file (`window/state_file.py`, same format), the QML of the
+  window (`DialogHost`, `CenterArea`, `TabsBar`, `CenterMessage`, `StatusBar`, `PartScope`, `KeysPopover`), buttons in the
+  header of a view through data, the part stubs with their placeholder modules, and the start: `OHCM_GUI=quick` runs
+  the whole window, SIGINT and SIGTERM close it discarding drafts. Phase 1 is done with it.

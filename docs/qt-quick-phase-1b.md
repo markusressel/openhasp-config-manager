@@ -187,6 +187,50 @@ The backends above are made (`gui/quick/shared/`, `gui/quick/window/dialogs.py`)
 - These classes duplicate logic of the widget classes (`PageLayoutEditorWidget`, `DeviceTabs`, `MainWindow`, the widget
   `PlateLink`), accepted until Phase 4 deletes `gui/qt`.
 
+### As built in 1b-ii/iii: the shell, the window, the start
+
+- `Shell` (`window/shell.py`) holds no `menus`/`shortcuts`/`enabledMap`/`checkedMap`/`trigger` of its own: QML reads
+  them from `app.commands`, the shell registers the commands (`menus.py` builds all six menus, `window_menus(views)`,
+  with the widget window's keys: Ctrl+S, Ctrl+R, Ctrl+Z/Alt+Backspace, Ctrl+Y, Ctrl+E, Ctrl+G, Ctrl+X/C/V, Ctrl+D, Del,
+  Alt+Left/Right, Ctrl++/-/0, Alt+1..7, F1). `toolWindows`,
+  `statusBar`, `draftActions` and the state file are properties of `App`, not of the shell. QML calls
+  `shell.attach(window, theme)` once (the size of the last run, `UndoKeys`), `closeAllowed()` on closing, and listens to
+  `closeRequested` and `keysRequested`. The size is remembered under `window/quick_size` and `window/quick_maximized` (not the widget window's
+  geometry, which is a `QMainWindow` state). `quit_discarding_drafts` closes through `closeRequested`. A question of the
+  window that is open when the window closes is rejected first; the close happens again once its code went on.
+- `Commands` got `keys=` (shortcuts of commands that are in no menu), `remove(id)` and `has(id)`. `ToolWindows` got
+  `provide_actions(view, [HeaderAction])` (buttons in the header of a view, enabled and checked from `Commands`) and
+  `provide_center(url)` (the preview is the center). `engine.qml_file(module, name)` gives the URL of a QML file of a
+  module.
+- `DraftActions` asks Save only when there is something to confirm (files the tab doesn't show, shared files), plans
+  again after the answer and refuses if the draft changed meanwhile. `deploy(purge)` asks *Save and deploy* / *Deploy
+  without the changes* / Cancel for a dirty draft, and checks the tab again after every question. `deployProblems` rows
+  are `issue_row`s (severity, message, location, path, line, includedAt, hints), `deployProblemsDevice` names the
+  device. It sets `tabs.save_draft`.
+- `StatusBar` (`window/status.py`): `connection` also has `tone` (`plates.tone_of(severity)`, also in the rows of
+  `Plates` and `Tabs`); `last_operation` is there for the state file.
+- `Tabs.editor` is never None also while the first tab opens (the editor handed to it is returned until it is the
+  active one); `Tabs.diskChanges` is a Qt property.
+- `PlateLink`: a refused Live preview emits `liveChanged` with the old value, so a switch that was toggled goes back.
+- `errors.unlisten(told)` (the shell stops listening when it shuts down).
+- The state file: `StateFile(app)` (`window/state_file.py`) owns the `GuiStatePublisher` and requests a write on the
+  signals of the tabs, the config directory, the plates, `app.status` and `app.code.stateChanged`; `App.shutdown` writes
+  the last one (`running: false`). `Dependencies.state_file` (default True) turns it off; the fixtures `make_app` and
+  `make_ui` turn it off, as `make_ui` uses the test config itself. Format and `SCHEMA_VERSION` unchanged.
+- The start: `run_quick(qapp, deps, shown, prepared)`; `prepared(app)` gets the `App` before the window is built, and
+  `cli/gui.py` installs the signal handlers there (`shell.quit_discarding_drafts`). `App.shutdown` runs once.
+- The part stubs: `name` is what their `PartScope` says (`preview`, `properties`, `code`, `files`, `devices`,
+  `liveDevice`, `logs`). The preview stub has `fits` (`zoom_fit` toggles it, zoom in/out turn it off) and lists copy,
+  paste, duplicate, remove in Edit mode with a selection. The Live device stub registers `live_device.refresh` and the
+  Logs stub `logs.clear` and `logs.follow` (checkable), each as a button in the header of its view.
+- The window's QML: `DialogHost` (text field, choice list with Up/Down, check box, rich text and detail; Enter accepts,
+  Esc rejects, the focus goes back), `CenterArea` (`TabsBar`, the disk and error banners, the center from
+  `toolWindows.centerSource`, `CenterMessage`), `TabsBar` (dot or live icon, title, dirty mark, close, middle click,
+  drag to move, then Live preview, Clear page, Restore plate), `StatusBar`, `PartScope`, `PartPlaceholder`,
+  `KeysPopover` (Help > Keyboard shortcuts, F1). No `Chrome.qml`: nothing needed it.
+- Not done: the probe for the baseline numbers, an icon of the window; the toolbar actions are not hidden without a
+  tab (they are disabled, as in the widget window).
+
 ## 2. Contracts between parts
 
 - **Active tab**: QML binds to `app.tabs.editor.*` (never null). Python follows the active editor with
