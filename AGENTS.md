@@ -52,6 +52,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 | `openhasp_config_manager/gui/`               | PyQt6 GUI. `gui/domain/` holds Qt-free logic, `gui/qt/` the widgets.          |
 | `openhasp_config_manager/launcher.py`        | Entry point of the CLI: for `gui` it starts the splash screen before anything else loads. |
 | `openhasp_config_manager/gui/splash/`        | Splash screen: a Tk process (`screen.py`, stdlib only) and its Qt-free control. |
+| `openhasp_config_manager/gui/quick/`         | The GUI in Qt Quick (being built, `OHCM_GUI=quick`): backends, engine, `qml/` (see Qt Quick). |
 | `openhasp_config_manager/haad/`              | haad integration: plate controllers, code-defined layouts (`layout/README.md`).|
 | `openhasp_config_manager/ad/`                | AppDaemon integration.                                                        |
 | `openhasp-configs/`                          | The user's own config directory (gitignored, see Agent guidelines).           |
@@ -228,6 +229,39 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   both use it. Each open device tab keeps its own log (`DeviceLogs`, `gui/qt/window/device_logs.py`) until the tab closes; the dock
   shows the active tab's. The plate only allows one telnet connection, a second one is closed while logging in, so the logs stream
   only while the dock is open (raised or not), then all of them. The level of a line is the ANSI color the plate sends (`debug.ansi`), otherwise it is guessed from tag and words.
+
+## Qt Quick
+
+The window in Qt Quick (`gui/quick`, started with `OHCM_GUI=quick openhasp-config-manager gui`) replaces the widgets
+part by part (`docs/qt-quick-migration.md`). These rules apply to every QML change:
+
+- **Three layers.** `gui/domain` decides (no Qt), `gui/quick` has the backends (a `QObject` per part of the window, under the
+  root `App` in `app.py`), `gui/quick/qml` only shows and moves. A decision in QML (what a row shows, whether a button is
+  enabled, what a click does) belongs in a backend, where tests reach it. A backend gives complete values: every key QML
+  reads is always there (no `?? ""` guards in QML). Lists that change row by row are a `KeyedListModel` (`models.py`).
+- **Tokens only.** No literal colors, sizes or durations: `Theme.colors.*`, `Theme.space.*`, `Theme.radius.*`,
+  `Theme.size.*`, `Theme.fontSize.*`, `Theme.controlHeight` (`import Ohcm`; the numbers are in `gui/domain/tokens.py`, a
+  new text color gets its pairs in `TEXT_ON`, which a test checks for WCAG AA). Motion through `Theme.fade` (150 ms) and
+  `Theme.resize` (200 ms), written as `ColorFade {}`, `NumberFade {}`, `ResizeAnimation {}`; they are 0 in tests.
+- **Our controls only.** `import QtQuick.Controls` gives our style (`qml/OhcmStyle`); a control beyond Qt's goes into
+  `Ohcm.Controls` (`qml/Ohcm/Controls`), so every part uses the same one. Icons: `Icon { name: "content-save" }` or
+  `image://icon/<name>` (QtAwesome mdi6).
+- **`Reveal` instead of `visible`** for what comes and goes; a list changes row by row (`AnimatedList`).
+- **No popup windows.** Popups, menus, the list of a combo box and tooltips are items of the window (`popupType:
+  Popup.Item`, which our style sets); the fixture `no_popups` fails a test otherwise.
+- **Keyboard first.** Everything clickable is reached with Tab and pressed with Space or Enter; a popover takes the focus
+  and gives it back to its button. The wheel never changes a value under the mouse unless the control has the focus.
+- **An `objectName`** on everything a test needs (`Ui.item(name)`, `Ui.click(name)` in `tests/gui/quick/ui.py`).
+- **Build only what shows**: `Reveal`, `KeptLoader`, a `Loader` with `active` on first need; a hidden page leaves the tree
+  of items; rich text only where needed. xtouch-daemon's `docs/development/qt-quick.md` has the reasons and more rules.
+- **Tests fail on QML warnings**: `make_ui(**deps)` and `make_qml(source)` of `tests/gui/quick/conftest.py` fail a test on
+  any warning (a binding to `undefined` is only a warning, and the item shows nothing); every test there also fails on
+  a popup window and on an exception in Python that Qt called (`python_errors`). Look at a screenshot (`Ui.grab(path)`,
+  `OHCM_SHOTS=<dir>` for those of the tests) after a change of the look, in both themes.
+- **Whole pixels.** A box at half a pixel draws blurred edges, and so does everything after it in a row: round what
+  comes from text widths or ratios (`Math.ceil(implicitWidth)`, `Math.round(x)`); the gallery test checks the controls.
+- Never block the main thread (`run_async` of `gui/qt/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both
+  apply to the quick window as to the widgets.
 
 ## Testing
 

@@ -1,6 +1,7 @@
 # Plan: the GUI in Qt Quick
 
-Status: **Phase 1 (foundation) is next**; Phase 0 decided to go. The window is Qt Widgets (`gui/qt`). This page is the plan and the log of the move to Qt Quick,
+Status: **Phase 1 (foundation) in progress**: 1a (the infrastructure) is done, 1b (the window shell and the owners of
+shared state) is next. The window is Qt Widgets (`gui/qt`). This page is the plan and the log of the move to Qt Quick,
 written to be picked up again in a new context window: read "Where we are" first, then the phase it names.
 
 ## Where we are
@@ -8,7 +9,7 @@ written to be picked up again in a new context window: read "Where we are" first
 | Phase | State | PR |
 |---|---|---|
 | 0. Decide: baseline, spikes of the risks | done: go | #316 |
-| 1. Foundation | next | |
+| 1. Foundation | in progress: 1a infrastructure done, 1b shell and shared state next | 1a: phase-1-infra |
 | 2. Parts, in parallel | not started | |
 | 3. Integration | not started | |
 | 4. Switch-over: delete `gui/qt` | not started | |
@@ -215,6 +216,37 @@ widget window stays the default, and `OHCM_GUI=quick` starts the new one.
 
 ### Phase 1: foundation (main session, not in parallel)
 
+Split in two: **1a, the infrastructure** (done): `gui/domain/tokens.py`, `gui/quick/` (`engine.py`, `app.py`, `theme.py`,
+`icons.py`, `models.py`, `building.py`, `errors.py`, `qtlog.py`), the QML modules `Ohcm` (the singletons `Theme` and
+`Building`), `OhcmStyle`, `Ohcm.Controls` and `Ohcm.Window` (`Main.qml`, a placeholder), the start with `OHCM_GUI=quick`
+and the test harness of `tests/gui/quick/`. **1b, the window** (next): the shell with its rails, menus as data, the status
+bar, `Dialogs`, the owners of shared state and the contracts below; its design is `docs/qt-quick-phase-1b.md`.
+
+What 1a left for 1b to know:
+
+- `App` (`gui/quick/app.py`) has `deps` (`Dependencies(config_manager, extra)`), `configDir` and `parts` (a map of the
+  backends of the parts by name, empty). Add the shell and the owners of shared state there.
+- `run_quick(qapp, deps, shown)` runs in the `QApplication` of `cli/gui.py`, which also starts the asyncio loop and
+  `MainThreadGarbageCollector` for both windows. Both still live in `gui/qt` (`async_bridge.py`,
+  `garbage_collection.py`, only `QtCore`): move them to a shared place before Phase 4 deletes `gui/qt`. Zoom needs
+  `run_quick` to own the application (loop), as in xtouch-daemon.
+- The style is chosen with `QT_QUICK_CONTROLS_STYLE` (set in `make_engine`), not `QQuickStyle`: PyQt6 6.12.0 has no
+  `QtQuickControls2` (6.12.1 has).
+- `errors.install()` logs an exception of a slot instead of ending the program; the shell should `errors.listen()` and
+  show it in the status bar (the widget window's `install_exception_hook` does that). `qtlog.install()` sends Qt's
+  messages to the logger `openhasp_config_manager.qt`.
+- `Theme.setMode` keeps the theme under the same QSettings key as the widget window (`theme`). The colors of the widget
+  window that only the preview and the log need are tokens too: `canvas`, `selection`, `log_verbose`, `log_debug`,
+  `log_received`. Our accent for controls is blue (as xtouch-daemon); the pink of the widget window's preview is
+  `selection`.
+- Copied from xtouch-daemon but not in its list above: `Banner`, `BannerReveal`, `SectionHeader`, `ActionMenu`, `Swatch`,
+  `Dip`, `IconButton`, `TitleDetail` (`MenuItem` and `ActionMenu` use it). Left out: `RichFadeText`, `Details*`,
+  `HelpText`, `EntryButtons`, `RemoveButton`, `ActionChoice`. `Chip` takes a `hue` (no entities here); `ToolTip` shows
+  `Theme.tip(text)` (escaped, `` `code` ``, line breaks).
+- Not done yet: the probe for the baseline numbers (`probe_widgets.py`'s counterpart), an icon of the window.
+
+The plan of the phase:
+
 - `gui/quick/`: `engine.py`, `app.py` (`App`, `Dependencies`, `run_quick`), `theme.py` with the numbers in
   `gui/domain/tokens.py` (the colors of our dark and light theme, WCAG AA checked by a test), `icons.py` (QtAwesome as an
   image provider), `models.py` (`KeyedListModel`), `errors.py` (an exception in a slot is logged, not a crash), `qtlog.py`
@@ -233,8 +265,8 @@ widget window stays the default, and `OHCM_GUI=quick` starts the new one.
   `$XDG_RUNTIME_DIR/openhasp-config-manager/qmlcache` unless `QML_DISK_CACHE_PATH` is set (xtouch-daemon: 12 s to 1 s on ZFS).
   Packaging: Qt Quick is in the PyQt6 wheels; a distro package needs `qt6-declarative`.
 - Tests: `tests/gui/quick/` with `Ui` (find by `objectName`, `click` that lays out and scrolls into view, `key`, `type`,
-  `settle`, `wait_until`, `grab`), autouse `software`, `isolated`, `no_motion`, `no_popups`, and `make_ui(**deps)` that fails
-  a test on any QML warning. A probe like `probe_widgets.py` for the same numbers.
+  `settle`, `wait_until`, `grab`), autouse `software`, `isolated`, `no_motion`, `no_popups`, `python_errors`, and
+  `make_ui(**deps)` that fails a test on any QML warning. A probe like `probe_widgets.py` for the same numbers.
 - AGENTS.md gets the rules of this page that apply to every QML change.
 
 ### Phase 2: parts, in parallel (one agent per part, in a worktree, each in its own files)
@@ -269,9 +301,15 @@ states, fields and popups in the style; Markus looks at it.
 - 2026-12-05: folding is a projection of the file with our own undo (Spike 2), not hidden blocks.
 - 2026-12-05: the tool windows keep `ToolWindowLayout` as their model (Spike 3).
 - 2026-12-05: big bang on `dev/qml` with parallel parts, as xtouch-daemon did, but over several sessions; no long life of two GUIs.
+- 2026-12-05: the QML modules are `Ohcm` (`Theme`, `Building`), `OhcmStyle`, `Ohcm.Controls` and `Ohcm.Window`; the
+  palettes are the widget window's (One Dark, GitHub light) in xtouch-daemon's structure of tokens.
 
 ## Log
 
 - 2026-12-05: the plan, the baseline (`tests/gui/probe_widgets.py`), Spike 1 (`spikes/qml_code_editor/`).
 - 2026-12-05: Spike 3, tool windows: feasible (`spikes/qml_tool_windows/`).
 - 2026-12-05: Spike 2, folding as a projection: works (`spikes/qml_code_editor/folding/`). Phase 0 done.
+- 2026-12-05: Phase 1a, the infrastructure: tokens, engine, theme, icons, `KeyedListModel`, the style and the controls
+  from xtouch-daemon, `OHCM_GUI=quick` with a placeholder window, `tests/gui/quick/` (branch `qt-quick/phase-1-infra`).
+- 2026-12-05: review of 1a: the controls on whole pixels (copied from xtouch-daemon, they placed what followed a text at
+  fractions), `no_popups` checks every window as it shows, `python_errors`, no QML cache of the tests in `~/.cache`.

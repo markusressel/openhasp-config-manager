@@ -74,16 +74,17 @@ class PagePreviewWidget(QGraphicsView):
     # a command that touching an object ran (the `action` of a button), e.g. `page next`
     commandRequested = QtCore.pyqtSignal(str)
 
-    # Emitted when the selection changes in edit mode, with the selected EditableWidgets
-    selectionChanged = QtCore.pyqtSignal(list)
+    # Emitted when the selection changes in edit mode, with the selected EditableWidgets. The lists of items are `object`,
+    # not `list`: converted to a QVariantList, a list of QGraphicsObjects crashes PyQt once QtQuick is imported
+    selectionChanged = QtCore.pyqtSignal(object)
 
     # Emitted when the user dropped dragged objects, with the EditableWidgets whose position changed
-    itemsMoved = QtCore.pyqtSignal(list)
+    itemsMoved = QtCore.pyqtSignal(object)
 
     addObjectRequested = QtCore.pyqtSignal()
 
     # Emitted once per drag when the user tries to drag an object that can't be moved (see set_movable_predicate)
-    lockedDragAttempted = QtCore.pyqtSignal(list)
+    lockedDragAttempted = QtCore.pyqtSignal(object)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
