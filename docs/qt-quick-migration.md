@@ -220,7 +220,7 @@ Split in two: **1a, the infrastructure** (done): `gui/domain/tokens.py`, `gui/qu
 `icons.py`, `models.py`, `building.py`, `errors.py`, `qtlog.py`), the QML modules `Ohcm` (the singletons `Theme` and
 `Building`), `OhcmStyle`, `Ohcm.Controls` and `Ohcm.Window` (`Main.qml`, a placeholder), the start with `OHCM_GUI=quick`
 and the test harness of `tests/gui/quick/`. **1b, the window** (next): the shell with its rails, menus as data, the status
-bar, `Dialogs`, the owners of shared state and the contracts below.
+bar, `Dialogs`, the owners of shared state and the contracts below; its design is `docs/qt-quick-phase-1b.md`.
 
 What 1a left for 1b to know:
 
