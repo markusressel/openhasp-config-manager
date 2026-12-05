@@ -4,7 +4,8 @@ openhasp-config-manager manages the configuration of [openHASP](https://www.open
 directory: it preprocesses `*.jsonl`/`*.cmd` files (Jinja2 templates, variables), validates them and deploys them over MQTT/HTTP.
 It also contains an async client for plates, a PyQt6 GUI (page layout editor), and integrations for AppDaemon and haad.
 
-User documentation lives in `README.md`. Known issues and plans live in `TODO.md`.
+User documentation lives in `README.md`. Known issues and plans live in `TODO.md`. How a release is published (PyPI, Docker,
+AUR) is in `RELEASING.md`.
 
 The GUI is moving from Qt Widgets to Qt Quick: the plan, its state and its rules are in `docs/qt-quick-migration.md`. Read it
 before a change of the GUI's structure.
@@ -56,6 +57,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 | `openhasp_config_manager/ad/`                | AppDaemon integration.                                                        |
 | `openhasp-configs/`                          | The user's own config directory (gitignored, see Agent guidelines).           |
 | `tests/`                                     | pytest tests, `tests/_test_cfg_root` is the config directory used by them.    |
+| `packaging/`                                 | AUR packages (`packaging/aur/`) and the menu entry of the GUI; see `RELEASING.md`. |
 
 ## Code style
 
