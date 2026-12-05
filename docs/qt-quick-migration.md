@@ -227,14 +227,24 @@ is what is there now.
   and is a `PartScope { app: ...; part: "<name>" }` (`Ohcm.Window`), which tells the shell when it gets the focus. Buttons
   in the header of a view: `app.toolWindows.provide_actions(view, [HeaderAction(command_id, icon, tip)])`, whose commands
   the part registers with `app.commands.add(id, run, enabled=, checked=, keys=)` (`keys` for a command without a menu
-  entry). `viewOpened`/`viewVisible` say when it shows (logs stream and screenshots run only then).
+  entry). `viewOpened`/`viewVisible` say when it shows (logs stream and screenshots run only then). `enabled` and
+  `checked` are asked again after each `trigger` and on `app.commands.refresh()`: a part ties them to its own signals
+  with `app.commands.refresh_on(signal)`.
 - **The Edit menu.** A part lists in `editable` (`set_editable([...])`) the actions of `EDIT_ACTIONS` it does now and does
   them in `edit(action)`; the shell asks only the part with the focus. Undo and Redo go to `app.tabs.editor` when the part
   doesn't list them (and with `UndoKeys` also from a text field). The preview stub already routes copy, paste, duplicate,
   remove to `editor.objects` and `zoom_in`/`zoom_out`/`zoom_fit` to its `fits` (*View > Zoom*); the real preview keeps
   that.
+- **Keys.** The keys of the menus and of `keys=` are application shortcuts: they act wherever the focus is, before the
+  item with the focus sees the key, and not while a question of the window waits. A view that uses such a key itself
+  (Ctrl+S of the code editor saves its file, Delete in a list) takes it with `Keys.onShortcutOverride: event => event.accepted = ...` (as
+  `TabsBar` does for Delete); text fields take theirs already, except Undo and Redo (`UndoKeys`).
+- **Parts per device** (logs, screenshots): a device is open while it has a tab. Follow `app.tabs.tabOpened`/
+  `tabClosed` (tab ids) and `app.tabs.of_device(name)`, `app.tabs.deviceLoaded(name, loaded)` (its `Device`), and
+  `app.plates.names`, `connectionChanged(name, status)`, `screenChanged`.
 - **The active tab.** QML binds to `app.tabs.editor` (an `EditorState`, never null). Python follows it with
-  `ActiveEditor(app.tabs, [(signal, slot)])` (`shared/follow.py`). The selection is `editor.selected` (QML: uids), changed
+  `ActiveEditor(app.tabs, [(signal, slot)])` (`shared/follow.py`). The selection is `editor.selected` (the draft's dicts; QML:
+  `editor.selection`, uids), changed
   through `editor.select(objects)`; edits through `editor.editing` or `editor.objects`; page through
   `editor.go_to_page`.
 - **Shared state.** `app.config` (devices, `changedOnDisk`, `written`, `wrote(path, text)` after every write),
@@ -244,7 +254,8 @@ is what is there now.
 - **Save, Revert, Deploy**: `app.draftActions` (`save()`, `revert()`, `deploy(purge)`, or `app.commands.trigger("save")`
   from a button); the problems of a failed deployment are `draftActions.deployProblems` (a `KeyedListModel`) for the
   devices part to show.
-- **What the shell calls on a part.** `app.shell.reveal(path, line)` opens the Code view and calls `app.code.reveal`.
+- **What the shell calls on a part.** `app.shell.reveal(path, line)` opens the Code view and calls `app.code.reveal`
+  (a part that opens a file there, like the Files tree, calls it with line 1).
   Closing asks `app.code.dirty_files()`. The state file takes `app.code.state()` (the `editor` section, on
   `app.code.stateChanged`) and `app.preview.render_png(editor)` (`preview.png` and `preview/<device>/current.png`, None
   until the preview paints). Every part's `shutdown()` runs once when the window closes, before the shared backends stop.
