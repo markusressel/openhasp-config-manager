@@ -103,7 +103,11 @@ def test_keys_open_a_view_and_its_menu(make_ui):
     tools = ui.app.toolWindows
 
     # Tab reaches the buttons, Space and Enter press them
-    ui.focus("railButton_logs_dock")
+    for _ in range(len(tools.names)):
+        ui.key(Qt.Key.Key_Tab)
+        if ui.window.activeFocusItem() is ui.item("railButton_logs_dock"):
+            break
+    assert ui.window.activeFocusItem() is ui.item("railButton_logs_dock")
     ui.key(Qt.Key.Key_Space)
     assert tools.isOpen("logs_dock")
     ui.key(Qt.Key.Key_Return)
@@ -118,6 +122,8 @@ def test_keys_open_a_view_and_its_menu(make_ui):
     ui.key(Qt.Key.Key_Menu)
     assert menu.property("visible") is True
     ui.key(Qt.Key.Key_Escape)
+    # the focus is back on the button
+    assert ui.window.activeFocusItem() is ui.item("railButton_logs_dock")
 
 
 def test_a_button_is_dragged_to_another_rail_and_back(make_ui):
@@ -307,3 +313,34 @@ def test_a_part_provides_its_view(make_ui, tmp_path):
     body = ui.item("toolView_logs_dock")
     assert provided.width() == body.width()
     assert ui.find("toolPlaceholder_logs_dock") is None
+
+
+def test_a_view_that_shows_takes_what_a_part_provides(make_ui, tmp_path):
+    ui = make_ui()
+    view = tmp_path / "FilesView.qml"
+    view.write_text('import QtQuick\nItem {\n    required property QtObject app\n    objectName: "providedFiles"\n}\n')
+    assert ui.shows("toolPlaceholder_files_dock")
+
+    # WHEN: provided while the view shows its placeholder
+    ui.app.toolWindows.provide("files_dock", QUrl.fromLocalFile(str(view)))
+
+    # THEN: the part's view takes its place
+    assert ui.item("providedFiles").isVisible()
+    assert ui.find("toolPlaceholder_files_dock") is None
+
+
+def test_the_window_keeps_room_for_the_open_views_and_the_rails(make_ui):
+    ui = make_ui()
+    ui.click("railButton_logs_dock")
+    ui.click("railButton_properties_dock")
+
+    # WHEN: made as small as it can be (the window manager keeps it from getting smaller, the offscreen platform doesn't)
+    ui.window.resize(ui.window.minimumWidth(), ui.window.minimumHeight())
+    ui.settle()
+
+    # THEN: the sides don't cover the rails
+    assert ui.window.minimumWidth() > 600
+    right, side = ui.item("rail_right"), ui.item("side_right")
+    bottom, middle = ui.item("rail_bottom"), ui.item("toolMiddle")
+    assert side.mapToScene(QPointF(side.width(), 0)).x() <= right.mapToScene(QPointF(0, 0)).x()
+    assert middle.mapToScene(QPointF(0, middle.height())).y() <= bottom.mapToScene(QPointF(0, 0)).y()

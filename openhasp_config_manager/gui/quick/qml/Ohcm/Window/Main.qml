@@ -13,10 +13,13 @@ ApplicationWindow {
     // as far as the screen allows
     width: Math.min(Theme.size.windowWidth, Screen.desktopAvailableWidth)
     height: Math.min(Theme.size.windowHeight, Screen.desktopAvailableHeight)
+    // room for the rails, the center and the open tool windows (smaller, the sides would cover the rails)
+    minimumWidth: toolWindowArea.minimumWidth
+    minimumHeight: appMenuBar.height + toolWindowArea.minimumHeight
     visible: true
     title: "openHASP Config Manager"
 
-    menuBar: AppMenuBar { commands: window.app.commands }
+    menuBar: AppMenuBar { id: appMenuBar; commands: window.app.commands }
 
     // the keys of the menus, wherever the focus is in the application
     Instantiator {
@@ -32,6 +35,7 @@ ApplicationWindow {
     }
 
     ToolWindowArea {
+        id: toolWindowArea
         anchors.fill: parent
         app: window.app
 

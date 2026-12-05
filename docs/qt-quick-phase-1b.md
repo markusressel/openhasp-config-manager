@@ -194,7 +194,8 @@ Default places (names = the widget dock names, kept on purpose):
 `CenterArea`). A view (`ToolView`: `ToolWindowHeader` with its title, *Move to* and close, then the content in a
 `KeptLoader`, which got `source` and `properties` for that) is built when it first opens; while it builds the window is
 quiet (`Building`), so the first opening of a side doesn't grow, the later ones do. The sides and the rails move in whole
-pixels. New tokens: `Theme.size.rail`, `toolHeader`, `toolMinimum`, `centerMinimum`.
+pixels. The window's minimum size leaves room for the rails, the center and the open sides
+(`ToolWindowArea.minimumWidth`/`minimumHeight`), as the widget window's does. New tokens: `Theme.size.rail`, `toolHeader`, `toolMinimum`, `centerMinimum`.
 
 The preview is the center and can't be closed. Logs stream only while `logs_dock` is open; screenshots only while
 `live_device_dock` is visible.

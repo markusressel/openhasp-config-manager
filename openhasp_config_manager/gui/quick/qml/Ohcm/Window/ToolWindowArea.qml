@@ -25,6 +25,19 @@ Item {
 
     objectName: "toolWindowArea"
 
+    // The smallest size that fits the rails, the center and the open sides at their minimum (the window's minimum, as
+    // the widget window has it): in a smaller window the sides would cover the rails.
+    readonly property int minimumWidth: {
+        const handle = Theme.space.xs, side = Theme.size.toolMinimum + handle
+        const middle = Math.max(Theme.size.centerMinimum, bottomSide.open ? 2 * Theme.size.toolMinimum + handle : 0)
+        return leftRail.width + rightRail.width + middle + (leftSide.open ? side : 0) + (rightSide.open ? side : 0)
+    }
+    readonly property int minimumHeight: {
+        const handle = Theme.space.xs, both = 2 * Theme.size.toolMinimum + handle
+        const middle = Theme.size.centerMinimum + (bottomSide.open ? Theme.size.toolMinimum + handle : 0)
+        return bottomRail.height + Math.max(middle, leftSide.open ? both : 0, rightSide.open ? both : 0)
+    }
+
     // --- the views and where they are ---
 
     // the view of each name (filled by the views themselves)
