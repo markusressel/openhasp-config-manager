@@ -6,6 +6,9 @@ It also contains an async client for plates, a PyQt6 GUI (page layout editor), a
 
 User documentation lives in `README.md`. Known issues and plans live in `TODO.md`.
 
+The GUI is moving from Qt Widgets to Qt Quick: the plan, its state and its rules are in `docs/qt-quick-migration.md`. Read it
+before a change of the GUI's structure.
+
 ## Ecosystem
 
 This repository is checked out next to the haad repositories (e.g. under `/home/markus/programming/PycharmProjects/`):

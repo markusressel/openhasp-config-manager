@@ -12,6 +12,8 @@ Open work and known issues. Done items are removed; the git history has them.
 
 ## 2. Editor
 
+- [ ] Move the GUI to Qt Quick: `docs/qt-quick-migration.md` (its table "Where we are" says what is next).
+
 - [ ] Compare the preview with the plate: the defaults in `gui/domain/default_theme.py` were measured on a plate, not read from
   openHASP's theme source. Check them against the theme code of openHASP 0.7 (and its LVGL version) per object, part and state, and
   compare a page with a screenshot of it from a plate (`openhasp-config-manager screenshot`).

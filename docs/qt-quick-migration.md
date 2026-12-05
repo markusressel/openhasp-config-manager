@@ -1,0 +1,211 @@
+# Plan: the GUI in Qt Quick
+
+Status: **Phase 0 (decide)**. The window is Qt Widgets (`gui/qt`). This page is the plan and the log of the move to Qt Quick,
+written to be picked up again in a new context window: read "Where we are" first, then the phase it names.
+
+## Where we are
+
+| Phase | State | PR |
+|---|---|---|
+| 0. Decide: baseline, spikes of the risks | in progress: baseline done, spike 1 (code editor) done, spike 2 (folding) open | this one |
+| 1. Foundation | not started | |
+| 2. Parts, in parallel | not started | |
+| 3. Integration | not started | |
+| 4. Switch-over: delete `gui/qt` | not started | |
+| 5. Cleanup, performance, polish | not started | |
+
+Update this table, "Decisions" and "Log" with every PR of the move.
+
+## Why
+
+xtouch-daemon moved its GUI from Qt Widgets to Qt Quick (its PR #34, then #38 for the panels). Its window now moves:
+values animate to their new one, rows grow in while the others slide along, pages fade through. It has one design system
+(tokens, our own controls only), is keyboard-first, and it is quicker where it matters (a resize went from up to 290 ms a
+step to 6 ms). Both tools are by the same author, use PyQt6 and QtAwesome, and should look and work alike.
+
+What makes it possible here is what made it possible there: the logic is Qt-free already. `gui/domain` (11k lines, 71 files)
+has the draft, undo, the file plans, the ports of LVGL's touch, the source editor's logic. It stays as it is. What is ported is
+`gui/qt` (18.8k lines, 103 files) and its tests (18.8k lines in `tests/gui`).
+
+## What we take from xtouch-daemon
+
+Read these in `~/programming/PycharmProjects/xtouch-daemon` before Phase 1: `docs/development/design/qml.md` (the design record:
+layers, files, rules, the tokens of `Theme`, the parts of the migration), `docs/development/qt-quick.md` (the rules for writing
+QML: build only what shows, build over several frames, Python decides), `docs/development/design/motion.md`,
+`docs/development/architecture/gui.md`, and its PR #34.
+
+### Architecture
+
+- **Three layers.** `gui/domain` decides (no Qt) -> `gui/quick` backends (a `QObject` per *part* of the window, not per widget)
+  -> `gui/quick/qml` (shows and moves only). A decision in QML (what a row shows, whether a button is enabled, what a click does)
+  belongs in a backend, where tests and coverage reach it.
+- **One root, `App`**, the required property `app` of `Main.qml`, with a backend per part (`app.shell`, ...). Big parts delegate
+  to helpers.
+- **Three ways to expose state:** `pyqtProperty` with notify for single values; `KeyedListModel` for lists that change row by
+  row (`show(rows)` with a stable key per row, so a delegate stays and animates); *complete* dicts for inspectors (every key
+  always there, with an empty value, so QML needs no guards).
+- **Dialogs in the window:** `Dialogs.ask()` shows an in-window dialog and waits in a nested event loop like
+  `QMessageBox.exec`, so a flow stays one function; tests inject `FakeDialogs`. We have 99 uses of `QDialog`, `QMessageBox`,
+  `QFileDialog` and `QInputDialog` to move to it (the native file dialog may stay: xtouch-daemon keeps a `QApplication` for it).
+- **Menus are data** (text, keys, description, check state): the same data builds the menus, the `Shortcut`s of the
+  application and a popover of the keys. Our `menus.py` creates the actions in code; it becomes such data.
+- **Drawings are `QQuickPaintedItem`s** that run the same `QPainter` code: the plate objects (`pagelayout/openhasp_widgets`)
+  port like xtouch-daemon's strips. Mouse, hover, wheel and keys arrive in the item's event methods. A model of items with QML
+  delegates would animate better (a guess of xtouch-daemon), but the painted item is the low-risk port.
+- **Zoom needs a new application** (Qt scales an application only at its start): `run_quick` loops, a `Session` carries the state.
+
+### Rules (from xtouch-daemon's `design/qml.md`, they apply from the first QML file)
+
+- Our controls only: `import QtQuick.Controls` gives the controls of our style, which take colors, sizes and motion from
+  `Theme`. A control we need beyond Qt's goes into our controls module, so every part has the same one.
+- Tokens only: no literal colors, sizes or durations (`Theme.colors.*`, `Theme.space.*`, `Theme.radius.*`, `Theme.fontSize.*`).
+- Everything moves, through two durations: `Theme.fade` (150 ms) and `Theme.resize` (200 ms, ease-out). Off in tests.
+- `Reveal` instead of `visible` for what comes and goes; lists change row by row.
+- No popup windows: popups, menus, the list of a combo box and tooltips are items of the window (`Popup.Item`). A popup
+  window grabs the keyboard and mouse (on X11 the whole display).
+- Keyboard first: everything clickable is reachable with Tab and pressed with Space or Enter; a popover takes the focus and
+  gives it back to its button.
+- The wheel never changes a value under the mouse unless the control has the focus.
+- An `objectName` on everything a test needs.
+- Build only what shows (`Reveal`, `KeptLoader`, `Loader` with `active` on first need); a hidden page leaves the tree of
+  items; big pages build over several frames with a `Skeleton` that appears only after 100 ms. Rich text only where needed.
+- Patterns Markus liked: a page switch drops the old page at once and fades the new one in; nothing grows while a page builds;
+  list left, inspector right with a handle that remembers its share; status as pills with popovers (a second click closes);
+  empty states say why. He notices half pixels, cut chips, double animations and things said twice; ask him about taste
+  beyond that.
+
+### What xtouch-daemon would do differently, and we do
+
+- Write the QML rules (above, and `qt-quick.md`) *before* the parallel work. Every agent there built eager items, and a later
+  step had to fix all of them.
+- Name the owner of shared state in the foundation, so parallel agents don't each grow a copy. Here: the plate connections and
+  Live preview (`PlateConnections`, `PlateLink`), the `ConfigDraft` and sessions, the config watcher, the async bridge.
+- Tests fail on QML warnings from day one (a binding to `undefined` is only a warning, and the item shows nothing).
+- Measure a baseline before starting (below).
+
+## Baseline (Qt Widgets, 2026-12-05)
+
+`tests/gui/probe_widgets.py`, offscreen, the second of two runs. Start from `openhasp-config-manager gui`, on the desktop,
+process start to the first paint of the window (`gui.splash` logs it).
+
+| Measure | Test config | Copy of a real config (5 pages) |
+|---|---|---|
+| Start, warm | 0.62 s | |
+| Start, caches dropped (ZFS ARC probably only partly) | 0.89 s | |
+| Main window built (modules loaded) | 95 ms | 136 ms |
+| Device loaded | 74 ms | 2.0 s |
+| Page switch, mean / max | 4.3 / 5.2 ms | 21 / 41 ms |
+| Resize step, mean / max | 8.3 / 19 ms | 15 / 18 ms |
+| Max RSS | 141 MB | 151 MB |
+
+## Risks, and the spikes that decide them
+
+| Risk | Spike | Result |
+|---|---|---|
+| The code editor (`QPlainTextEdit`: highlighting, folding, gutter, completion, hover, search) has no counterpart in QML | 1 | see below: works except folding |
+| Folding | 2 | open |
+| Docking: 8 views on IntelliJ-like rails (`QDockWidget`); QML has no docks | 3 | open. xtouch-daemon built movable panels by hand in a PR of its own (#38): build once, reparent between hosts, a picture follows the drag |
+| The preview (`QGraphicsScene`, drag, resize, select, Interact mode) | | low: `QQuickPaintedItem`s with the same painting, as xtouch-daemon's strips |
+| The asyncio thread bridged to Qt (`run_async`) | | low: backends are `QObject`s like the widgets |
+
+### Spike 1: the code editor in Qt Quick (`spikes/qml_code_editor/`)
+
+A `TextEdit` in a `Flickable`, with our `SourceHighlighter` on its `textDocument`, a file of 5,000 lines, offscreen, software
+renderer (`spike.py`, `load_split.py`).
+
+| Check | Qt Quick | Widgets today |
+|---|---|---|
+| `SourceHighlighter` (a `QSyntaxHighlighter`) on the document of a `TextEdit` | works, the same colors | |
+| Loading 5,000 lines with highlighting | 0.21 s if the highlighter is attached *before* the text; 2.7 s after | 15 ms (lays out lazily) |
+| Typing in the middle, per keystroke until drawn, mean / p95 / max | 3.5 / 3.9 / 7.2 ms | 1.0 / 1.2 / 2.8 ms |
+| Gutter of line numbers from `documentLayout().blockBoundingRect` | works, 20 ms for a screen | |
+| `positionToRectangle` and `positionAt` (completion popup, hover) | work, round trip exact | |
+| Folding with `QTextBlock.setVisible(False)` | **fails**: the layout drops the lines, but `TextEdit` still draws them, over each other (`folded.png`, `gutter.png`) | works |
+
+So: an editor in QML is feasible. Rules from it: attach the highlighter before setting the text, and make a full rehighlight
+(a theme switch) load the text again instead of `rehighlight()`. Typing is about 3x slower than now but well within a frame.
+Folding can't use hidden blocks.
+
+### Spike 2: folding (open, next)
+
+The editor shows a *projection* of the file: folded ranges replaced by a placeholder (`{ ... }`), with a mapping of positions
+between the shown text and the file, in `gui/domain/source` (Qt-free, tested), like the fold regions of IntelliJ. To check:
+
+- the mapping under edits before, after and around folded ranges, and selection across a fold;
+- undo: folding changes the text of the `TextEdit`, so the editor's own undo stack can't be used. Undo becomes ours, on the
+  file's text (in `SourceBuffer`), which also matches how the draft's undo works;
+- what the rest of the editor reads through the mapping: issues, hover, completion, rename, search, links, the cursor's object.
+
+If this doesn't hold, the fallback xtouch-daemon names is a widget window with `QQuickWidget` parts, which loses motion across
+the seams and needs two sets of rules. Decide before Phase 1.
+
+### Spike 3: tool windows (open)
+
+A `Rail` of buttons per edge with two groups each, views that move between places by drag, places that show one view at a
+time, sizes that are remembered (`ToolWindowLayout` in `gui/domain/tool_window_rails.py` stays the model). Built on
+xtouch-daemon's panels (hosts, parking item, `PanelWindow`, the picture that follows a drag). Check: drag between rails, the
+split of a side between its two places, a view in a window of its own.
+
+## Phases
+
+Each phase is one or more PRs into the branch `dev/qml`, which merges into `main` at the switch-over (Phase 4). Until then the
+widget window stays the default, and `OHCM_GUI=quick` starts the new one.
+
+### Phase 1: foundation (main session, not in parallel)
+
+- `gui/quick/`: `engine.py`, `app.py` (`App`, `Dependencies`, `run_quick`), `theme.py` with the numbers in
+  `gui/domain/tokens.py` (the colors of our dark and light theme, WCAG AA checked by a test), `icons.py` (QtAwesome as an
+  image provider), `models.py` (`KeyedListModel`), `errors.py` (an exception in a slot is logged, not a crash), `qtlog.py`
+  (Qt's messages to the log).
+- QML modules, copied from xtouch-daemon and renamed (same author and license): the style (`Button`, `TextField`, `ComboBox`,
+  `Menu`, `Popup`, `ScrollBar`, `SpinBox`, `Switch`, `ToolTip`, ...) and the generic controls (`Reveal`, `KeptLoader`,
+  `Skeleton`, `Popover`, the motion parts, `AnimatedList`, `SmoothScroll`, `PaneSplit`, `Pill`, `Chip`, `Card`, `Segmented`,
+  `Icon`, `Dot`, `Divider`, `HoverTip`, `SurfaceFill`), with `Building` (they depend on it). Not: `RichFadeText`,
+  `TitleDetail`, the `Details*` and `HelpText`, which follow xtouch-daemon's backends.
+- The window: tool window rails with empty places, the preview area, menus as data, the status bar, `Dialogs`.
+- The owners of shared state, as backends the parts only read and call: the config directory and devices, `ConfigDraft` and
+  the sessions, the tabs, the plate connections and `PlateLink`, the config watcher, the state file.
+- The contracts the parts meet at: the active tab and its editor, the selection of objects, `reveal(path, line)` (show a file
+  and line), the Edit menu asking the part with the focus (`editable`, `edit(action)`).
+- The start: the splash screen ends on `frameSwapped` of the window (queued), and the QML cache goes to
+  `$XDG_RUNTIME_DIR/openhasp-config-manager/qmlcache` unless `QML_DISK_CACHE_PATH` is set (xtouch-daemon: 12 s to 1 s on ZFS).
+  Packaging: Qt Quick is in the PyQt6 wheels; a distro package needs `qt6-declarative`.
+- Tests: `tests/gui/quick/` with `Ui` (find by `objectName`, `click` that lays out and scrolls into view, `key`, `type`,
+  `settle`, `wait_until`, `grab`), autouse `software`, `isolated`, `no_motion`, `no_popups`, and `make_ui(**deps)` that fails
+  a test on any QML warning. A probe like `probe_widgets.py` for the same numbers.
+- AGENTS.md gets the rules of this page that apply to every QML change.
+
+### Phase 2: parts, in parallel (one agent per part, in a worktree, each in its own files)
+
+1. The preview: the plate objects as `QQuickPaintedItem`s, zoom, overlays (floating bar, page indicator, part mode bar,
+   messages), Edit mode (select, drag, resize, nudge, templates never replaced implicitly), Interact mode (`Indev`).
+2. The properties: the inspector of the selected objects, by the object's type, with hover help.
+3. The code editor: tabs, Source / Split / Rendered, highlighting, gutter, folding (Spike 2), completion, hover, search, links.
+4. The files: the tree with its legend, the file operations, Save / Revert / Deploy.
+5. The devices: the list with the plates, the Live device panel with screenshots, the logs.
+6. Tool windows (Spike 3), if not in the foundation.
+
+### Phase 3: integration (main session)
+
+Join the parts at the contracts, and check that shared state has one owner (xtouch-daemon's parallel agents each grew their
+own copy of the live plumbing).
+
+### Phase 4: switch-over
+
+The window in Qt Quick becomes the only one; `gui/qt` and its tests go in the same PR. The tests are ported part by part as the
+same behavior checked through the new window, and backends are tested without a window where they can be. Don't keep both
+GUIs alive. Update README, AGENTS.md, the screenshots, the state file's README.
+
+### Phase 5: cleanup, performance, polish
+
+The probe against the baseline; `KeptLoader` and asynchronous building where a page is slow; one rule for focus, disabled
+states, fields and popups in the style; Markus looks at it.
+
+## Decisions
+
+- 2026-12-05: move to Qt Quick, if Spike 2 holds (Markus: "pretty positive", after xtouch-daemon).
+- 2026-12-05: big bang on `dev/qml` with parallel parts, as xtouch-daemon did, but over several sessions; no long life of two GUIs.
+
+## Log
+
+- 2026-12-05: the plan, the baseline (`tests/gui/probe_widgets.py`), Spike 1 (`spikes/qml_code_editor/`).
