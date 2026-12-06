@@ -182,7 +182,6 @@ class FilesBackend(PartBackend):
     def _set_current(self, key: str):
         if key != self._current:
             self._current = key
-            self.set_editable(["copy"] if key else [])
             self.currentChanged.emit()
 
     # --- QML ---
@@ -355,10 +354,6 @@ class FilesBackend(PartBackend):
     @pyqtSlot(str)
     def remove(self, key: str):
         self.act(DELETE, key)
-
-    def edit(self, action: str):
-        if action == "copy" and self._current:
-            self.act(COPY_PATH, self._current)
 
     def shutdown(self):
         self._editor.stop()

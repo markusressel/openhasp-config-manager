@@ -154,12 +154,6 @@ class TestMenu:
         app.files.act(COPY_PATH, key)
         assert QGuiApplication.clipboard().text() == key
 
-        QGuiApplication.clipboard().setText("")
-        app.files.select(key)
-        assert app.files.editable == ["copy"]
-        app.files.edit("copy")
-        assert QGuiApplication.clipboard().text() == key
-
     def test_what_the_config_needs_cant_be_renamed_moved_or_deleted(self, app, cfg_root, dialogs):
         device = cfg_root / "devices" / "test_device"
         app.files.setShowAll(True)
