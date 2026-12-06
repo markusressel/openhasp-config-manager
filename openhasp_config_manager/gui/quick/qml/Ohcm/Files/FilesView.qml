@@ -98,6 +98,11 @@ PartScope {
 
             function current() { return view.files.current }
             function select(key) { if (key !== "") view.files.select(key) }
+            // the rows a page up or down moves: those that show, less one that stays in view
+            function pageRows() {
+                const rowHeight = currentItem ? currentItem.height : Theme.controlHeight
+                return Math.max(1, Math.floor(height / rowHeight) - 1)
+            }
 
             Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Delete || event.key === Qt.Key_F2
             Keys.onPressed: event => {
@@ -105,6 +110,8 @@ PartScope {
                 switch (event.key) {
                 case Qt.Key_Up: view.files.selectAt(Math.max(0, currentIndex - 1)); break
                 case Qt.Key_Down: view.files.selectAt(currentIndex + 1); break
+                case Qt.Key_PageUp: view.files.selectAt(Math.max(0, currentIndex - pageRows())); break
+                case Qt.Key_PageDown: view.files.selectAt(Math.min(count - 1, currentIndex + pageRows())); break
                 case Qt.Key_Home: view.files.selectAt(0); break
                 case Qt.Key_End: view.files.selectAt(count - 1); break
                 case Qt.Key_Left: select(view.files.stepOut(key)); break
@@ -137,23 +144,26 @@ PartScope {
                 width: ListView.view.width - Theme.space.xs
                 selected: view.files.current === key
                 hovered: mouse.containsMouse
-                onToggled: view.files.setExpanded(key, !row.expanded)
 
                 MouseArea {
                     id: mouse
                     anchors.fill: parent
-                    // the chevron opens and closes the folder itself
-                    anchors.leftMargin: delegate.row.folder ? delegate.indent + Theme.space.xs + Theme.iconSize.medium : 0
+                    // a click on the chevron of a folder opens or closes it (a double click once)
+                    function onChevron(mouseEvent) {
+                        return delegate.row.folder && mouseEvent.button === Qt.LeftButton && mouseEvent.x < delegate.chevronEnd
+                    }
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     hoverEnabled: true
                     onPressed: tree.forceActiveFocus(Qt.MouseFocusReason)
                     onClicked: mouseEvent => {
                         view.files.select(delegate.key)
                         if (mouseEvent.button === Qt.RightButton)
-                            view.openMenu(delegate.key, delegate, mouseEvent.x + anchors.leftMargin, mouseEvent.y)
+                            view.openMenu(delegate.key, delegate, mouseEvent.x, mouseEvent.y)
+                        else if (onChevron(mouseEvent))
+                            view.files.setExpanded(delegate.key, !delegate.row.expanded)
                     }
                     onDoubleClicked: mouseEvent => {
-                        if (mouseEvent.button === Qt.LeftButton)
+                        if (mouseEvent.button === Qt.LeftButton && !onChevron(mouseEvent))
                             view.files.activate(delegate.key)
                     }
                 }

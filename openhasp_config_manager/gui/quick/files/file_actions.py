@@ -149,7 +149,9 @@ class FileActions:
 
     def rename(self, path: Path):
         tab = self._app.tabs.active
-        name = self._ask_name("Rename", f"New name of {path.name}:", path.name)
+        # the name without its extension is selected: typing replaces it, the extension stays
+        stem = len(path.name) if path.is_dir() else len(path.stem)
+        name = self._ask_name("Rename", f"New name of {path.name}:", path.name, selected=stem)
         if name is not None and name != path.name and self._still(tab):
             self._run(
                 tab, f"Rename {path.name}", lambda _run: plan_move(self._files, path, path.parent / name), confirm="Rename"
@@ -177,8 +179,8 @@ class FileActions:
 
     # --- internals ---
 
-    def _ask_name(self, title: str, label: str, default: str) -> Optional[str]:
-        name = self._app.asker.ask_text(title, label, default)
+    def _ask_name(self, title: str, label: str, default: str, selected: Optional[int] = None) -> Optional[str]:
+        name = self._app.asker.ask_text(title, label, default, selected)
         return None if name is None else name.strip()
 
     def _still(self, tab: Optional["Tab"]) -> bool:

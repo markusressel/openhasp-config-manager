@@ -156,14 +156,9 @@ Item {
         delegate: ToolView { area: root }
     }
 
+    // Tab goes through the window in the order of these items: the left rail, the left views, the center, the views
+    // below it, the right views, the right rail, the bottom rail
     Rail { id: leftRail; area: root; side: "left"; anchors { left: parent.left; top: parent.top; bottom: parent.bottom } }
-    Rail { id: rightRail; area: root; side: "right"; anchors { right: parent.right; top: parent.top; bottom: parent.bottom } }
-    Rail {
-        id: bottomRail
-        area: root
-        side: "bottom"
-        anchors { left: leftRail.right; right: rightRail.left; bottom: parent.bottom }
-    }
 
     SplitView {
         objectName: "toolSplit"
@@ -191,6 +186,14 @@ Item {
             ToolSide { id: bottomSide; area: root; name: "bottom" }
         }
         ToolSide { id: rightSide; area: root; name: "right" }
+    }
+
+    Rail { id: rightRail; area: root; side: "right"; anchors { right: parent.right; top: parent.top; bottom: parent.bottom } }
+    Rail {
+        id: bottomRail
+        area: root
+        side: "bottom"
+        anchors { left: leftRail.right; right: rightRail.left; bottom: parent.bottom }
     }
 
     Menu {

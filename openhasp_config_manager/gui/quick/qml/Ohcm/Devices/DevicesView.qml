@@ -190,7 +190,7 @@ PartScope {
                             visible: device.values.open
                             implicitWidth: Theme.size.pillHeight
                             implicitHeight: Theme.size.pillHeight
-                            focusPolicy: Qt.NoFocus
+                            focusPolicy: Qt.TabFocus
                             iconName: "broadcast"
                             checkable: true
                             checked: device.values.live

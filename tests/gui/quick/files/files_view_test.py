@@ -76,10 +76,13 @@ def test_the_tree_and_its_legend(open_ui, mode):
 def test_show_all_from_the_header(open_ui):
     ui = open_ui()
     assert not ui.find("fileRow_home.cmd")
+    # the eye is closed while the files the plate never uses are hidden, open while they show
+    assert ui.item("toolAction_files.show_all").property("iconName") == "eye-off-outline"
 
     ui.click("toolAction_files.show_all")
 
     assert ui.app.files.showAll
+    assert ui.item("toolAction_files.show_all").property("iconName") == "eye-outline"
     ui.item("fileRow_home.cmd")
 
 
@@ -102,10 +105,33 @@ def test_the_chevron_closes_a_folder(open_ui):
     ui = open_ui()
     folder = ui.item("fileRow_test_device")
 
-    ui.click(folder, at=QPointF(folder.property("indent") + 12, folder.height() / 2))
+    chevron = QPointF(folder.property("indent") + 12, folder.height() / 2)
+    ui.click(folder, at=chevron)
 
     assert not ui.find("fileRow_editor.jsonl") or not ui.item("fileRow_editor.jsonl").isVisible()
     assert ui.app.files.rows.count == 1
+
+    # a double click on it opens it once (not open and close again)
+    at = folder.mapToScene(chevron).toPoint()
+    MOUSE.mouseDClick(ui.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at)
+    ui.settle()
+    assert ui.app.files.rows.count == 4
+
+    # a right click on it opens the menu of the folder
+    ui.click(folder, at=chevron, button=Qt.MouseButton.RightButton)
+    assert _menu(ui).property("visible")
+    assert ui.app.files.rows.count == 4
+    MOUSE.keyClick(ui.window, Qt.Key.Key_Escape)
+    ui.settle()
+
+
+def test_page_up_and_down_in_the_tree(open_ui):
+    ui = open_ui()
+    ui.click("fileRow_test_device")
+    ui.key(Qt.Key.Key_PageDown)
+    assert ui.app.files.currentIndex == ui.app.files.rows.count - 1
+    ui.key(Qt.Key.Key_PageUp)
+    assert ui.app.files.currentIndex == 0
 
 
 @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])

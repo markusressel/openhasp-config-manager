@@ -50,7 +50,7 @@ class FakeDialogs:
         answer = self.ask(title, text, buttons, detail)
         return answer, checked if self.checked is None else self.checked
 
-    def ask_text(self, title: str, label: str, default: str = "") -> Optional[str]:
+    def ask_text(self, title: str, label: str, default: str = "", selected: Optional[int] = None) -> Optional[str]:
         self._record(title, label)
         return self.texts.pop(0) if self.texts else None
 

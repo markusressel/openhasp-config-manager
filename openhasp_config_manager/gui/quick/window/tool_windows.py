@@ -81,6 +81,8 @@ class HeaderAction:
     icon: str
     """An mdi6 icon."""
     tip: str
+    checked_icon: str = ""
+    """The icon while the command is checked, if it has another one (an eye that is open while all files show)."""
 
 
 BUTTON_TIP = "Drag to another group or rail to move it, right-click for more"
@@ -307,7 +309,10 @@ class ToolWindows(QObject):
         """The buttons in the header of a view (before its *Move to*), replacing those it had."""
         if name not in self._views:
             raise KeyError(f"no view {name!r}")
-        self._actions[name] = [{"id": action.id, "icon": action.icon, "tip": action.tip} for action in actions]
+        self._actions[name] = [
+            {"id": action.id, "icon": action.icon, "checkedIcon": action.checked_icon or action.icon, "tip": action.tip}
+            for action in actions
+        ]
         self._update()
 
     def provide_center(self, source: QUrl | str) -> None:

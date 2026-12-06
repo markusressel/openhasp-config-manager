@@ -71,7 +71,10 @@ Popup {
     }
     onOpened: {
         // the field or the list takes the keys; else the button that accepts
-        if (dialog.kind === "text") field.forceActiveFocus()
+        if (dialog.kind === "text") {
+            field.forceActiveFocus()
+            if (dialog.selected >= 0) field.select(0, Math.min(dialog.selected, field.length))
+        }
         else if (dialog.kind === "choice") choices.forceActiveFocus()
         else {
             for (let i = 0; i < buttons.count; ++i) {

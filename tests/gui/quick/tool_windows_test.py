@@ -102,8 +102,8 @@ def test_keys_open_a_view_and_its_menu(make_ui):
     ui = make_ui()
     tools = ui.app.toolWindows
 
-    # Tab reaches the buttons, Space and Enter press them
-    for _ in range(len(tools.names)):
+    # Tab reaches the buttons (after the views next to them), Space and Enter press them
+    for _ in range(60):
         ui.key(Qt.Key.Key_Tab)
         if ui.window.activeFocusItem() is ui.item("railButton_logs_dock"):
             break
