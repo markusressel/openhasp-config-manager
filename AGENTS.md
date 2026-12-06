@@ -6,7 +6,7 @@ It also contains an async client for plates, a PyQt6 GUI (page layout editor), a
 
 User documentation lives in `README.md`. Known issues and plans live in `TODO.md`.
 
-The GUI is moving from Qt Widgets to Qt Quick: the plan, its state and its rules are in `docs/qt-quick-migration.md`. Read it
+The GUI is in Qt Quick. `docs/qt-quick-migration.md` tells how it replaced Qt Widgets and has the contracts of its parts: read it
 before a change of the GUI's structure.
 
 ## Ecosystem
@@ -49,11 +49,12 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 | `openhasp_config_manager/processing/`        | Preprocessing of JSONL/CMD files (templates, variables, normalization).       |
 | `openhasp_config_manager/validation/`        | Validators for the processed files.                                           |
 | `openhasp_config_manager/openhasp_client/`   | `OpenHaspClient` (MQTT, HTTP, telnet) and the config/device models.           |
-| `openhasp_config_manager/gui/`               | PyQt6 GUI. `gui/domain/` holds Qt-free logic, `gui/qt/` the widgets.          |
+| `openhasp_config_manager/gui/`               | PyQt6 GUI. `gui/domain/` holds Qt-free logic, `gui/quick/` the window.        |
 | `openhasp_config_manager/launcher.py`        | Entry point of the CLI: for `gui` it starts the splash screen before anything else loads. |
 | `openhasp_config_manager/gui/splash/`        | Splash screen: a Tk process (`screen.py`, stdlib only) and its Qt-free control. |
-| `openhasp_config_manager/gui/qtcore/`        | Qt without widgets, shared by both windows: `run_async`, the watcher, connections, `OperationStatus`, the UI session store. |
-| `openhasp_config_manager/gui/quick/`         | The GUI in Qt Quick (being built, `OHCM_GUI=quick`): backends, engine, `qml/` (see Qt Quick). |
+| `openhasp_config_manager/gui/qtcore/`        | Qt without the window: `run_async`, the watcher, connections, `OperationStatus`, the UI session store, the state file writer. |
+| `openhasp_config_manager/gui/plate/`         | The plate: an item per openHASP object (`items/`), `PlateHost`, its fonts, images for the `preview` command (`image.py`). |
+| `openhasp_config_manager/gui/quick/`         | The window in Qt Quick: backends, engine, `qml/` (see Qt Quick).              |
 | `openhasp_config_manager/haad/`              | haad integration: plate controllers, code-defined layouts (`layout/README.md`).|
 | `openhasp_config_manager/ad/`                | AppDaemon integration.                                                        |
 | `openhasp-configs/`                          | The user's own config directory (gitignored, see Agent guidelines).           |
@@ -67,7 +68,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 - GUI: keep logic that does not need Qt in `gui/domain/` so it can be tested without a display. Long-running work (config analysis,
   device communication) runs through `run_async` (`gui/qtcore/async_bridge.py`) so the window stays responsive; never block the Qt main thread.
   The automatic garbage collection is off: `MainThreadGarbageCollector` (`gui/qtcore/garbage_collection.py`) collects in the main thread,
-  because a collection in the asyncio thread would delete widgets in reference cycles there and crash Qt. Don't turn it back on.
+  because a collection in the asyncio thread would delete Qt objects in reference cycles there and crash Qt. Don't turn it back on.
 - Templates: everything that renders or inspects a Jinja2 template goes through `processing/template_rendering.py` (nested templates,
   unknown variables staying as written, ...). Don't use `jinja2` directly elsewhere; test new cases there.
 - Directives (`!include`, README "Including objects", design in `docs/include-directive.md`): `processing/jsonl/includes.py` expands
@@ -84,34 +85,43 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 - **Draft**: `PlateSession` (`gui/domain/draft/session.py`) keeps every object twice: rendered (shown in the preview) and as written in its
   file, with its templates. Change objects through the session (`set_source_value`, `add_object`, `paste_objects`, ...), never by
   mutating the rendered dicts: Save patches only the changed source properties back into the files. The session reports every
-  finished edit, undo and redo to its listeners (`DraftChange`); `PageLayoutEditorWidget._on_draft_changed` updates the preview,
-  the JSONL, the properties, the dirty state and the undo actions from it; `PlateLink` listens to the session itself for Live preview. An edit operation only changes the
-  session, it doesn't refresh anything itself. The sources belong to a `ConfigDraft` (`gui/domain/draft/config_draft.py`,
-  `MainWindow.config_draft`), shared by the sessions of all devices: a file is loaded once, an edit of a shared file (common
+  finished edit, undo and redo to its listeners (`DraftChange`); `EditorState._on_draft_changed` (`gui/quick/shared/editor_state.py`,
+  the editor of a tab) updates the page, the selection, the dirty state and the undo actions from it, and the preview, the
+  properties and the Code view follow the editor; `PlateLink` listens to the session itself for Live preview. An edit operation only
+  changes the session, it doesn't refresh anything itself. The sources belong to a `ConfigDraft` (`gui/domain/draft/config_draft.py`,
+  `app.drafts.config_draft`), shared by the sessions of all devices: a file is loaded once, an edit of a shared file (common
   page, part) through one session is rendered again by every other session that shows it (they report it as a `DraftChange`
   too), and the files of a device (`devices/<name>/`) are only its own.
-- **Tabs** (design in `docs/tabs-and-shared-drafts.md`): one tab per open device above the preview (`DeviceTabs`,
-  `gui/qt/window/device_tabs.py`), each with its own `PageLayoutEditorWidget` and what was loaded of the device (`DeviceTab`), so
-  switching tabs loads nothing. "Edit the part" opens a part tab (`PartTab`, one per part and device) with its own editor and
-  `PartFocus`; its undo scope is the part and the files that include the instance (`PartFocus.undo_scope`). `MainWindow.page_layout_editor_widget` is the editor of the active tab; the window reacts to the
-  signals of an editor only while its tab is active (except what it sends to its plate), and points the panels, menus, toolbar,
-  status bar and log at the active tab (`_on_tab_activated`). Closing a tab keeps its drafts (`MainWindow.sessions`). Files that change while a tab is in the
-  background are applied when it is shown again (`changed_files`).
+- **Tabs** (design in `docs/tabs-and-shared-drafts.md`): one tab per open device above the preview (`app.tabs`, `Tabs` in
+  `gui/quick/shared/tabs.py`; loading a device and what a change on disk does are in `tab_loading.py`), each with its own
+  `EditorState` and what was loaded of the device (`Tab`), so switching tabs loads nothing. "Edit the part" opens a part tab
+  (`PartTab`, one per part and device, `Tabs.edit_part`) with its own editor and `PartFocus`; its undo scope is the part and the
+  files that include the instance (`PartFocus.undo_scope`). `app.tabs.editor` is the editor of the active tab (never null: a
+  spare one without a draft while no tab is open). The parts react to an editor only while its tab is active (`ActiveEditor`,
+  `shared/follow.py`), except what it sends to its plate. Closing a tab keeps its drafts (`app.drafts.sessions`). Files that
+  change while a tab is in the background are applied when it is shown again (`Tab.changed_files`).
 - **Undo/redo**: every change through the session is a step of the undo history of its `ConfigDraft`
   (`gui/domain/draft/edit_history.py`, whole states of the sources, each file on its own (`DraftState`), so undo doesn't depend
   on how an edit was made, and restores only the files of its step). Like IntelliJ, the history belongs to the files: a session
   undoes the newest step that changed a file it shows (also one made through another device), never steps of only the own
   files of other devices. A step of several files is undone as a whole, only if it is the newest in each of them, otherwise
-  it is refused (`UndoRefusedError`); redo likewise (Part 2 of `docs/tabs-and-shared-drafts.md`). Group the changes of one user action with
-  `with session.edit("Move 3 objects"):`, and pass a `merge_key` for actions repeated in a row (typing into a property, nudging). An
-  edit operation of the editor needs no undo code of its own, only the grouping. Save writes every changed file of the
-  `ConfigDraft` (`DraftActions.save`, listing first the files the active tab doesn't show; a part on its own only by its tab)
-  and doesn't load the draft again: the draft takes what it wrote as its files (`mark_saved`), so the history continues. The steps of a file are forgotten when it is loaded
-  again from disk (it changed there) or reverted.
+  it is refused (`UndoRefusedError`); redo likewise (Part 2 of `docs/tabs-and-shared-drafts.md`). Group the changes of one user
+  action with `with session.edit("Move 3 objects"):`, and pass a `merge_key` for actions repeated in a row (typing into a property,
+  nudging). An edit operation of the editor (`ObjectActions` in `gui/quick/shared/object_actions.py`, the properties, ...) needs no
+  undo code of its own, only the grouping. Save writes every changed file of the `ConfigDraft` (`DraftActions.save`,
+  `app.draftActions`, listing first the files the active tab doesn't show; a part on its own only by its tab) and doesn't load
+  the draft again: the draft takes what it wrote as its files (`mark_saved`), so the history continues. The steps of a file are
+  forgotten when it is loaded again from disk (it changed there) or reverted.
+- **Plate** (`gui/plate/`): an item per openHASP object (`items/`, `QGraphicsObject`s based on `EditableWidget`, painted like the
+  firmware draws them) in a `QGraphicsScene` held by `PlateHost` (`host.py`, the plate without a view, with the `PlateObjects` of
+  `objects.py`). The scene is the one use of `PyQt6.QtWidgets` left (the app runs in a `QApplication`, see `gui/plate/__init__.py`);
+  don't add others. The preview has a `PlateView` per tab (`gui/quick/preview/view.py`: zoom, fit, the mouse, selecting and
+  dragging) and paints the active one with `PlateCanvas` (`canvas.py`).
 - **Interact mode** (*Edit* off): touches go through `Indev` (`gui/domain/interaction.py`, a port of the LVGL input device: press lost,
-  long press, release) to the items, which are its targets. What a touch changes is `RuntimeState` of the preview, next to the draft and
-  never in it: items draw from `EditableWidget.data` (the draft plus these values), and when the draft changes a property that was
-  touched, the draft wins. Turning on *Edit* and *Reset* clear it, switching pages keeps it. Behavior ported from the firmware and LVGL
+  long press, release) to the items, which are its targets. What a touch changes is `RuntimeState` of the preview (kept per tab by
+  its `PlateView`), next to the draft and never in it: items draw from `EditableWidget.data` (the draft plus these values), and
+  when the draft changes a property that was touched, the draft wins. Turning on *Edit* and *Reset interactions*
+  (`PlateHost.reset_interactions`) clear it, switching pages keeps it. Behavior ported from the firmware and LVGL
   (which object runs `action`, groups, slider/arc math, dropdown list layout, roller snapping, dragging and throwing, tabview swipes)
   lives in Qt-free `gui/domain/touch_*.py`, `dropdown_list.py`, `roller_scroll.py`, `drag_scroll.py`, `tab_swipe.py`, `bar_values.py` and `lvgl_colors.py`;
   pressed colors can't be measured and are computed there. Port from the sources the plates run (openHASP 0.7.0-rc13, LVGL v7.11),
@@ -120,7 +130,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   touch (every 20 ms), in whole pixels: the items read the finger with a timer, and tests call the read themselves
   (`ScrollDriver.tick`, `HaspTabviewItem.read_swipe`) and end animations with `finish_animation()` instead of waiting.
   An `action` that sets a property of an object (`p1b2.val=50`, `touch_actions.object_command`) changes it in the preview; every
-  other command is only reported (`commandRequested`).
+  other command is only reported (`PlateHost.commandRequested`).
 - **Included objects are read-only** in the draft: `PlateSession` keeps a draft copy of the directives of a file and saves its
   plain objects around them. Edit operations check `session.read_only_reason(obj)` (or `_check_editable`, which raises
   `ReadOnlyObjectError`); `origin_of` says where an included object is written. New edit operations must respect this. Only
@@ -128,113 +138,125 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   (objects of instances that stay keep their rendered dict). In part mode the objects of one instance of a part can be
   changed: edits go into the draft copy of the part (`PartDraft`), every instance follows (`_reinclude`), and everything
   else is read-only. Part mode belongs to a view, not to the draft: a `PartFocus` (`gui/domain/draft/part_focus.py`,
-  `PartTab.focus`, `PageLayoutEditorWidget.part_focus`) has the methods that depend on it, which are those of the session with the instance
+  `PartTab.focus`, `EditorState.part_focus`) has the methods that depend on it, which are those of the session with the instance
   (`part_instance`), so two views of a draft can be in different modes. Edit through `editor.editing` (the focus in part
   mode, else the session). `read_only_reason` and `is_selectable` depend on the mode: use them, not `is_included`.
   A part tab shows only the objects of the instance (the page dimmed with "Show the page"). A part that no page includes is
-  shown on its own in a part tab (`load_part_alone`, `PartTab.alone`): a draft of one `!include` that is in no file
-  (`ComponentSource.is_scratch`, never saved), so `window.session` is then not the draft of the pages.
+  shown on its own in a part tab (`Drafts.load_part_alone`, `PartTab.alone`): a draft of one `!include` that is in no file
+  (`ComponentSource.is_scratch`, never saved), so `app.tabs.session` is then not the draft of the pages.
 - **Templates are never replaced implicitly.** Objects whose `x`/`y` is a template or a percentage can't be dragged or nudged; the
-  editor explains why, and "Use pixels for x/y" replaces them only when the user asks. Keep this for new edit operations.
-- **Files**: new objects go into the target file chosen in the Files tree (`gui/domain/file_tree.py` follows the folder structure of
-  `README.md`), by default the device's own file, never a shared `common/` file unless the device has none: saving a shared file changes
-  every device that loads it.
-- **File operations** of the Files tree (new file/folder, rename, move, delete to the trash): `gui/domain/file_operations.py` makes a
-  `FilePlan` (Qt-free), `gui/qt/window/file_actions.py` asks and carries it out. The plate knows a file by its flattened path
+  editor explains why (`ObjectActions.report_locked`), and "Use pixels for x/y" (`ObjectActions.use_pixel_positions`) replaces them
+  only when the user asks. Keep this for new edit operations.
+- **Files**: new objects go into the target file chosen in the Files view (`EditorState.set_target_component`;
+  `gui/domain/file_tree.py` follows the folder structure of `README.md`), by default the device's own file
+  (`default_target_component`), never a shared `common/` file unless the device has none: saving a shared file changes every
+  device that loads it.
+- **File operations** of the Files view (new file/folder, rename, move, delete to the trash): `gui/domain/file_operations.py` makes a
+  `FilePlan` (Qt-free), `FileActions` (`gui/quick/files/file_actions.py`) asks and carries it out. The plate knows a file by its flattened path
   (`common/page/md/content.jsonl` is `L:/common_page_md_content.jsonl`), so a rename or move also changes the `L:/<name>` references of
   the devices that see the file and the `!include` paths. Refused: what the config needs (`common`, `devices`, device folders, their
   `config.json` and startup scripts; `boot.cmd` can't be deleted), anything that leaves a `.cmd` running a missing file (the device
   couldn't be loaded), a name a device already has on the plate, a run file longer than the limit of the device (`max_file_name_length` in its `config.json`, 255 by default; the smallest of all devices for `common`), and files with unsaved changes.
 - **Changes on disk** (an LLM or editor edits the config directory while the GUI runs): `ConfigWatcher` (`gui/qtcore/config_watcher.py`,
-  watchdog, debounced) reports changed paths to `MainWindow._on_config_changed`. A draft without changes reloads quietly (same page and
-  zoom; a failing reload keeps what is shown and reports it in the status bar). A draft with changes is never replaced: a banner offers
-  *Reload from disk* or *Keep my changes*. Writes of the app itself (Save) are recognized by content (`OwnWrites`), so they don't count.
-- **Text editor** (the *Code* dock: `CodeView` with Source / Split / Rendered): every open file is a `SourceBuffer`
-  (`gui/domain/source/buffers.py`, Qt-free) in a tab of `SourceEditorWidget`, independent of the object draft. The syntax (highlighting,
-  templates) is `gui/domain/source/syntax.py`, issues while typing `issues.py`, edits `edit.py`, completion
-  `completion.py` (of .cmd files: commands, `run L:/` files, `pXbY.` properties of the type the device gives the object, `cmd_completion.py`), objects of a text (folding, the object at the cursor) `objects.py`, the same kept up to date line by line while typing (so a keystroke doesn't read the whole file) `structure.py`, `rename.py`,
-  `format.py`, hover texts `docs.py`, the placeholders of openHASP (`"text": "%ip%"`) `placeholders.py`, references between files `links.py` (all in `gui/domain/source/`); `CodeEditor`
-  (`gui/qt/widgets/code_editor/editor.py`, with the helpers for search, folding, edits, values, completion and hover next to it) only wires them to Qt. Keep that split: logic goes into the
-  domain modules with tests, the widget stays thin. Tabs follow disk changes through `MainWindow._on_config_changed`
-  (`external_changes`: clean tabs reload, tabs with changes show a banner). Saving a tab goes through `_on_source_saved`, which treats
-  it like an external change for the draft (reload, or the *Reload from disk* banner if the draft has changes). `SourceEditorSync`
-  (`gui/qt/window/source_sync.py`) connects the editor with the draft: selecting an object shows its line, the cursor selects its object,
-  the problems of the page are marked in their files, open tabs are remembered in `UiSession.open_files`. Tests of the editor go into `tests/gui/code_editor/` or `tests/gui/source_editor_test.py`.
+  watchdog, debounced) reports changed paths through `app.config` (`ConfigDirectory.changedOnDisk`) to `Tabs._on_config_changed`
+  and `CodeBackend.external_changes`. A draft without changes reloads quietly (same page and zoom; a failing reload keeps what
+  is shown and reports it in the status bar). A draft with changes is never replaced: a banner (`app.tabs.diskChanges`,
+  `DiskChanges`) offers *Reload from disk* or *Keep my changes*. Writes of the app itself (Save) are reported with `config.wrote`
+  and recognized by content (`OwnWrites`), so they don't count.
+- **Text editor** (the *Code* view: `app.code`, `CodeBackend` in `gui/quick/code/backend.py`, with Source / Split / Rendered,
+  `CodeViewMode`): every open file is a `SourceBuffer` (`gui/domain/source/buffers.py`, Qt-free) in a tab of the view,
+  independent of the object draft. The syntax (highlighting, templates) is `gui/domain/source/syntax.py`, issues while typing
+  `issues.py`, edits `edit.py`, completion `completion.py` (of .cmd files: commands, `run L:/` files, `pXbY.` properties of the
+  type the device gives the object, `cmd_completion.py`), objects of a text (folding, the object at the cursor) `objects.py`, the
+  same kept up to date line by line while typing (so a keystroke doesn't read the whole file) `structure.py`, `rename.py`,
+  `format.py`, hover texts `docs.py`, the placeholders of openHASP (`"text": "%ip%"`) `placeholders.py`, references between files
+  `links.py` (all in `gui/domain/source/`); `FileEditor` (`gui/quick/code/file_editor.py`, the editor of one file on a `TextEdit`
+  of QML) only wires them to Qt. Keep that split: logic goes into the domain modules with tests, the backends stay thin. Tabs
+  follow disk changes through `CodeBackend.external_changes` (clean tabs reload, tabs with changes show a banner). Saving a tab
+  (`CodeBackend.save`) reports it with `config.wrote` and treats it like an external change for the draft (`Tabs.reload_files`:
+  reload, or the *Reload from disk* banner if the draft has changes). `CodeSync` (`gui/quick/code/sync.py`) connects the editor
+  with the draft: selecting an object shows its line, the cursor selects its object, the problems of the page are marked in
+  their files, open tabs are remembered in `UiSession.open_files`. Tests of the view go into `tests/gui/quick/code/`, of the
+  domain modules into `tests/gui/source_*_test.py`.
 - **State file**: the GUI writes `<config dir>/.openhasp-config-manager/gui-state.json` for tools that edit the config files next to it
   (the open tabs and the active one, the text editor tabs, selection, draft, problems, load errors, connection; the keys other
   than `tabs` are about the active tab). The format is documented in `README` in `gui/domain/gui_state.py`
-  (written into that folder). `MainWindow._collect_gui_state` builds it, `GuiStatePublisher` writes it debounced. When you add state
-  worth knowing for such tools, add it there, bump `SCHEMA_VERSION` only for breaking changes, and keep that README current. Never put
-  credentials or plate configuration in it. Next to it, `GuiStatePublisher` writes `preview.png`, the plate as the active tab shows it,
+  (written into that folder). `collect_gui_state` (`gui/quick/window/state_file.py`) builds it, `StateFile` writes it debounced
+  through `GuiStatePublisher` (`gui/qtcore/window/gui_state_publisher.py`). When you add state worth knowing for such tools, add
+  it there, bump `SCHEMA_VERSION` only for breaking changes, and keep that README current. Never put credentials or plate
+  configuration in it. Next to it, `GuiStatePublisher` writes `preview.png`, the plate as the active tab shows it,
   and `preview/<device>/current.png` for each open device, as the tab of the device that was active last shows it (rendered
-  again only when that device's editor reported a change, `request(device)`; removed with the last tab of the device and on
-  start). Both use `render_plate` in `gui/qt/preview_image.py`, which the `preview` command uses too, for pages of the files on
-  disk (`preview/<device>/page_<n>.png`: don't use those names for the GUI).
-- **Plate actions** (`PlateLink` in `gui/qt/widgets/pagelayout/plate_link.py`, one per device, shared by its tabs; it sends the
-  page of the tab of the device that was active last, `set_view`; names and tooltips agreed with the user): *Live preview* sends the draft to the plate while editing (nothing is stored
-  on it), *Restore plate* rebuilds the pages from the files on the plate like a restart, *Deploy* uploads the saved files. *Revert*
-  discards the draft; *Undo*/*Redo* step through the edits of the draft.
-- **Connections**: one per open device (`PlateConnections` in `gui/qtcore/connection.py`), opened with its first tab and closed with
-  its last one, with the device's `PlateLink` (`PlateConnections.link`); `MainWindow.connection` is the active tab's. Live preview keeps running in a background tab and sends what
+  again only when that device's editor reported a change, `StateFile.request(device)`; removed with the last tab of the device
+  and on start). Both are rendered by `PreviewBackend.render_png` (`PlateView.render`). The `preview` command renders pages of
+  the files on disk with `render_pages` of `gui/plate/image.py` (`preview/<device>/page_<n>.png`: don't use those names for the GUI).
+- **Plate actions** (`PlateLink` in `gui/quick/shared/plate_link.py`, one per device, shared by its tabs; it sends the
+  page of the tab of the device that was active last, `set_view`; names and tooltips agreed with the user): *Live preview* sends
+  the draft to the plate while editing (nothing is stored on it), *Restore plate* rebuilds the pages from the files on the plate
+  like a restart, *Deploy* uploads the saved files. *Revert* discards the draft; *Undo*/*Redo* step through the edits of the draft.
+- **Connections**: one per open device (`PlateConnections` in `gui/qtcore/connection.py`, held by `app.plates`, `Plates` in
+  `gui/quick/shared/plates.py`), opened with its first tab and closed with its last one, with the device's `PlateLink`
+  (`Plates.link`); `Plates.active_connection` is the active tab's. Live preview keeps running in a background tab and sends what
   changes for its device, also edits of a shared file in another tab; it runs on at most `MAX_LIVE_PREVIEWS` devices
-  (`gui/domain/live_preview.py`), more are refused, nothing is turned off by itself. The status shows in a dot in each tab's
-  title, in the Devices dock (`gui/qt/widgets/devices_panel.py`, a row per device of the config directory: the open ones
-  with their plate, the others dimmed; its context menu opens, closes, deploys, restores, reboots) and, for the active tab, the
-  status bar. The Files tree (with Save/Revert/Deploy below it) is a dock of its own below it, `files_dock`.
+  (`gui/domain/live_preview.py`, `Plates.live_preview_refusal`), more are refused, nothing is turned off by itself. The status
+  shows in a dot in each tab's title, in the Devices view (`app.devices`, `gui/quick/devices/backend.py`, a row per device of the
+  config directory: the open ones with their plate, the others dimmed; its context menu opens, closes, deploys, restores,
+  reboots) and, for the active tab, the status bar (`app.statusBar`). The Files view (`app.files`, with Save/Revert/Deploy
+  below it) is a view of its own below it, `files_dock`.
 - **Remembered state**: what should survive a restart for a config directory or a device goes into `UiSession`/`DeviceSession`
-  (`gui/domain/ui_session.py`) as a dataclass field with a default, then `ui_session.save()` (`gui/qtcore/ui_session_store.py`).
-  The open tabs (`UiSession.open_tabs`, `MainWindow._remember_tabs`) are opened again on start (`_restore_tabs`; part
-  tabs once their device is loaded, found by the description of their instance); tabs of devices or parts that are gone are
-  skipped, and Live preview is never turned on again. App-wide
-  preferences (window geometry, theme, view toggles) are plain `QSettings` keys.
-- **Views (docks) and tool window rails**: every panel is a `QDockWidget` made with `MainWindow._add_dock`, arranged around the
-  preview dock like the tool windows of IntelliJ. `ToolWindowRails` (`gui/qt/window/tool_window_rails.py`, the model Qt-free in
-  `gui/domain/tool_window_rails.py`) puts a rail of buttons at the left, right and bottom edge; each rail has two groups, and each
-  group is a place (`Slot`: left top/bottom, right top/bottom, bottom left/right). A place shows one view at a time (opening one
-  closes the other open view of its place), the places show theirs at the same time (the two of a side split it). A view moves to
-  another place by dragging its button to another group or rail (a rail without buttons stays, to take drops), or with *Move to*
-  in the button's context menu; the title bars
-  of the docks can't be dragged. `ToolWindowLayout` is the only arrangement: `apply_layout` builds the docks from it, and it is
-  remembered with the sizes of the places in the `window/tool_windows_v<LAYOUT_VERSION>` setting (`LAYOUT_KEY` of the domain module, shared with the Qt Quick window) (*Restore default layout* resets it;
-  bump `LAYOUT_VERSION` when a remembered arrangement would put new or changed docks in a bad place). Pass
-  `icon=` (mdi6), `slot=` (its first place), `is_open=` and `compact=` (as high as its content, like the Devices list) to `_add_dock`, and add its `toggleViewAction()` to the View menu
-  (`menus.py`); a dock without them still gets a button (at the bottom left, closed); one that can't be closed, like the preview,
-  gets none. The buttons keep no state of their own: checked is the dock's `toggleViewAction`, so showing or hiding a dock any way
-  shows on its button. A floating dock keeps its place open for another view. *View > Tool window bars* hides the rails
-  (`window/show_rails`). Connect signals of the rails with bound methods and keep back-references weak (`weakref`): cycles
-  through lambdas get the rails collected after the window and crash Qt in their event filter.
-- **Preview controls** float inside the preview (`PagePreviewWidget.add_overlay`); `fit_to_view` keeps their rows free, so the plate is
-  never covered. Messages about an object go next to it (`show_message`), errors also to the status bar (`OperationStatus.failed`).
-- **Live device** dock (`live_device_dock`, created in `MainWindow.create_basic_layout`, hidden at first): the controls of the
-  plate of the active tab (`MainWindow.device_controls`, `gui/qt/widgets/device_controls.py`: screen on/off, brightness, pages,
-  reboot; one for the window, the brightness remembered per device, the preview of the active tab darkened like the screen) and
-  screenshots of it (`OpenHaspClient.take_screenshot`). When to take one is decided by `ScreenshotScheduler`
+  (`gui/domain/ui_session.py`) as a dataclass field with a default, then `ui_session.save()` (`gui/qtcore/ui_session_store.py`,
+  `app.ui_session`). The open tabs (`UiSession.open_tabs`, `Tabs._remember_tabs`) are opened again on start
+  (`Tabs._restore_tabs`; part tabs once their device is loaded, found by the description of their instance); tabs of devices or
+  parts that are gone are skipped, and Live preview is never turned on again. App-wide preferences (window size in
+  `gui/quick/window/geometry.py`, theme, view toggles) are plain `QSettings` keys.
+- **Tool windows and their rails**: every view around the preview is a `ToolView` in `VIEWS` of `gui/quick/window/tool_windows.py`
+  (`ToolWindows`, `app.toolWindows`; the model Qt-free in `gui/domain/tool_window_rails.py`), arranged around the preview (the
+  center, `provide_center`) like the tool windows of IntelliJ. A rail of buttons is at the left, right and bottom edge; each rail
+  has two groups, and each group is a place (`Slot`: left top/bottom, right top/bottom, bottom left/right). A place shows one view
+  at a time (opening one closes the other open view of its place), the places show theirs at the same time (the two of a side
+  split it). A view moves to another place by dragging its button to another group or rail (a rail without buttons stays, to take
+  drops), or with *Move to* in the menu of its header. `ToolWindowLayout` is the only arrangement, and it is remembered with the
+  sizes of the places in the `window/tool_windows_v<LAYOUT_VERSION>` setting (`LAYOUT_KEY` of the domain module) (*Restore
+  default layout* resets it; bump `LAYOUT_VERSION` when a remembered arrangement would put new or changed views in a bad place).
+  A new view gets a `ToolView` with `icon` (mdi6), `slot` (its first place), `is_open` and `compact` (as high as its content, like
+  the Devices list); the View menu has an entry for each (`tool_window_entries` in `menus.py`). The rails keep no state of their
+  own: what is open is in `ToolWindows.views`, so opening or closing a view any way shows on its button. *View > Tool window bars*
+  hides the rails (`window/show_rails`).
+- **Preview controls** float inside the preview (the bars and panels of `Ohcm.Preview`, e.g. `FloatingBar`); fitting the plate
+  keeps their rows free (`topMargin`/`bottomMargin` of `PlateCanvas`, `PlateView.fit`), so the plate is never covered. Messages
+  about an object go next to it (`EditorState.show_message`, shown by `PlateView.show_message`), errors also to the status bar
+  (`OperationStatus.failed`).
+- **Live device** view (`app.liveDevice`, `LiveDeviceBackend` in `gui/quick/devices/live_device.py`, `live_device_dock`, closed at
+  first): the controls of the plate of the active tab (screen on/off, brightness, pages, reboot; brightness and on/off kept per
+  device by `app.plates` (`screen`/`set_screen`), the preview of the active tab darkened like the screen) and screenshots of it
+  (`OpenHaspClient.take_screenshot`). When to take one is decided by `ScreenshotScheduler`
   (`gui/domain/live_screen.py`, Qt-free, driven by the time it is given): every interval (default 30 s, app-wide QSettings key
   `live_device/interval`, 0 = only after changes), after a `ScreenChange` (deploy and *Restore plate* through
   `ConnectionController.plate_restored`, a page sent or reported by the plate, the page buttons, *Live preview* sends:
   debounced, at most `MAX_CHANGE_WAIT` late), and on *Refresh*; never two at once (requests meanwhile become one follow-up),
-  backoff after failures, nothing while the dock can't be seen (`visibilityChanged`) or the plate is offline.
-  `LiveScreens` (`gui/qt/window/live_screens.py`) keeps a scheduler and the last image per open device and only wires the
-  timer, `run_async` and the view (`gui/qt/widgets/live_screen_view.py`). Report new things that change the screen with
-  `ConnectionController.screen_changed`.
+  backoff after failures, nothing while the view can't be seen (`toolWindows.viewVisible`) or the plate is offline.
+  `LiveDeviceBackend` keeps a scheduler and the last image per open device and only wires the timer, `run_async` and the view
+  (`ScreenImage`, `devices/screen_image.py`). Report new things that change the screen with `ConnectionController.screen_changed`
+  (`app.plates` passes them on as `Plates.screenChanged`).
 - **Splash screen** (`gui/splash/`): a process of its own in Tk, started by `launcher.main` before the command line and Qt are
   imported (on a cold start that takes seconds). It runs `python -I -m openhasp_config_manager.gui.splash.screen VERSION`;
   its standard input is the whole protocol: each line is what the start does now (shown once it lasted 1 s), EOF ends it,
-  so it ends with the GUI. The first paint of the main window ends it (`cli/gui.py`, `_when_painted`). Wrap new slow parts
-  of the start in `with step("..."):` (`gui.splash.step`): the splash screen shows a slow one, and the log gets one line with
-  the time of each part and a line for each step of 1 s or more. `screen.py` imports only the standard library and tkinter;
-  without a display or Tk there is no splash and the GUI starts as before. Its pictures (`base.png`, `sprites.png`) are made
-  by `scripts/splash.py` from `docs/images/icon.svg`: run it again after changing either.
+  so it ends with the GUI. The first frame of the window ends it (`when_drawn` in `gui/quick/app.py`, called by `run_quick`,
+  which `_run_quick` of `cli/gui.py` starts). Wrap new slow parts of the start in `with step("..."):` (`gui.splash.step`): the
+  splash screen shows a slow one, and the log gets one line with the time of each part and a line for each step of 1 s or more.
+  `screen.py` imports only the standard library and tkinter; without a display or Tk there is no splash and the GUI starts as
+  before. Its pictures (`base.png`, `sprites.png`) are made by `scripts/splash.py` from `docs/images/icon.svg`: run it again
+  after changing either.
 - **Logs**: `openhasp_client/logs.py` (Qt-free) parses the telnet output into `LogEntry`s (`segments()` are the parts a CLI or GUI styles)
-  and `follow_logs` reconnects with a growing delay; the `logs` command and the Logs dock (`gui/qtcore/log_stream.py`, `widgets/log_view.py`)
-  both use it. Each open device tab keeps its own log (`DeviceLogs`, `gui/qt/window/device_logs.py`) until the tab closes; the dock
-  shows the active tab's. The plate only allows one telnet connection, a second one is closed while logging in, so the logs stream
-  only while the dock is open (raised or not), then all of them. The level of a line is the ANSI color the plate sends (`debug.ansi`), otherwise it is guessed from tag and words.
+  and `follow_logs` reconnects with a growing delay; the `logs` command and the Logs view (`app.logs`, `LogsBackend` in
+  `gui/quick/devices/logs.py`, streaming through `LogStreamController` of `gui/qtcore/log_stream.py`) both use it. Each open
+  device keeps its own log (`DeviceLog`) until its last tab closes; the view shows the active tab's. The plate only allows one
+  telnet connection, a second one is closed while logging in, so the logs stream only while the view is open
+  (`toolWindows.viewOpened`, shown or behind another view of its place), then all of them. The level of a line is the ANSI color
+  the plate sends (`debug.ansi`), otherwise it is guessed from tag and words.
 
 ## Qt Quick
 
-The window in Qt Quick (`gui/quick`, started with `OHCM_GUI=quick openhasp-config-manager gui`) replaces the widgets
-part by part (`docs/qt-quick-migration.md`). These rules apply to every QML change:
+The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rules apply to every QML change:
 
 - **Three layers.** `gui/domain` decides (no Qt), `gui/quick` has the backends (a `QObject` per part of the window, under the
   root `App` in `app.py`), `gui/quick/qml` only shows and moves. A decision in QML (what a row shows, whether a button is
@@ -272,8 +294,6 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
   `item.Overlay.overlay` of one), never `parent: Overlay.overlay` (that keeps it in the window it was made in). The menus are
   data (`gui/quick/window/menus.py`); what an entry does is registered with `app.commands.add(id, run, enabled=, checked=)`
   (`commands.py`), and the menu bar and the shortcuts of the window are built from it.
-- Never block the main thread (`run_async` of `gui/qtcore/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both
-  apply to the quick window as to the widgets.
 - **Shared state has one owner** (`gui/quick/shared/`, design in `docs/qt-quick-phase-1b.md`): `app.config` (the config
   directory, the watcher, loading), `app.drafts` (`ConfigDraft`, the sessions), `app.tabs` (tabs, their `EditorState`,
   `app.tabs.editor` is never null), `app.plates` (connections, `PlateLink`s, Live preview). Parts read and call them; they
@@ -282,11 +302,11 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
   (`make_app`).
 - **The shell and the parts** ("Contracts for Phase 2" in `docs/qt-quick-migration.md`): `app.shell`
   (`window/shell.py`) registers the menus' commands, sends the Edit menu to the part with the focus, closes the window;
-  `app.draftActions` saves, reverts and deploys; `app.statusBar`; the state file is `window/state_file.py` (same format
-  as the widget window's). Each part is a `PartBackend` (`gui/quick/part.py`) in its own package (`app.preview`,
-  `properties`, `code`, `files`, `devices`, `liveDevice`, `logs`) with its QML module (`Ohcm.<Part>`); its views' roots
-  are a `PartScope`, it lists what it does of the Edit menu in `editable`, and it ends in `shutdown()`. A part changes
-  nothing in `gui/quick/shared`, `gui/quick/window`, `app.py` or `Ohcm.Window`.
+  `app.draftActions` saves, reverts and deploys; `app.statusBar`; the state file is `window/state_file.py`. Each part is a
+  `PartBackend` (`gui/quick/part.py`) in its own package (`app.preview`, `properties`, `code`, `files`, `devices`, `liveDevice`,
+  `logs`) with its QML module (`Ohcm.<Part>`); its views' roots are a `PartScope`, it lists what it does of the Edit menu in
+  `editable`, and it ends in `shutdown()`. A part changes nothing in `gui/quick/shared`, `gui/quick/window`, `app.py` or
+  `Ohcm.Window`.
 
 ## Testing
 
@@ -300,18 +320,23 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
 - `tests/haad` and `tests/ad` are skipped unless haad or AppDaemon are installed (`tests/conftest.py`), `tests/gui` unless the `gui`
   extra is. CI runs the core, `gui` and `ad` tests as separate jobs (`.github/workflows/pythonpackage.yml`); AppDaemon needs Python <3.14. `tests/haad/README.md`
   explains the haad test setup (golden masters, `FakePlate`).
-- The GUI can be checked headless with `QT_QPA_PLATFORM=offscreen` and `QWidget.grab()` to render screenshots.
+- The GUI can be checked headless with `QT_QPA_PLATFORM=offscreen`: `Ui.grab(path)` (`tests/gui/quick/ui.py`) saves a screenshot
+  of the window; the plate alone renders with `render`/`preview` of `tests/gui/plate/helpers.py`.
 - Shared setup, don't write it again in a test module: `tests/helpers.py` (Qt-free) has `copy_test_config` (a copy of
   `tests/_test_cfg_root` with extra files), `write_page` (a file of the test device that its `boot.cmd` runs),
   `create_config_manager` and `load_session` (the draft of a device, loaded like the GUI does). `TestBase.cfg_root` is the
   test config itself: read it, never write into it.
 - GUI tests: `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests/gui`. Fixtures in `tests/gui/conftest.py`: `qapp`,
-  `async_loop` (the background asyncio loop of the app), `settings`, `create_window` and `window` (a main window with the test
-  device loaded, for the `cfg_root` fixture of the module); helpers in `tests/gui/helpers.py` (`wait_until`, `gui_state`, ...).
-  Wait for conditions with `wait_until`, not with fixed `qwait`s.
-- Never touch the user's real GUI settings: tests that use `QSettings` (directly or through `MainWindow`, `UiSessionStore`, the Files
-  tree, ...) need the `settings` fixture, and headless runs of the app outside of pytest need `XDG_CONFIG_HOME` set to a temporary
-  directory.
+  `async_loop` (the background asyncio loop of the app), `settings`. In `tests/gui/quick/conftest.py`: `make_ui` (a window,
+  `Ui`), `make_qml` (a window of a piece of QML), `make_app` (the backends without a window, `App`), `broker` and `sent` (what
+  would go to a plate); the packages below it add their own (e.g. `make_window`/`ui` in `preview/` and `flows/`, `make_editor`
+  in `shared/`). The plate items are tested in `tests/gui/plate/` (touches in `touch/`, helpers `preview()`, `render()`,
+  `painted()` in `helpers.py`). Helpers in `tests/gui/helpers.py` (`wait_until`, `gui_state`, ...) and `tests/gui/quick/support/`
+  (`FakeDialogs`, `editor_files.py`). Wait for conditions with `wait_until`, not with fixed `qwait`s.
+- Never touch the user's real GUI settings: tests under `tests/gui/quick` get QSettings and `XDG_CONFIG_HOME` in a temporary
+  directory (the autouse fixture `isolated`); other tests that use `QSettings` (directly or through `App`, `UiSessionStore`,
+  `ToolWindows`, the Files, Code or Live device backend, ...) need the `settings` fixture, and headless runs of the app outside of
+  pytest need `XDG_CONFIG_HOME` set to a temporary directory.
 
 ## Agent guidelines
 

@@ -1,8 +1,7 @@
 """
 Editing with the mouse and keys in the preview in Qt Quick, what the backend tests (`tests/gui/quick/shared/editing_test.py`)
 can't show: a locked object refuses a drag with the forbidden cursor and a message next to it, which the next click
-takes away, and Paste goes where the mouse is. Ported from `tests/gui/page_layout_editor/editing_test.py`
-(`TestLockedPosition`, `TestCopyPaste`).
+takes away, and Paste goes where the mouse is.
 """
 
 from pathlib import Path
@@ -11,7 +10,7 @@ import pytest
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtTest import QTest
 
-from tests.gui.page_layout_editor.helpers import EDITOR_JSONL
+from tests.gui.quick.support.editor_files import EDITOR_JSONL
 from tests.gui.quick.preview.helpers import plate_point
 from tests.gui.quick.shared.helpers import page_object
 from tests.helpers import DEVICE_DIR, copy_test_config

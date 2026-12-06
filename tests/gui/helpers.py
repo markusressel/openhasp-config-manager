@@ -1,4 +1,4 @@
-"""Helpers of the GUI tests that need the main window: waiting for it, its state file, a config directory to edit."""
+"""Helpers of the GUI tests: waiting for Qt, the state file, a config directory to edit."""
 
 import json
 from pathlib import Path
@@ -36,12 +36,6 @@ def create_editor_cfg_root(tmp_path: Path) -> Path:
     root = copy_test_config(tmp_path)
     write_page(root, EDITOR_JSONL)
     return root
-
-
-def x_of_label(window) -> int:
-    """:return: the x of the label of `EDITOR_JSONL` in the draft"""
-    [component] = window.session.components
-    return window.session.working_objects[component.key][0]["x"]
 
 
 def gui_state(cfg_root: Path) -> dict:

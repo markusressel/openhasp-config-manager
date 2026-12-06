@@ -9,7 +9,6 @@ from openhasp_config_manager.gui.domain.draft.model import ChangeKind, DraftChan
 from openhasp_config_manager.gui.domain.draft.part_focus import PartFocus
 from openhasp_config_manager.gui.domain.draft.session import PlateSession
 from openhasp_config_manager.gui.domain.problems import object_name
-from tests.gui.helpers import wait_until
 from tests.helpers import DEVICE_DIR, TEST_CFG_ROOT, copy_test_config, load_session
 
 OTHER_DEVICE = "other_device"
@@ -450,25 +449,3 @@ class TestLoading:
 
         # THEN: the discarded draft doesn't follow
         assert len(changes) == 1
-
-
-class TestWindow:
-    def test_another_device_shows_the_draft_of_a_shared_file_and_reverting_it_reverts_the_file(self, window):
-        # GIVEN
-        window.session.set_source_value(_objects(window.session)["p2b2"], "text", "changed")
-
-        # WHEN
-        window.on_device_selected(OTHER_DEVICE)
-        wait_until(lambda: window.device is not None and window.device.name == OTHER_DEVICE)
-
-        # THEN
-        assert _objects(window.session)["p2b2"]["text"] == "changed"
-        assert window.session.is_dirty and window.action_save.isEnabled()
-
-        # WHEN
-        window.reload_draft()
-        wait_until(lambda: window.device is not None and window.session.is_loaded and not window.session.is_dirty)
-
-        # THEN
-        assert _objects(window.session)["p2b2"]["text"] == "two"
-        assert not window.sessions[("test_device", "boot.cmd")].is_dirty

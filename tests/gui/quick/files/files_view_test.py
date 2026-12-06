@@ -198,7 +198,7 @@ def test_the_keyboard(open_ui, cfg_root):
     assert ui.app.files.current == str(device / "editor.jsonl")
     ui.key(Qt.Key.Key_Return)
     assert ui.app.code.revealed == (device / "editor.jsonl", 1)
-    # the file is opened for editing: its text has the focus (as in the widget window)
+    # the file is opened for editing: its text has the focus
     ui.wait_until(lambda: ui.item("textEdit").hasActiveFocus())
 
     ui.click("fileRow_editor.jsonl")

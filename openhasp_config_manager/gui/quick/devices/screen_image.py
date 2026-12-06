@@ -1,6 +1,6 @@
 """
 `ScreenImage` (QML: `import OhcmDevicesNative`): a screenshot of a plate, scaled to fit its item and keeping its aspect
-ratio, at whole pixels (port of `_ScreenImage` of `gui/qt/widgets/live_screen_view.py`).
+ratio, at whole pixels.
 """
 
 from PyQt6.QtCore import QRect, QRectF, pyqtProperty, pyqtSignal

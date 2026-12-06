@@ -1,7 +1,7 @@
 """
-The usages of a variable as rich text (QtGui only), for the list of usages of both windows: the line of a usage with the
+The usages of a variable as rich text (QtGui only), for the list of usages of the Code view: the line of a usage with the
 usage marked, and the lines around it in the syntax colors of the editor, with the line of the usage in a lighter
-background (`gui/qt/widgets/source/usages_popup.py`, `gui/quick/code/backend.py`).
+background (`gui/quick/code/backend.py`).
 """
 
 import html

@@ -1,6 +1,6 @@
 """
 The object types to add (`WidgetPicker`) in a small window: the list scrolls instead of making the preview taller, and its
-scrollbar covers no button. Ported from `tests/gui/page_layout_editor/editing_test.py` (`TestWidgetPicker`).
+scrollbar covers no button.
 """
 
 from PyQt6.QtCore import QPointF

@@ -5,7 +5,7 @@ import pytest
 from openhasp_config_manager.gui.domain.draft.files import load_device
 from openhasp_config_manager.gui.domain.draft.session import PlateSession
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
-from tests.gui.page_layout_editor.helpers import EDITOR_JSONL, _Plate
+from tests.gui.quick.support.editor_files import EDITOR_JSONL, _Plate
 from tests.gui.quick.support.dialogs import FakeDialogs
 from tests.helpers import DEVICE_DIR, copy_test_config, create_config_manager
 

@@ -1,7 +1,6 @@
 """
 The zoom bar of the preview in Qt Quick: its slider zooms the plate and follows the zoom changed otherwise, and the
-plate is darkened like the screen of the plate. Ported from `tests/gui/page_layout_editor/view_test.py`
-(`TestZoomSlider`, `TestScreenBrightness`).
+plate is darkened like the screen of the plate.
 """
 
 import math

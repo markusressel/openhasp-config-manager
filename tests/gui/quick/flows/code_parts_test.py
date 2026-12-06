@@ -1,8 +1,7 @@
 """
 Flows of the whole window around parts and the text: a part tab opened from the Files tree is saved and stays in part
 mode, a part that no page includes is shown on its own from the context menu of its text (with vars of its own, saved
-alone, Done asking about its changes), and a page file is no part. The ports of `TestPartMode` and `TestPartAlone` of
-`tests/gui/source_editor_window_test.py`.
+alone, Done asking about its changes), and a page file is no part.
 """
 
 from PyQt6.QtCore import QObject, QPointF, Qt

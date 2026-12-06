@@ -1,6 +1,5 @@
 """
-The Logs view in the window: what `tests/gui/log_view_test.py` (`TestLogView`) checked of the widget `LogView` and
-`tests/gui/quick/devices/logs_test.py` doesn't: the color of an error, the note while the plate sends no colors, the
+The Logs view in the window: what `tests/gui/quick/devices/logs_test.py` doesn't check: the color of an error, the note while the plate sends no colors, the
 state of a lost connection, and following the log again by scrolling back to its end.
 """
 

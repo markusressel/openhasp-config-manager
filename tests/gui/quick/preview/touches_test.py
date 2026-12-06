@@ -1,7 +1,7 @@
 """
 What touching the objects of the preview in Qt Quick changed (Interact mode) lives next to the draft: never in it, kept
-over a page switch, forgotten by Edit mode and by Reset, which only Interact mode has. Ported from
-`tests/gui/page_layout_editor/view_test.py` (`TestInteractMode`); touches with the mouse, the modes with the buttons.
+over a page switch, forgotten by Edit mode and by Reset, which only Interact mode has. Touches
+with the mouse, the modes with the buttons.
 """
 
 from tests.gui.quick.preview.helpers import middle, plate_point, same

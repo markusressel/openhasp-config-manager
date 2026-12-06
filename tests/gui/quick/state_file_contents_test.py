@@ -1,8 +1,6 @@
 """
 What the window in Qt Quick puts into the state file (`.openhasp-config-manager/gui-state.json` and the images next to
-it) that `state_file_test.py` doesn't check and the widget window's tests did (`tests/gui/disk_changes_test.py`
-`TestGuiStateFile`, `tests/gui/part_tabs_test.py` `TestTabsInTheStateFile`, `tests/gui/device_tabs_test.py`): the whole
-window, so the images are those of the preview.
+it) that `state_file_test.py` doesn't check: the whole window, so the images are those of the preview.
 """
 
 from pathlib import Path

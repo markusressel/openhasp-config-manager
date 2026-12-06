@@ -33,11 +33,13 @@ from openhasp_config_manager.gui.domain.preview_zoom import (
 )
 from openhasp_config_manager.gui.domain.ripple import Ripple, active_ripples
 from openhasp_config_manager.gui.domain.snapping import Rect, snap_rect
-from openhasp_config_manager.gui.qt.widgets.pagelayout.openhasp_widgets.editable_widget import EditableWidget
-from openhasp_config_manager.gui.qt.widgets.pagelayout.plate_scene import ALIGNMENT_THRESHOLD, GRID_SIZE
-from openhasp_config_manager.gui.quick.preview.plate import PlateHost
+from openhasp_config_manager.gui.plate.items.editable_widget import EditableWidget
+from openhasp_config_manager.gui.plate.host import PlateHost
 from openhasp_config_manager.gui.quick.shared.editor_state import RELOAD, EditorState
 
+GRID_SIZE = 8
+# the distance (in plate pixels) at which a dragged object snaps to an edge or center of another one
+ALIGNMENT_THRESHOLD = 6
 # how long a message next to an object stays (see `show_message`)
 MESSAGE_DURATION_MS = 6000
 NUDGE_STEP = 1
@@ -100,8 +102,6 @@ class PlateView(QObject):
         self.host.changed.connect(self.changed)
         self.host.commandRequested.connect(self._on_command)
         self.host.set_group_objects(self._all_objects)
-        self.host.set_movable_predicate(lambda obj: editor.is_movable(obj))
-        self.host.set_selectable_predicate(lambda obj: editor.is_selectable(obj))
         self.transform = ViewTransform()
         self._viewport = Viewport(0, 0)
         self._fits = True
@@ -221,9 +221,8 @@ class PlateView(QObject):
         self.host.set_editing(self.editor.edit_mode)
 
     def _restyle(self):
-        """Dim and hide the objects as the editor says (part mode, the highlighted file) and update which can be dragged."""
+        """Dim and hide the objects as the editor says (part mode, the highlighted file)."""
         self.host.set_dimmed_predicate(self.editor.is_dimmed)
-        self.host.refresh_flags()
         self._apply_focus()
         if self._fits:
             # e.g. the objects of an instance of a part, or the page around them
@@ -446,7 +445,7 @@ class PlateView(QObject):
     def _move_items(self, drag: _Drag, point: QPointF, free: bool):
         dx, dy = round(point.x() - drag.start.x()), round(point.y() - drag.start.y())
         self._guides = ((), ())
-        # only one selected object snaps (not one of several, the others locked), as in the widget window
+        # only one selected object snaps (not one of several, the others locked)
         if len(drag.items) == 1 and len(self.editor.selected) == 1 and self.editor.snap and not free:
             item, start = drag.items[0]
             dx, dy = self._snapped_delta(item, start, dx, dy)
@@ -638,7 +637,7 @@ class PlateView(QObject):
         painter.restore()
 
     def _draw_selection(self, painter: QPainter, color: QColor):
-        """A dashed frame around each selected object (as the items of the widget window draw it)."""
+        """A dashed frame around each selected object."""
         pen = QPen(color, 2, Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)

@@ -11,7 +11,7 @@ from PyQt6.QtCore import QObject, QPointF, Qt
 from PyQt6.QtTest import QTest
 
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
-from tests.gui.page_layout_editor.helpers import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
+from tests.gui.quick.support.editor_files import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
 from tests.gui.quick.shared.helpers import page_object
 from tests.helpers import create_config_manager
 

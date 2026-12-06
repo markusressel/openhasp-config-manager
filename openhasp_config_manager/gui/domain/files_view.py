@@ -3,7 +3,7 @@ What the Files view of the window in Qt Quick shows (`gui/quick/files`), without
 that hold the files of a device (`file_tree.scan_file_tree`) as a flat list of rows (the folders that are expanded show
 their children), what each row looks like and says, the entries of its context menu, and the legend.
 
-A port of what `gui/qt/widgets/source/file_tree.py` decides, so the backend and the QML only show it:
+It decides, so the backend and the QML only show it:
 
 - A .jsonl file of the draft shows the pages it has objects on, in the accent if it has objects on the page shown (objects
   on page 0 count for every page), bold with a plus icon if new objects are added to it (the target).

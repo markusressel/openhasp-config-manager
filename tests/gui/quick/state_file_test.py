@@ -1,6 +1,6 @@
 """
-The state file of the window in Qt Quick (`window/state_file.py`), without a window: the format is the one of the widget
-window (`gui/domain/gui_state.py`, tested in `tests/gui/gui_state_test.py`); here what the window puts into it.
+The state file of the window in Qt Quick (`window/state_file.py`), without a window: the format is in
+`gui/domain/gui_state.py` (tested in `tests/gui/gui_state_test.py`); here what the window puts into it.
 """
 
 from pathlib import Path
@@ -56,7 +56,7 @@ class TestStateFile(TestBase):
             and device["page"] == 2
         )
         assert [obj["file"] for obj in device["selection"]] == [f"{DEVICE_DIR}/other.jsonl"]
-        # as the widget window says it without open files (its Code view starts in Rendered)
+        # without open files the Code view starts in Rendered
         assert state["editor"] == {"mode": "rendered", "current": None, "files": []}
         assert state["connection"]["state"] == app.plates.active_connection.status.link.value
         assert state["files_changed_on_disk"] == [] and state["load_error"] is None

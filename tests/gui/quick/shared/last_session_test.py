@@ -1,7 +1,6 @@
 """
 The device of the last session is opened again at the start, only for its own config directory and only if it is still
-there. Ported from `tests/gui/main_window_test.py` (`TestSelectedDeviceIsRemembered`); the tabs of the last session are
-in `part_tabs_test.py` (`TestTabsOfTheLastSession`).
+there. The tabs of the last session are in `part_tabs_test.py` (`TestTabsOfTheLastSession`).
 """
 
 from pathlib import Path

@@ -99,7 +99,7 @@ Read the file before and after you edit, and trust it only while it is current:
     preview.
   - `preview`: the image of the plate as the active tab shows it, or `null`: `file` (a PNG in the native resolution of the
     plate, `.openhasp-config-manager/preview.png`, the same image as the `preview` of the tab) and `updated` (when the image changed the last time). It shows the open `page`
-    with the unsaved changes, the selected objects with a frame and, in part mode, only the objects of the instance (the
+    with the unsaved changes, the selected objects with a frame (in Edit mode) and, in part mode, only the objects of the instance (the
     other objects dimmed if the user turned on "Show the page"). It is written
     before the state, so it is the image of the state you read. Other pages and devices, from the files on disk:
     `openhasp-config-manager preview -c <config dir> [-d <device>] [-p <page>]` (see `preview_command`).
@@ -338,7 +338,7 @@ def describe_editor(mode: str, tabs: List[EditorTab], current: Optional[Path], c
 
 @dataclass(frozen=True)
 class PreviewTab:
-    """A tab of the preview (see `MainWindow.device_tabs`), as the state file describes it."""
+    """A tab of the preview (see `Tabs` in `gui/quick/shared/tabs.py`), as the state file describes it."""
 
     device: str
     # the part of a part tab, None for a tab of the pages of the device

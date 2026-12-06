@@ -1,4 +1,4 @@
-// One line above the preview of a part tab (the widget window's `PartModeBar`): the part, a list to switch to another
+// One line above the preview of a part tab: the part, a list to switch to another
 // instance, what is worth knowing about it (an info icon), "Show the page" (the page around the instance, dimmed) and
 // "Done" (closes the tab). In a narrow view the buttons show only their icons.
 pragma ComponentBehavior: Bound
@@ -34,7 +34,7 @@ Rectangle {
         Label {
             id: title
             objectName: "partModeBar_title"
-            // shrinks (elided) before anything else, as the widget window's bar
+            // shrinks (elided) before anything else
             Layout.fillWidth: true
             Layout.minimumWidth: Theme.space.l
             Layout.maximumWidth: Math.ceil(implicitWidth)

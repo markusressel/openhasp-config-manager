@@ -1,7 +1,6 @@
 """
 Flows of the whole window: an edit through one part reaches every other one (the preview, the properties, the code,
-Page JSONL, the marks of unsaved changes), and undo and redo work from each part. The widget window checks the same in
-`page_layout_editor/` and `source_editor_window_test.py`.
+Page JSONL, the marks of unsaved changes), and undo and redo work from each part.
 """
 
 import json

@@ -1,7 +1,6 @@
 """
 The application in Qt Quick: `App`, the root object QML gets (`app` in `Main.qml`), with a backend per part of the
-window; `run_quick` shows the window until it closes. Started with `OHCM_GUI=quick openhasp-config-manager gui`
-(`cli/gui.py`); the widget window (`gui/qt`) stays the default until the switch-over (`docs/qt-quick-migration.md`).
+window; `run_quick` shows the window until it closes. Started with `openhasp-config-manager gui` (`cli/gui.py`).
 
 Each part of the window gets a backend here and its QML in a module of its own (`qml/Ohcm/<Part>`). The owners of shared
 state are direct attributes (`docs/qt-quick-phase-1b.md`): `config` (the config directory, its devices, changes on disk),
@@ -55,7 +54,7 @@ WINDOW_MODULE = "Ohcm.Window"
 
 
 def name_application() -> None:
-    """QSettings (the theme, the window) go where the widget window keeps them (`create_application_settings`)."""
+    """QSettings (the theme, the window) go where the earlier window kept them, so existing settings carry over."""
     QCoreApplication.setOrganizationName("openhasp-config-manager")
     QCoreApplication.setApplicationName("openhasp-config-manager")
 
@@ -133,7 +132,7 @@ class App(QObject):
             return
         self._shut_down = True
         self._shell.shutdown()
-        # watching stops before the last state file is written into the config directory (as in the widget window): a
+        # watching stops before the last state file is written into the config directory: a
         # write while the watcher stops is an event its thread reads after it was told to stop, which watchdog logs as
         # an error
         self._config.stop()

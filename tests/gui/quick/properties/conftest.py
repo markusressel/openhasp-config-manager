@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.gui.page_layout_editor.helpers import EDITOR_JSONL
+from tests.gui.quick.support.editor_files import EDITOR_JSONL
 from tests.gui.quick.shared.helpers import open_device
 from tests.helpers import DEVICE_DIR, copy_test_config
 

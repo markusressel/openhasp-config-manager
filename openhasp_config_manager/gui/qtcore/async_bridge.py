@@ -4,7 +4,6 @@ The bridge between the Qt main thread and the asyncio loop that runs in a backgr
 """
 
 import asyncio
-import functools
 import logging
 import threading
 from typing import Awaitable, Callable, Any
@@ -54,34 +53,6 @@ def run_in_main(func, *args, **kwargs):
     else:
         # This sends the function and args across the thread boundary
         _BRIDGE.trigger.emit(func, args, kwargs)
-
-
-def qBridge(*slot_args):
-    """
-    Keeps the function on the Main Thread as a standard Qt Slot.
-    Usage:
-    @qBridge()
-    def on_button_clicked(self):
-        # This runs on the MAIN THREAD.
-
-
-        # If you need to call async code, use run_async() to dispatch to the background loop:
-        run_async(
-            self.client.some_async_method(),
-            on_done=self.update_ui_after_async
-        )
-    """
-
-    def decorator(func):
-        @pyqtSlot(*slot_args)
-        @functools.wraps(func)
-        def wrapper(self, *args, **kwargs):
-            # This runs on the MAIN THREAD.
-            return func(self, *args, **kwargs)
-
-        return wrapper
-
-    return decorator
 
 
 def run_async(

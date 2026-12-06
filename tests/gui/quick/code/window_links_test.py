@@ -1,9 +1,7 @@
 """
 Ctrl+click in the Code view of the window, on what the analysis of the device knows: the key of a variable file opens
 where it is used (says so if nowhere, lists several places to choose from), a variable of a template opens where it is
-defined, and the back button of the mouse returns from such a jump. The ports of `TestUsagesOfVariables`,
-`TestUsagesPopup`, `TestNavigationHistory::test_back_and_forward_buttons_follow_the_jumps` and
-`TestOpening::test_ctrl_click_on_a_variable_opens_its_definition` of `tests/gui/source_editor_window_test.py`.
+defined, and the back button of the mouse returns from such a jump.
 """
 
 from pathlib import Path

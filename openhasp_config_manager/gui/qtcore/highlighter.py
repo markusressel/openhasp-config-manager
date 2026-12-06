@@ -1,7 +1,7 @@
 """
 The syntax colors of the text editor: a `QSyntaxHighlighter` (QtGui only) that colors the lines of a document by what
-`gui/domain/source/syntax.py` finds in them. Both windows use it: the widget editor (`gui/qt/widgets/code_editor`) and the
-editor in Qt Quick, on the document of a `TextEdit` (`gui/quick/code`), where it must be attached before the text is set
+`gui/domain/source/syntax.py` finds in them. The editor in Qt Quick uses it on the document of a `TextEdit`
+(`gui/quick/code`), where it must be attached before the text is set
 (Spike 1 of the move to Qt Quick: 0.2 s instead of 2.7 s for 5,000 lines).
 """
 

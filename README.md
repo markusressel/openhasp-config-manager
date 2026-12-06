@@ -10,7 +10,7 @@
 <div align="center">
 
 [![Programming Language](https://img.shields.io/badge/Python-3.12--3.15-3776AB?logo=python&logoColor=white)]()
-[![GUI](https://img.shields.io/badge/PyQt6-41CD52?logo=qt&logoColor=white)]()
+[![GUI](https://img.shields.io/badge/PyQt6%20%C2%B7%20Qt%20Quick-41CD52?logo=qt&logoColor=white)]()
 [![Python package](https://github.com/markusressel/openhasp-config-manager/actions/workflows/pythonpackage.yml/badge.svg)](https://github.com/markusressel/openhasp-config-manager/actions/workflows/pythonpackage.yml)
 [![PyPI](https://img.shields.io/pypi/v/openhasp-config-manager?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/openhasp-config-manager/)
 [![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://github.com/markusressel/openhasp-config-manager/pkgs/container/openhasp-config-manager)
@@ -25,7 +25,12 @@
   <a href="https://github.com/markusressel/openhasp-config-manager/releases"><b>Releases</b></a>
 </p>
 
-<p align="center"><img src="docs/screenshots/gui.png" width="90%" alt="The GUI: devices and files, the page preview with the properties of the selected object, and the text editor next to the rendered JSONL"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gui-light.png">
+    <img src="docs/screenshots/gui.png" width="90%" alt="The GUI: devices and files, the page preview with the properties of the selected object, and the text editor next to the rendered JSONL">
+  </picture>
+</p>
 
 The missing management layer for your openHASP setup. A powerful suite of tools to simplify hardware UI design, combining
 a logic-aware config engine with a robust API client and deployment automation.
@@ -69,17 +74,26 @@ With *Edit* off, the preview is an *Interact mode*: touching the objects looks a
 navigation, groups and commands like `p1b2.val 1`). What you touch is only shown and never changes the files; *Reset* (or turning on *Edit*) puts the objects
 back as the files say.
 
-The *Live device* panel (*View* menu) shows what the plate of the current tab displays, from a screenshot of it. A screenshot
+The views around the preview (Devices, Files, Properties, Code, Page JSONL, Logs, Live device) open and close with the
+buttons at the edges of the window or the *View* menu (Alt+1 to Alt+7), and a button can be dragged to another place.
+
+<p align="center"><img src="docs/screenshots/gui-logs.png" width="70%" alt="The Logs view below the preview: the log of the plate, colored by level"></p>
+
+The *Live device* view (*View* menu) shows what the plate of the current tab displays, from a screenshot of it. A screenshot
 keeps the plate busy for a moment, so it is taken now and then (every 30 s by default, or only after changes), shortly after a
-deploy, *Restore plate*, *Live preview* or a page change, and on *Refresh*. Only while the panel can be seen and the plate is
+deploy, *Restore plate*, *Live preview* or a page change, and on *Refresh*. Only while the view can be seen and the plate is
 online; after a failed one it waits longer and longer.
 
-The GUI has additional dependencies (PyQt6) and is optional:
+The GUI has additional dependencies (PyQt6 with Qt Quick, QtAwesome, ...) and is optional:
 
 ```shell
 pip3 install 'openhasp-config-manager[gui]'
 openhasp-config-manager gui -c "./openhasp-configs"
 ```
+
+The window is made with Qt Quick (QML). The PyQt6 wheels from PyPI contain it; with the PyQt6 of a Linux distribution,
+install its Qt Quick modules too (on Arch Linux `qt6-declarative`; on Debian and Ubuntu `python3-pyqt6.qtquick` and the
+`qml6-module-qtquick*` packages: `QtQuick`, `.Controls`, `.Layouts`, `.Templates` and `.Window`).
 
 While the GUI starts, a splash screen shows (the first start after an install or upgrade can take a few seconds). It needs
 Tk for Python (`tkinter`, on Arch Linux the package `tk`); without it, or without an X display, the GUI starts without
@@ -180,7 +194,7 @@ source ~/venvs/openhasp-config-manager/bin/activate
 pip3 install openhasp-config-manager
 ```
 
-The graphical editor (`openhasp-config-manager gui`) has additional dependencies (PyQt6) and is optional:
+The graphical editor (`openhasp-config-manager gui`) has additional dependencies (PyQt6 with Qt Quick, see [GUI](#gui)) and is optional:
 
 ```bash
 pip3 install 'openhasp-config-manager[gui]'
@@ -796,11 +810,11 @@ The status of the connection is printed to stderr, so the log itself can be pipe
 ```
 
 The log is read from the telnet server of the device, which only allows one connection at a time. A second `logs` or `shell`
-(or the Logs panel of the GUI) has to wait until the first one is closed.
+(or the Logs view of the GUI) has to wait until the first one is closed.
 
 openHASP doesn't write the level of a message as text, only as the color of the line, and only if the device sends colors
 (`"debug": {"ansi": 1}` in its `config.json`). Without it the level is guessed from the tag and words like "failed" or "timeout".
-The Logs panel of the GUI notices a plate without colors and offers to turn them on (at once over MQTT, and in the `config.json` of
+The Logs view of the GUI notices a plate without colors and offers to turn them on (at once over MQTT, and in the `config.json` of
 the device so a deploy keeps it).
 
 If that doesn't work, open a terminal and run the following command with the device connected via USB cable:

@@ -1,6 +1,6 @@
 """
 Changes on disk (an LLM or an editor edits the config directory while the window runs): `ConfigDirectory` sees them,
-`Tabs` decides what the drafts do. Ported from `tests/gui/disk_changes_test.py` (what isn't Save or the state file).
+`Tabs` decides what the drafts do.
 """
 
 from pathlib import Path

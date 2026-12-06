@@ -1,8 +1,6 @@
 """
 The rendered view of the Code view in the window: it follows the current tab (empty, with a placeholder, for a file
-without objects in the draft), and is up to date again once the text is saved and the draft loaded from it. The ports of
-`TestOpening::test_the_rendered_view_follows_the_current_tab` and `test_the_rendered_view_says_when_it_is_out_of_date`
-of `tests/gui/source_editor_window_test.py`.
+without objects in the draft), and is up to date again once the text is saved and the draft loaded from it.
 """
 
 from PyQt6.QtCore import Qt

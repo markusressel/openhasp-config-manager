@@ -1,9 +1,7 @@
 """
 Opening files in the Code view of the window and going back and forth between them: a double click in the Files tree
 opens a file next to the rendered view, the back and forward buttons of the mouse do nothing without a jump to go back
-to, and the tabs the app opens by itself (a preview, the tabs of the last session) are no jumps. The ports of
-`TestNavigationHistory` and `TestOpening::test_double_click_in_the_tree_opens_the_file_next_to_the_rendered_view` of
-`tests/gui/source_editor_window_test.py`.
+to, and the tabs the app opens by itself (a preview, the tabs of the last session) are no jumps.
 """
 
 from PyQt6.QtCore import Qt

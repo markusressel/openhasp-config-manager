@@ -1,6 +1,5 @@
 """
-The files of an `EditorState`: where new objects go, what the Files tree and the Page JSONL see, without a window. Ported
-from `tests/gui/page_layout_editor/files_test.py`.
+The files of an `EditorState`: where new objects go, what the Files tree and the Page JSONL see, without a window.
 """
 
 from openhasp_config_manager.gui.domain.draft.page_objects import OpenHASPWidgetType

@@ -17,7 +17,7 @@ class DeviceSession:
 
 @dataclass
 class TabSession:
-    """A tab of the preview that is opened again on the next start (see `MainWindow._restore_tabs`)."""
+    """A tab of the preview that is opened again on the next start (see `Tabs._restore_tabs`)."""
 
     device: str = ""
     # the part of a part tab, relative to the config directory; None for the tab of the pages of the device

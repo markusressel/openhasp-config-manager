@@ -1,6 +1,6 @@
 """
-Live preview, Clear page and Restore plate of the `PlateLink` of an `EditorState`, without a window. Ported from
-`tests/gui/page_layout_editor/live_preview_test.py`, plus the questions, which go through `Dialogs` now.
+Live preview, Clear page and Restore plate of the `PlateLink` of an `EditorState`, without a window, and the
+questions, which go through `Dialogs`.
 """
 
 import pytest
@@ -9,7 +9,7 @@ from openhasp_config_manager.gui.quick.shared.plate_link import KEEP, RESTORE
 from openhasp_config_manager.gui.quick.window.dialogs import YES
 from tests import TestBase
 from tests.gui.helpers import qwait, wait_until
-from tests.gui.page_layout_editor.helpers import _sent_objects
+from tests.gui.quick.support.editor_files import _sent_objects
 from tests.gui.quick.shared.helpers import component_key, page_object
 
 

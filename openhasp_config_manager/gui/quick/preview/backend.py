@@ -242,7 +242,7 @@ class PreviewBackend(PartBackend):
 
     def render_png(self, editor: EditorState) -> Optional[bytes]:
         """The plate as the tab of `editor` shows it, as a PNG image; None if its tab never showed."""
-        from openhasp_config_manager.gui.qt.preview_image import png_bytes
+        from openhasp_config_manager.gui.plate.image import png_bytes
 
         view = self.view_of(editor)
         if view is None or editor.session is None:

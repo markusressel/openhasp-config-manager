@@ -105,7 +105,7 @@ Item {
                 to: field.row.maximum
                 enabled: field.row.enabled
                 problem: field.row.error !== ""
-                // what is typed applies at once, as in the widget window (Live preview shows it on the plate while
+                // what is typed applies at once (Live preview shows it on the plate while
                 // typing); the keystrokes of a field are one undo step (the inspector's `merge_key`)
                 live: true
                 // the number before the typing started, which Esc goes back to

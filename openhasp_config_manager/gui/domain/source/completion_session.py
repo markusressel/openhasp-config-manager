@@ -1,8 +1,7 @@
 """
 The completion of the text editor at the cursor: what the text before it asks for (a property, a value, a variable, a
 placeholder, the path of an `!include`, a command of a .cmd file), the words to offer, the explanation of each, and what
-choosing one writes. The port of the widget editor's `EditorCompletion` (which kept this in a `QCompleter`), on the text
-of a line and the column of the cursor. Qt-free.
+choosing one writes, on the text of a line and the column of the cursor. Qt-free.
 """
 
 from dataclasses import dataclass
@@ -122,7 +121,7 @@ def completion_at(
         paths = sources.include_paths() if context.kind == "include" else []
         values = value_words(object_type, context.key) if context.kind == "value" else []
         words = complete(context, properties, sources.variables() if context.kind == "variable" else [], paths, values)
-    # as the list of the widget editor (a `QCompleter`) filtered them: what starts with the prefix, in any case
+    # what starts with the prefix, in any case (as a `QCompleter` filters)
     words = [word for word in words if word.lower().startswith(context.prefix.lower())]
     if not words or (not force and not context.prefix):
         return None

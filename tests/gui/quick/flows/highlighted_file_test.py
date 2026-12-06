@@ -1,6 +1,6 @@
 """
 Flows of the whole window: removing an object while its file is highlighted in the Files tree (the preview dims the
-objects of the other files). The widget window checks the same in `page_layout_editor/files_test.py`.
+objects of the other files).
 """
 
 from PyQt6.QtCore import Qt

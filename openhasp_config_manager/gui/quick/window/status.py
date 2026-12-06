@@ -1,5 +1,5 @@
 """
-The status bar of the window in Qt Quick (port of `gui/qt/window/status_bar.py`; QML `StatusBar.qml`): the last
+The status bar of the window in Qt Quick (QML `StatusBar.qml`): the last
 operation (`app.status`) with its progress, whether the draft has unsaved changes, the page, the device of the active tab
 and the connection to its plate. A click on the connection while pages are out of sync sends the first of them again.
 

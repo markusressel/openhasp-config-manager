@@ -1,7 +1,6 @@
 """
-What the user does with the objects of the page of a tab: add, move, nudge, copy, paste, duplicate, remove. A port of
-`gui/qt/widgets/pagelayout/object_actions.py` (which stays for the widget window until Phase 4) that works on the draft
-dicts of an `EditorState` instead of the items of the preview: the preview, the properties and the Edit menu call it.
+What the user does with the objects of the page of a tab: add, move, nudge, copy, paste, duplicate, remove. Works on the
+draft dicts of an `EditorState`, not on the items of the preview: the preview, the properties and the Edit menu call it.
 """
 
 from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple

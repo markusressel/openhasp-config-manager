@@ -1,12 +1,13 @@
 # Design: tabs in the preview, and one draft for all devices
 
-Status: implemented (all phases, see "Phases").
+Status: implemented (all phases, see "Phases"). Written for the earlier window in Qt Widgets; where it names a class of the
+window, it names the one of the window in Qt Quick (`gui/quick`) that has the role now.
 
 ## Motivation
 
-- **Switching devices reloads the whole window.** There is one `PageLayoutEditorWidget`. Selecting a device clears it and the
+- **Switching devices reloads the whole window.** There is one editor of the preview. Selecting a device clears it and the
   Files tree, loads the device again in the background behind a "Loading" panel, and moves the connection, the log and Live
-  preview to the new device. Only the drafts survive (`MainWindow.sessions`, one `PlateSession` per device and startup script).
+  preview to the new device. Only the drafts survive (`Drafts.sessions`, one `PlateSession` per device and startup script).
 - **Shared files are edited per device.** Every `PlateSession` holds its own copy of every file it shows, the common ones too
   (`common/parts/dot.jsonl`). Editing a shared part for one device doesn't show on another one, and the two drafts conflict when
   both are saved. The point of the common folder is to share pages between plates (of different screen sizes), so they should be
@@ -20,7 +21,7 @@ connection and Live preview, and all of them edit one draft of the files.
 
 ## Non-goals
 
-- The text editor keeps its own buffers: it writes files to disk, and the draft reloads them (as today, `SourceEditorSync`).
+- The text editor keeps its own buffers: it writes files to disk, and the draft reloads them (as today, `CodeSync`).
   Making text edits part of the draft is a later step.
 - No change to deployments, the CLI or the file formats.
 
@@ -49,7 +50,7 @@ class DeviceDraft:
     # the API of PlateSession stays: working_objects, set_source_value, add_object, instance_of, ...
 ```
 
-- `DeviceDraft` keeps the public API of `PlateSession`, so the widgets don't change in this part. `PlateSession` can stay as its
+- `DeviceDraft` keeps the public API of `PlateSession`, so the views don't change in this part. `PlateSession` can stay as its
   name until the rename is worth it.
 - An edit through any `DeviceDraft` changes the `ConfigDraft`. Every other `DeviceDraft` that shows the changed file renders it again
   (its `DraftChange` listeners fire as for its own edits). The entries (rendered object -> source) stay per device, because a
@@ -101,12 +102,12 @@ open at once, the instance that is edited belongs to the tab:
 ```
 
 - **Kinds:** a device tab (the pages of a device, as the center is today) and a part tab (one part, see below). Each tab has its
-  own `PageLayoutEditorWidget` (preview, page, zoom, Edit/Interact mode).
+  own editor (`EditorState`: page, Edit/Interact mode; the preview keeps zoom per tab).
 - **The Devices list** focuses the tab of the device, or opens one. A tab closes with its ×. The draft of a closed tab stays (it is
   the `ConfigDraft`'s), so closing loses nothing; quitting asks about unsaved changes as now.
 - **The panels follow the active tab:** Files, Properties, Code and Page JSONL. Switching tabs points them at the tab's device and
-  selection, without loading anything again (the `LoadedDevice` is kept per device). The Properties and Page JSONL panels are parts
-  of `PageLayoutEditorWidget` today (`property_editor`, `jsonl_preview`): each tab has its own, and the dock shows the active one.
+  selection, without loading anything again (the `LoadedDevice` is kept per device). The Properties and Page JSONL views
+  (`app.properties`) show the editor of the active tab.
 - **A part tab** ("Edit the part"):
   - shows only the objects of the instance, zoomed to fit them; a "Show the page" toggle in its bar brings back the page around
     it, dimmed (today's view);
@@ -126,10 +127,10 @@ open at once, the instance that is edited belongs to the tab:
   by side. A part tab with Live preview sends the page of its instance.
 - **Where the status is shown:**
   - a dot in the title of each tab (connected, connecting, broker unreachable, Live preview on), with the details in its tooltip;
-  - the **Devices** panel (dock): one row per device of the config directory; an open device shows its connection, Live
+  - the **Devices** view: one row per device of the config directory; an open device shows its connection, Live
     preview on/off, the page the plate shows, and errors (out-of-sync pages), the others are dimmed; a click opens or focuses
     the device's tab (it replaced the device list and the Plates panel of the first version);
-  - the status bar keeps its connection button (`StatusBar.set_connection`) for the active tab's device only.
+  - the status bar keeps its connection button (`StatusBar.connection`) for the active tab's device only.
 - **The log** gets a tab per open device. The active tab of the preview selects the device's log tab; the log of a device
   streams only while its log tab is shown (as today: no connection while nobody looks).
 
@@ -150,7 +151,7 @@ Each phase is one PR with tests. Phases on different files run in parallel.
    The window keeps one device at a time; nothing visible changes except that a shared file is one draft.
 2. **Undo per file** (Part 2). After 1.
 3. **Part mode in the view** (Part 3). After 1; in parallel with 2 if the two stay in different modules (`part_focus.py`).
-4. **Device tabs** (Part 4 without part tabs; `gui/qt/window/`). In parallel with 1-3: it only needs today's `PlateSession` API.
+4. **Device tabs** (Part 4 without part tabs; now `gui/quick/shared/tabs.py`). In parallel with 1-3: it only needs today's `PlateSession` API.
 5. **Connections per device** (Part 5). After 4.
 6. **Part tabs** and the one-line part bar (Part 4). After 3 and 4. "A part on its own" moves into them.
 7. **The state file and restoring tabs** (Part 6). After 5 and 6.
@@ -195,7 +196,7 @@ Each phase is one PR with tests. Phases on different files run in parallel.
 
 - **Part 3: both ways.** The methods that depend on part mode are those of `PlateSession` with the instance as an argument
   (`part_instance`, None for the objects of the files), and a `PartFocus` (`gui/domain/draft/part_focus.py`) binds them to its
-  instance. Until part tabs exist (phase 6) the editor owns the focus (`PageLayoutEditorWidget.part_focus`, edits go through
+  instance. Until part tabs exist (phase 6) the editor owns the focus (`EditorState.part_focus`, edits go through
   `editor.editing`).
 - **The draft keeps the instances of the open focuses up to date.** A `PartFocus` registers with its draft until it is
   closed: a save moves the instance with the lines of its `!include`, and a reload finds it again by its description (or
@@ -205,7 +206,7 @@ Each phase is one PR with tests. Phases on different files run in parallel.
 ### Phase 5: connections per device
 
 - **Phase 5: `PlateLink` stays in the editor of the device tab.** `PlateConnections` keeps the connection of each open device,
-  while Live preview, Clear page and Restore plate stay in the `PageLayoutEditorWidget` that owns them (toolbar, busy state,
+  while Live preview, Clear page and Restore plate stay in the editor of the device tab that owns them (toolbar, busy state,
   error banner). A device has only one tab until the part tabs (phase 6), which decide how a part tab and the device tab share
   Live preview. `PlateLink` follows the draft of its device itself (`set_session`), so edits from other tabs reach it.
 - **Phase 5: the page the plate shows** is what the plate reports on its `state/page` topic. It sends that only when the page
@@ -236,12 +237,12 @@ Each phase is one PR with tests. Phases on different files run in parallel.
 - **Only the instance is shown**: the other objects of the page are hidden (`EditableWidget.set_shown`, which `set_dimmed`
   doesn't undo), and the view is zoomed to fit the instance (up to 4x, with a margin), centered between the bars, without
   scrollbars. "Show the page" goes back to the dimmed page and the zoom of the page.
-- **A small window stays usable**: the device controls are in the Live device dock, not over the preview, the
+- **A small window stays usable**: the device controls are in the Live device view, not over the preview, the
   widget picker shrinks to its icons when the editor is narrow (in device tabs too), and the buttons of the part bar lose their
   titles before the bar would wrap. The instance list is at least 4 characters wide. The window's minimum size is 960x600.
-  The preview is never narrower than its widest floating bar, also after a bar got wider (an event filter follows their
-  layouts): before, a stale minimum and a wider font (a fallback font on CI) pushed the editor under the Properties dock.
-  The test of the small window runs with the default font and one 1.5 times as large.
+  The preview is never narrower than its widest floating bar, also after a bar got wider: in the earlier window, a
+  stale minimum and a wider font (a fallback font on CI) pushed the editor under the Properties view. The test of the small
+  window runs with the default font and one 1.5 times as large.
 
 ### Phase 7: the state file and restoring tabs
 

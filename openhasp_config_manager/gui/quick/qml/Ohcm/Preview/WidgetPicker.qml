@@ -1,4 +1,4 @@
-// The object types that can be added to the page (the widget window's `OpenHASPWidgetPicker`), in Edit mode at the left
+// The object types that can be added to the page, in Edit mode at the left
 // of the preview: a button per type with its title and description, or only its icon while `compact`. The list scrolls
 // where it is taller than the preview; its scroll bar covers no button.
 pragma ComponentBehavior: Bound

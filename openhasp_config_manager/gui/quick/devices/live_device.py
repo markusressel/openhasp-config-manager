@@ -1,7 +1,6 @@
 """
-The backend of the Live device view (`app.liveDevice`): the controls of the plate of the active tab (port of
-`gui/qt/widgets/device_controls.py`: screen on/off, brightness, pages, reboot) and screenshots of it (port of
-`gui/qt/window/live_screens.py` and `widgets/live_screen_view.py`).
+The backend of the Live device view (`app.liveDevice`): the controls of the plate of the active tab (screen
+on/off, brightness, pages, reboot) and screenshots of it.
 
 The brightness and on/off are kept per device by `app.plates` (`screen`/`set_screen`), so the preview darkens like the
 screen. A screenshot is taken when the `ScreenshotScheduler` (`gui/domain/live_screen.py`) of the device says so, one
@@ -48,7 +47,7 @@ REFRESH = "live_device.refresh"
 REBOOT = "reboot"
 
 INTERVAL_SETTINGS_KEY = "live_device/interval"
-"""App-wide: how often the view takes a screenshot (seconds, 0: only after changes); the widget window's key."""
+"""App-wide: how often the view takes a screenshot (seconds, 0: only after changes)."""
 
 
 class _Screen:

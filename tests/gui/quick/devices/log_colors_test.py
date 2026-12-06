@@ -1,6 +1,6 @@
 """
 Enabling the colors of the log in `config.json` is a write of the app, not a change on disk by someone else: what
-`tests/gui/main_window_test.py` (`TestEnableLogColors`) checked and `logs_test.py` (`TestEnableColors`) doesn't.
+`logs_test.py` (`TestEnableColors`) doesn't check.
 """
 
 from openhasp_config_manager.gui.quick.devices.logs import BOTH

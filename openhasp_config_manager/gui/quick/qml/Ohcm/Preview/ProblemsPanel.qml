@@ -1,4 +1,4 @@
-// What is wrong with the objects of the page (the widget window's `ProblemsPanel`): a floating header with the counts;
+// What is wrong with the objects of the page: a floating header with the counts;
 // a click opens the list above it, over the plate, so the header stays small. A click on a problem selects its object.
 pragma ComponentBehavior: Bound
 import QtQuick
