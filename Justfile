@@ -25,6 +25,19 @@ test-haad:
 docker-latest:
     docker build . --file Dockerfile --tag ghcr.io/markusressel/openhasp-config-manager:latest
 
+# build the AUR packages (see RELEASING.md) from HEAD into a temporary directory; pacman installs the missing
+# dependencies (it asks)
+aur-build:
+    packaging/aur/build-local.sh "" --syncdeps
+
+# check that the packages the AUR packages take from PyPI are those of poetry.lock
+aur-check-pins:
+    python3 packaging/aur/check-pins.py
+
+# publish the AUR packages of a release tag, e.g. `just aur-publish 0.11.0` (asks before it pushes)
+aur-publish VERSION:
+    packaging/aur/publish.sh {{VERSION}}
+
 # install the released version from PyPI with venv-install
 install-release:
     rm -rf /tmp/venv-install
