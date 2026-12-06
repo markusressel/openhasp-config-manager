@@ -19,8 +19,17 @@ Open work and known issues. Done items are removed; the git history has them.
 - [ ] Flaky: `tests/gui/quick/devices/logs_test.py::TestView::test_screenshot` was seen failing in full runs (cause unknown,
   not reproduced with induced pauses of 600 ms or shuffled orders). Note the error when it fails again.
 
-- [ ] Qt Quick status bar: a long error (e.g. of a failed deployment, two lines) draws over the page, device and connection at
-  its right.
+- [ ] Qt Quick window starts 40-60 ms later than the widget window (0.67 s against 0.61-0.63 s warm on the test config,
+  offscreen): the QML of the window (130 ms, against 90-100 ms of the widget window) and its first frame,
+  `docs/qt-quick-migration.md` (Log, Phase 3 and its review).
+- [ ] Widget window tests that no quick test covers yet (Phase 4 deletes them), from the review of Phase 3 A: the page
+  indicator (`view_test.py`: segments, a click on a segment or its gap, Prev changing the page after the click), touches
+  forgotten when Edit turns on and kept over a page switch, the problems panel of the preview and the red stripes outside
+  the screen, removing an object while its file is highlighted, the refusals of the actions for an included object
+  outside part mode, Live preview sending the included objects on turn-on and deleting removed instances, the hints of
+  unused variables hidden while the text differs, Ctrl+click on a key with one usage or none and on a variable (its
+  definition), `variables_of_file` completion, the empty rendered view of a file without objects, back/forward without
+  history, the zoom slider following zoom changes, Reset hidden in Edit mode.
 
 ## 2. Editor
 

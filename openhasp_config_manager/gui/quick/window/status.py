@@ -23,6 +23,11 @@ READY = "Ready"
 SUCCESS, ERROR = "success", "error"
 
 
+def one_line(text: str) -> str:
+    """:return: the text in one line (an error may have several): the bar is one line high, its tip shows all of it"""
+    return " ".join(line.strip() for line in text.splitlines() if line.strip())
+
+
 class StatusBar(QObject):
     """See the module."""
 
@@ -34,7 +39,7 @@ class StatusBar(QObject):
     def __init__(self, app: "App", parent: Optional[QObject] = None):
         super().__init__(parent if parent is not None else app)
         self.app = app
-        self._operation = {"text": READY, "role": ""}
+        self._operation = {"text": READY, "role": "", "details": ""}
         self._progress = {"shown": False, "value": 0, "total": 0}
         self._running = 0
         self.last_operation: Optional[Dict[str, Any]] = None
@@ -57,7 +62,10 @@ class StatusBar(QObject):
 
     @pyqtProperty("QVariantMap", notify=operationChanged)
     def operation(self) -> Dict[str, str]:
-        """`{text, role}`: what runs or ran last; `role` is "" (running, ready), "success" or "error"."""
+        """
+        `{text, role, details}`: what runs or ran last, in one line; `role` is "" (running, ready), "success" or "error";
+        `details` the whole text if it had several lines (for the tip), else "".
+        """
         return dict(self._operation)
 
     @pyqtProperty("QVariantMap", notify=progressChanged)
@@ -106,7 +114,7 @@ class StatusBar(QObject):
     # --- the operations ---
 
     def _set_operation(self, text: str, role: str = ""):
-        self._operation = {"text": text, "role": role}
+        self._operation = {"text": one_line(text), "role": role, "details": text if one_line(text) != text else ""}
         self.operationChanged.emit()
 
     def _set_progress(self, shown: bool, value: int = 0, total: int = 0):

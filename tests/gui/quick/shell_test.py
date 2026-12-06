@@ -269,6 +269,7 @@ class TestShell:
         assert ui.app.statusBar.operation == {
             "text": "Unexpected error (see the log) failed: ValueError: broken",
             "role": "error",
+            "details": "",
         }
 
     def test_the_status_bar_shows_the_device_the_page_and_unsaved_changes(self, ui):
@@ -285,7 +286,7 @@ class TestShell:
         assert ui.app.shell.title.startswith("• ")
         ui.app.status.succeeded.emit("Saved 1 file")
         ui.settle()
-        assert status.operation == {"text": "Saved 1 file", "role": "success"}
+        assert status.operation == {"text": "Saved 1 file", "role": "success", "details": ""}
         _shot(ui, "status")
 
 

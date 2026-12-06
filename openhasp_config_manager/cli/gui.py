@@ -17,6 +17,9 @@ if TYPE_CHECKING:
     # imported in c_gui(), after the QApplication exists
     from openhasp_config_manager.gui.qt.window.main import MainWindow
 
+ICON = Path(__file__).parent.parent / "gui" / "icon.svg"
+"""The icon of the windows: a copy of `docs/images/icon.svg` in the package (a test keeps them the same)."""
+
 GUI_VARIABLE = "OHCM_GUI"
 """`OHCM_GUI=quick` starts the window in Qt Quick (`gui/quick`, being built: docs/qt-quick-migration.md)."""
 
@@ -38,6 +41,7 @@ def c_gui(config_dir: Path, output_dir: Path, start: Optional[Start] = None):
     with step("Starting Qt"):
         app = QApplication(sys.argv)
         MainThreadGarbageCollector(app)
+        set_window_icon(app)
 
     if quick:
         _start_async_loop()
@@ -72,6 +76,13 @@ def c_gui(config_dir: Path, output_dir: Path, start: Optional[Start] = None):
 
     # 3. Standard Qt Execution (No qasync!)
     sys.exit(app.exec())
+
+
+def set_window_icon(app: QApplication) -> None:
+    """Every window of the application (the widget one and the one in Qt Quick, its dialogs) gets the icon of the app."""
+    from PyQt6.QtGui import QIcon
+
+    app.setWindowIcon(QIcon(str(ICON)))
 
 
 def _start_async_loop() -> None:

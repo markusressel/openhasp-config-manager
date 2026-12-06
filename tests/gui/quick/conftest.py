@@ -9,7 +9,7 @@ import importlib.util
 import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import pytest
 
@@ -139,8 +139,11 @@ def make_ui(qapp, qml_mistakes: list[str]) -> Iterator[MakeUi]:
 
     made: list[Ui] = []
 
-    def make(mode: ThemeMode = ThemeMode.DARK, **deps: Any) -> Ui:
-        """The devices load at once, nothing is watched, a `FakeDialogs` answers, the UI session is in memory (unless given)."""
+    def make(mode: Optional[ThemeMode] = ThemeMode.DARK, **deps: Any) -> Ui:
+        """
+        The devices load at once, nothing is watched, a `FakeDialogs` answers, the UI session is in memory (unless given);
+        `mode=None` takes the theme of the settings, as the app does.
+        """
         config_manager = deps.pop("config_manager", None) or create_config_manager(TestBase.cfg_root)
         deps.setdefault("dialogs", FakeDialogs())
         deps.setdefault("watch", False)

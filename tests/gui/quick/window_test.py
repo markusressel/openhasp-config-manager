@@ -80,3 +80,19 @@ def test_qml_reaches_the_owners_of_shared_state(async_loop, broker, make_ui, tmp
     assert evaluate("app.plates.activeStatus.text") == "Connecting…"
     assert evaluate("app.dialogs.dialog.open") is False
     assert evaluate("app.tabs.message.kind") == ""
+
+
+def test_the_windows_have_the_icon_of_the_app(qapp):
+    from PyQt6.QtGui import QIcon
+
+    from openhasp_config_manager.cli.gui import ICON, set_window_icon
+    from tests import TestBase
+
+    previous = qapp.windowIcon()
+    try:
+        set_window_icon(qapp)
+        assert not qapp.windowIcon().pixmap(64, 64).isNull()
+    finally:
+        qapp.setWindowIcon(previous if not previous.isNull() else QIcon())
+    # the copy in the package is the icon of the docs
+    assert ICON.read_bytes() == (Path(TestBase.cfg_root).parent.parent / "docs" / "images" / "icon.svg").read_bytes()

@@ -445,6 +445,14 @@ class TestTabsInTheStateFile(TestBase):
         assert (cfg_root / PREVIEWS / TEST_DEVICE / "current.png").exists()
         assert gui_state(cfg_root)["device"]["part_mode"]["part"] == "common/parts/tile.jsonl"
 
+    def test_the_state_lists_the_devices_sorted(self, window):
+        from openhasp_config_manager.gui.qt.window.gui_state_collector import collect_gui_state
+
+        # the devices in the order the folders are read, which is any order (as in the window in Qt Quick)
+        window.devices = sorted(window.devices, key=lambda device: device.name, reverse=True)
+
+        assert collect_gui_state(window)["devices"] == [OTHER_DEVICE, TEST_DEVICE]
+
     def test_images_of_an_earlier_run_are_removed_on_start(self, create_window, cfg_root):
         # GIVEN: the image of a device of an earlier run, and one of the `preview` command
         folder = cfg_root / PREVIEWS / OTHER_DEVICE
