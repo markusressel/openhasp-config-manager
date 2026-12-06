@@ -1,10 +1,12 @@
-// The debug scenarios of Zed (`debugger: start`, F5); see https://zed.dev/docs/debugger. The interpreter is the one of
-// the toolchain Zed picks (the project's .venv). cli.py runs through the launcher, so the GUI shows its splash screen.
+// The debug scenarios of Zed (`debugger: start`, F5); see https://zed.dev/docs/debugger. The interpreter is the project's
+// .venv (`just setup`), set here: Zed otherwise runs the system's Python. cli.py runs through the launcher, so the GUI
+// shows its splash screen.
 [
   {
     "label": "Debug GUI",
     "adapter": "Debugpy",
     "request": "launch",
+    "python": "$ZED_WORKTREE_ROOT/.venv/bin/python",
     "program": "$ZED_WORKTREE_ROOT/openhasp_config_manager/cli.py",
     "args": ["gui", "-c", "./openhasp-configs"],
     "cwd": "$ZED_WORKTREE_ROOT"
