@@ -56,8 +56,6 @@ ORIENTATION_KEY = "code_view/orientation"
 WRAP_KEY = "code_view/word_wrap"
 VALUES_KEY = "code_view/template_values"
 WHITESPACE_KEY = "code_view/whitespace"
-FONT_SIZE_KEY = "editor/font_size"
-DEFAULT_FONT_SIZE = 10
 USAGE_CONTEXT = 6
 """The lines of code shown before and after a usage in its preview."""
 SPLIT_KEY = "code_view/quick_split"
@@ -148,7 +146,7 @@ class CodeBackend(PartBackend):
         self._wrap = settings.value(WRAP_KEY, False, type=bool)
         self._values = settings.value(VALUES_KEY, False, type=bool)
         self._whitespace = settings.value(WHITESPACE_KEY, False, type=bool)
-        self._font_size = settings.value(FONT_SIZE_KEY, DEFAULT_FONT_SIZE, type=int)
+        app.codeFont.sizeChanged.connect(self.optionsChanged)
         self._split = settings.value(SPLIT_KEY, 0.5, type=float)
 
         # who provides what the editors know of the draft (set by `CodeSync`)
@@ -655,8 +653,8 @@ class CodeBackend(PartBackend):
 
     @pyqtProperty(int, notify=optionsChanged)
     def fontSize(self) -> int:
-        """The point size of the text (Ctrl+wheel zooms)."""
-        return self._font_size
+        """The point size of the text at 100 % (Ctrl+wheel zooms), shared with the other code views (`app.codeFont`)."""
+        return self.app.codeFont.size
 
     @pyqtProperty(str, constant=True)
     def fontFamily(self) -> str:
@@ -664,15 +662,11 @@ class CodeBackend(PartBackend):
 
     @pyqtSlot(int)
     def zoom(self, delta: int):
-        size = max(6, min(32, self._font_size + delta))
-        if size != self._font_size:
-            self._font_size = size
-            QSettings().setValue(FONT_SIZE_KEY, size)
-            self.optionsChanged.emit()
+        self.app.codeFont.zoom(delta)
 
     @pyqtSlot()
     def resetZoom(self):
-        self.zoom(DEFAULT_FONT_SIZE - self._font_size)
+        self.app.codeFont.reset()
 
     @pyqtSlot(bool)
     def setDark(self, dark: bool):

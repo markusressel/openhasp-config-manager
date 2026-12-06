@@ -74,6 +74,11 @@ Rectangle {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { }
         ScrollBar.horizontal: ScrollBar { }
+        // Ctrl+wheel zooms the text, like in the source editor (one size for all code views)
+        WheelHandler {
+            acceptedModifiers: Qt.ControlModifier
+            onWheel: event => pane.code.zoom(event.angleDelta.y > 0 ? 1 : -1)
+        }
 
         Repeater {
             model: pane.rendered.selected
@@ -102,7 +107,7 @@ Rectangle {
             selectionColor: Theme.colors.accent_tint
             selectedTextColor: Theme.colors.text
             font.family: pane.code.fontFamily
-            font.pointSize: pane.code.fontSize
+            font.pointSize: pane.code.fontSize * Theme.scale
         }
     }
 }

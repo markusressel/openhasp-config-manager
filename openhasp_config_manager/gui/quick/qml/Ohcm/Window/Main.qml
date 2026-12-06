@@ -13,8 +13,8 @@ ApplicationWindow {
     readonly property QtObject shell: app.shell
 
     // as far as the screen allows (`shell.attach` gives it the size of the last run)
-    width: Math.min(Theme.size.windowWidth, Screen.desktopAvailableWidth)
-    height: Math.min(Theme.size.windowHeight, Screen.desktopAvailableHeight)
+    width: Math.min(Theme.windowSize.width, Screen.desktopAvailableWidth)
+    height: Math.min(Theme.windowSize.height, Screen.desktopAvailableHeight)
     // room for the rails, the center and the open tool windows (smaller, the sides would cover the rails)
     minimumWidth: toolWindowArea.minimumWidth
     minimumHeight: appMenuBar.height + statusBar.height + toolWindowArea.minimumHeight

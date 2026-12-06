@@ -544,3 +544,9 @@ states, fields and popups in the style; Markus looks at it.
   gone (its numbers are the "Baseline"; `probe_quick.py` measures the start of the one window now). README (screenshots
   of the Quick window from a showcase config, Qt Quick as a requirement), AGENTS.md and the other docs name the Quick
   classes.
+- 2026-12-06: scaling (branch `gui/scaling`): *View > Zoom UI in/out* (Ctrl+Shift++ / Ctrl+Shift+-, *Reset UI zoom*
+  Ctrl+Shift+0) scales the whole window from 80 to 200 % in steps of 10 % (`UiScale` in `gui/domain/tokens.py`, `Theme.scale`,
+  `view/ui_scale`); every size token is scaled and rounded to whole pixels, the plate keeps its own zoom. The font size of
+  the code views has one owner, `app.codeFont` (`gui/quick/shared/code_font.py`, the key `editor/font_size` as before):
+  Ctrl+wheel zooms it in the source editor, the rendered view and Page JSONL, and it is multiplied with the scale. Plain
+  `Text` items take `Theme.fontSize.body` (they don't inherit the window's font), and the window's opening size is not scaled.

@@ -120,3 +120,46 @@ def test_icons_are_drawn_in_the_color_asked_for(qapp):
     pixmap, size = IconProvider().requestPixmap("square?color=%23ff0000", QSize(16, 16))
     assert size == QSize(16, 16)
     assert pixmap.toImage().pixelColor(8, 8) == QColor("#ff0000")
+
+
+def test_the_ui_scale_moves_in_steps_within_its_limits():
+    from openhasp_config_manager.gui.domain.tokens import UiScale
+
+    assert [UiScale.step(100, steps) for steps in (1, -1, 0)] == [110, 90, 100]
+    assert UiScale.step(200, 1) == 200
+    assert UiScale.step(80, -1) == 80
+    assert (UiScale.clamp(500), UiScale.clamp(10), UiScale.clamp(134)) == (200, 80, 130)
+
+
+def test_scaled_sizes_are_whole_pixels():
+    from openhasp_config_manager.gui.domain.tokens import scaled
+
+    assert [scaled(32, 150), scaled(6, 150), scaled(4, 110), scaled(1, 80), scaled(0, 200)] == [48, 9, 4, 1, 0]
+
+
+def test_the_theme_scales_its_sizes_and_remembers_the_scale(qapp):
+    from PyQt6.QtCore import QSettings
+
+    from openhasp_config_manager.gui.quick.theme import SCALE_KEY, Theme
+
+    theme = Theme(ThemeMode.DARK)
+    body = theme.fontSize["body"]
+    assert theme.scalePercent == 100
+
+    theme.zoomBy(5)
+
+    assert theme.scalePercent == 150
+    assert (theme.controlHeight, theme.space["l"]) == (48, 24)
+    assert theme.size["segmentRadius"] == theme.radius["medium"] - theme.size["segmentInset"]
+    assert all(isinstance(value, int) for value in (*theme.space.values(), *theme.size.values(), *theme.iconSize.values()))
+    assert theme.fontSize["body"] == pytest.approx(body * 1.5)
+    assert Theme(ThemeMode.DARK).scalePercent == 150
+
+    theme.zoomBy(10)
+    assert theme.scalePercent == 200
+
+    theme.resetScale()
+    assert (theme.scalePercent, theme.controlHeight) == (100, 32)
+
+    QSettings().setValue(SCALE_KEY, "nonsense")
+    assert Theme(ThemeMode.DARK).scalePercent == 100

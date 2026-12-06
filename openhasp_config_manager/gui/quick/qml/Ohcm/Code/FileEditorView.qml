@@ -221,7 +221,7 @@ FocusScope {
             persistentSelection: true
             focus: true
             font.family: view.code.fontFamily
-            font.pointSize: view.code.fontSize
+            font.pointSize: view.code.fontSize * Theme.scale
             tabStopDistance: metrics.advanceWidth(" ") * 2
 
             // the keys of the window this editor uses itself (see "Keys" in the contracts of docs/qt-quick-migration.md)

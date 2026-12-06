@@ -28,11 +28,25 @@ from openhasp_config_manager.gui.domain.tokens import (
     ThemeMode,
     Tip,
     TypeScale,
+    UiScale,
     Wash,
+    scaled,
 )
 
 SETTINGS_KEY = "theme"
 """The key the earlier window used, so the theme chosen there carries over."""
+
+SCALE_KEY = "view/ui_scale"
+"""The scale of the window in percent (`UiScale`), app-wide."""
+
+
+def load_scale() -> int:
+    """The scale chosen last, 100 % at first (or for a value that is none)."""
+    value = QSettings().value(SCALE_KEY, UiScale.DEFAULT)
+    try:
+        return UiScale.clamp(int(value))
+    except (TypeError, ValueError):
+        return UiScale.DEFAULT
 
 
 def load_mode() -> ThemeMode:
@@ -58,11 +72,13 @@ class Theme(QObject):
 
     modeChanged = pyqtSignal(arguments=[])
     motionChanged = pyqtSignal(arguments=[])
+    scaleChanged = pyqtSignal(arguments=[])
 
     def __init__(self, mode: ThemeMode | None = None) -> None:
         super().__init__()
         self._mode = load_mode() if mode is None else mode
         self._motion = Motion.enabled
+        self._scale = load_scale()
         app = QGuiApplication.instance()
         font = app.font() if isinstance(app, QGuiApplication) else QFont()
         self._font_size = float(QFontInfo(font).pointSizeF()) or 10.0
@@ -107,100 +123,145 @@ class Theme(QObject):
         return {"rest": Wash.REST, "hover": Wash.HOVER, "press": Wash.PRESS, "outline": Wash.OUTLINE}
 
     # -- sizes ----------------------------------------------------------------------------------------------------
+    # every size is multiplied by the scale of the window and rounded to whole pixels
 
-    @pyqtProperty("QVariantMap", constant=True)
+    def _scaled(self, sizes: dict[str, int]) -> dict[str, int]:
+        return {name: scaled(value, self._scale) for name, value in sizes.items()}
+
+    @pyqtProperty(int, notify=scaleChanged)
+    def scalePercent(self) -> int:
+        """The scale of the window in percent (`UiScale`: 80 to 200 in steps of 10)."""
+        return self._scale
+
+    @pyqtProperty(float, notify=scaleChanged)
+    def scale(self) -> float:
+        """The scale of the window as a factor (1.0 at 100 %): the code views multiply their own font size with it."""
+        return self._scale / 100
+
+    @pyqtSlot(int)
+    def setScale(self, percent: int) -> None:
+        """Another scale (put on the steps), kept for the next start."""
+        new = UiScale.clamp(percent)
+        QSettings().setValue(SCALE_KEY, new)
+        if new != self._scale:
+            self._scale = new
+            self.scaleChanged.emit()
+
+    @pyqtSlot(int)
+    def zoomBy(self, steps: int) -> None:
+        """`steps` steps of the scale larger, or smaller below 0."""
+        self.setScale(UiScale.step(self._scale, steps))
+
+    @pyqtSlot()
+    def resetScale(self) -> None:
+        self.setScale(UiScale.DEFAULT)
+
+    @pyqtProperty("QVariantMap", notify=scaleChanged)
     def space(self) -> dict[str, int]:
         """The spacing scale on a 4 px grid: `xs` 4, `s` 8, `m` 12, `l` 16, `xl` 24, `xxl` 32, `xxs` 2 (hairlines)."""
-        return {
-            "xxs": Space.XXS,
-            "xs": Space.XS,
-            "s": Space.S,
-            "m": Space.M,
-            "l": Space.L,
-            "xl": Space.XL,
-            "xxl": Space.XXL,
-        }
+        return self._scaled(
+            {
+                "xxs": Space.XXS,
+                "xs": Space.XS,
+                "s": Space.S,
+                "m": Space.M,
+                "l": Space.L,
+                "xl": Space.XL,
+                "xxl": Space.XXL,
+            }
+        )
 
-    @pyqtProperty("QVariantMap", constant=True)
+    @pyqtProperty("QVariantMap", notify=scaleChanged)
     def radius(self) -> dict[str, int]:
         """`small` (menu items), `medium` (buttons, fields), `large` (cards), `pill` (chips)."""
-        return {"small": Radius.SMALL, "medium": Radius.MEDIUM, "large": Radius.LARGE, "pill": Radius.PILL}
+        return self._scaled({"small": Radius.SMALL, "medium": Radius.MEDIUM, "large": Radius.LARGE, "pill": Radius.PILL})
 
-    @pyqtProperty("QVariantMap", constant=True)
+    @pyqtProperty("QVariantMap", notify=scaleChanged)
     def iconSize(self) -> dict[str, int]:
         """
         The sizes of icons in px: `small` 14 (beside small text), `medium` 16 (in a row), `large` 18 (in a button) and
         `xlarge` 22 (in the rails and the toolbar).
         """
-        return {"small": IconSize.SMALL, "medium": IconSize.MEDIUM, "large": IconSize.LARGE, "xlarge": IconSize.XLARGE}
+        return self._scaled(
+            {"small": IconSize.SMALL, "medium": IconSize.MEDIUM, "large": IconSize.LARGE, "xlarge": IconSize.XLARGE}
+        )
 
-    @pyqtProperty("QVariantMap", constant=True)
+    @pyqtProperty("QVariantMap", notify=scaleChanged)
     def size(self) -> dict[str, int]:
         """
         The sizes in px of the parts of controls: `checkBox`, `switchWidth`, `switchHeight`, `switchKnob`,
         `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
-        `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `paneGripWidth`, `paneGripHeight`, `windowWidth`,
-        `windowHeight`, `dialogWidth`, `rail`, `toolHeader`, `toolMinimum` and `centerMinimum`.
+        `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `paneGripWidth`, `paneGripHeight`, `dialogWidth`,
+        `rail`, `toolHeader`, `toolMinimum` and `centerMinimum`, all scaled.
         """
-        return {
-            "checkBox": Size.CHECK_BOX,
-            "switchWidth": Size.SWITCH_WIDTH,
-            "switchHeight": Size.SWITCH_HEIGHT,
-            "switchKnob": Size.SWITCH_KNOB,
-            "switchKnobPressed": Size.SWITCH_KNOB_PRESSED,
-            "switchInset": Size.SWITCH_INSET,
-            "sliderHandle": Size.SLIDER_HANDLE,
-            "sliderTrack": Size.SLIDER_TRACK,
-            "sliderLength": Size.SLIDER_LENGTH,
-            "scrollBarIdle": Size.SCROLL_BAR_IDLE,
-            "scrollBarRest": Size.SCROLL_BAR_REST,
-            "scrollBarActive": Size.SCROLL_BAR_ACTIVE,
-            "stepWidth": Size.STEP_WIDTH,
-            "pillHeight": Size.PILL_HEIGHT,
-            "segmentInset": Size.SEGMENT_INSET,
-            # concentric with the frame: its radius less the gap
-            "segmentRadius": Radius.MEDIUM - Size.SEGMENT_INSET,
-            "menuTextWidth": Size.MENU_TEXT_WIDTH,
-            "actionMenuWidth": Size.ACTION_MENU_WIDTH,
-            "actionMenuHeight": Size.ACTION_MENU_HEIGHT,
-            "paneGripWidth": Size.PANE_GRIP_WIDTH,
-            "paneGripHeight": Size.PANE_GRIP_HEIGHT,
-            "windowWidth": Size.WINDOW_WIDTH,
-            "windowHeight": Size.WINDOW_HEIGHT,
-            "dialogWidth": Size.DIALOG_WIDTH,
-            "rail": Size.RAIL,
-            "toolHeader": Size.TOOL_HEADER,
-            "toolMinimum": Size.TOOL_MINIMUM,
-            "centerMinimum": Size.CENTER_MINIMUM,
-            "buttonMinimum": Size.BUTTON_MINIMUM,
-            "fieldWidth": Size.FIELD_WIDTH,
-            "textAreaWidth": Size.TEXT_AREA_WIDTH,
-            "comboBoxWidth": Size.COMBO_BOX_WIDTH,
-            "spinBoxWidth": Size.SPIN_BOX_WIDTH,
-            "menuWidth": Size.MENU_WIDTH,
-            "itemWidth": Size.ITEM_WIDTH,
-            "popoverWidth": Size.POPOVER_WIDTH,
-            "tooltipWidth": Size.TOOLTIP_WIDTH,
-            "paneMinimum": Size.PANE_MINIMUM,
-            "paneMinimumMain": Size.PANE_MINIMUM_MAIN,
-            "splitHandle": Size.SPLIT_HANDLE,
-        }
+        sizes = self._scaled(
+            {
+                "checkBox": Size.CHECK_BOX,
+                "switchWidth": Size.SWITCH_WIDTH,
+                "switchHeight": Size.SWITCH_HEIGHT,
+                "switchKnob": Size.SWITCH_KNOB,
+                "switchKnobPressed": Size.SWITCH_KNOB_PRESSED,
+                "switchInset": Size.SWITCH_INSET,
+                "sliderHandle": Size.SLIDER_HANDLE,
+                "sliderTrack": Size.SLIDER_TRACK,
+                "sliderLength": Size.SLIDER_LENGTH,
+                "scrollBarIdle": Size.SCROLL_BAR_IDLE,
+                "scrollBarRest": Size.SCROLL_BAR_REST,
+                "scrollBarActive": Size.SCROLL_BAR_ACTIVE,
+                "stepWidth": Size.STEP_WIDTH,
+                "pillHeight": Size.PILL_HEIGHT,
+                "segmentInset": Size.SEGMENT_INSET,
+                "menuTextWidth": Size.MENU_TEXT_WIDTH,
+                "actionMenuWidth": Size.ACTION_MENU_WIDTH,
+                "actionMenuHeight": Size.ACTION_MENU_HEIGHT,
+                "paneGripWidth": Size.PANE_GRIP_WIDTH,
+                "paneGripHeight": Size.PANE_GRIP_HEIGHT,
+                "dialogWidth": Size.DIALOG_WIDTH,
+                "rail": Size.RAIL,
+                "toolHeader": Size.TOOL_HEADER,
+                "toolMinimum": Size.TOOL_MINIMUM,
+                "centerMinimum": Size.CENTER_MINIMUM,
+                "buttonMinimum": Size.BUTTON_MINIMUM,
+                "fieldWidth": Size.FIELD_WIDTH,
+                "textAreaWidth": Size.TEXT_AREA_WIDTH,
+                "comboBoxWidth": Size.COMBO_BOX_WIDTH,
+                "spinBoxWidth": Size.SPIN_BOX_WIDTH,
+                "menuWidth": Size.MENU_WIDTH,
+                "itemWidth": Size.ITEM_WIDTH,
+                "popoverWidth": Size.POPOVER_WIDTH,
+                "tooltipWidth": Size.TOOLTIP_WIDTH,
+                "paneMinimum": Size.PANE_MINIMUM,
+                "paneMinimumMain": Size.PANE_MINIMUM_MAIN,
+                "splitHandle": Size.SPLIT_HANDLE,
+            }
+        )
+        # concentric with the frame: its radius less the gap, both scaled
+        sizes["segmentRadius"] = scaled(Radius.MEDIUM, self._scale) - sizes["segmentInset"]
+        return sizes
 
     @pyqtProperty("QVariantMap", constant=True)
+    def windowSize(self) -> dict[str, int]:
+        """
+        The size the window opens with (`width`, `height`), as far as the screen allows: not scaled, and constant, so a
+        new scale doesn't resize the window.
+        """
+        return {"width": Size.WINDOW_WIDTH, "height": Size.WINDOW_HEIGHT}
+
+    @pyqtProperty("QVariantMap", notify=scaleChanged)
     def dot(self) -> dict[str, int]:
         """The sizes of the dots that mark a state, in px: `small` 8, `medium` 10."""
-        return {"small": DotSize.SMALL, "medium": DotSize.MEDIUM}
+        return self._scaled({"small": DotSize.SMALL, "medium": DotSize.MEDIUM})
 
-    @pyqtProperty(int, constant=True)
+    @pyqtProperty(int, notify=scaleChanged)
     def focusWidth(self) -> int:
         """The width in px of the outline of the focused control, and of a card that is picked or has a problem."""
-        return FOCUS_WIDTH
+        return scaled(FOCUS_WIDTH, self._scale)
 
-    @pyqtProperty(int, constant=True)
+    @pyqtProperty(int, notify=scaleChanged)
     def borderWidth(self) -> int:
         """Px of the outline of a control, a card or a bar without the focus."""
-        return BORDER_WIDTH
+        return scaled(BORDER_WIDTH, self._scale)
 
     @pyqtProperty(str, constant=True)
     def codeFont(self) -> str:
@@ -212,15 +273,15 @@ class Theme(QObject):
         """The opacity of a control that is switched off."""
         return DISABLED_OPACITY
 
-    @pyqtProperty(int, constant=True)
+    @pyqtProperty(int, notify=scaleChanged)
     def controlHeight(self) -> int:
         """Of buttons, fields and choices, so a row of them lines up."""
-        return CONTROL_HEIGHT
+        return scaled(CONTROL_HEIGHT, self._scale)
 
-    @pyqtProperty("QVariantMap", constant=True)
+    @pyqtProperty("QVariantMap", notify=scaleChanged)
     def fontSize(self) -> dict[str, float]:
         """Point sizes relative to the font of the desktop: `body`, `caption`, `section`, `title`."""
-        body = self._font_size
+        body = self._font_size * self._scale / 100
         return {
             "body": body,
             "caption": body * TypeScale.CAPTION,

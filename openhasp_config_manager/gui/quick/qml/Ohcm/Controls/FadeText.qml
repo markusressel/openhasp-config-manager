@@ -33,6 +33,7 @@ Item {
     Text {
         id: shown
         width: fadeText.width
+        font.pointSize: Theme.fontSize.body
         text: fadeText.text
         color: fadeText.color
         elide: fadeText.elide
