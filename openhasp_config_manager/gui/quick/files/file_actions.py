@@ -1,6 +1,6 @@
 """
-New files and folders, rename, move and delete in the Files view of the window in Qt Quick (port of
-`gui/qt/window/file_actions.py`): `gui/domain/file_operations.py` makes a `FilePlan`, this asks about it through
+New files and folders, rename, move and delete in the Files view of the window in Qt Quick:
+`gui/domain/file_operations.py` makes a `FilePlan`, this asks about it through
 `app.asker` and carries it out. The text editor (`app.code.follow`) and the pages (`app.tabs.reload_files`) follow it
 afterwards, like after any other change of the files.
 

@@ -1,6 +1,6 @@
 """
 The Page JSONL view (`app.properties.pageJsonl`): the objects of the page of the active tab as they are rendered, one line
-each (port of the widget window's `jsonl_preview.py`). The lines of the selected objects are marked, those of the other
+each. The lines of the selected objects are marked, those of the other
 files dimmed (`EditorState.jsonl_dimmed_component`: the file highlighted in the Files tree, or else the file of the
 selected object).
 

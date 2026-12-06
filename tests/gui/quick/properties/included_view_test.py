@@ -1,8 +1,7 @@
 """
 The Properties of an included object in the window, by mouse and keyboard: the buttons that lead to the part and its
 `!include`, typing into a var, adding a name with Enter and removing one. The logic behind them is tested without a
-window in `inspector_test.py::TestIncludedObjects`; these are the ports of the clicks and typing of
-`tests/gui/page_layout_editor/includes_test.py::TestIncludedObjects`.
+window in `inspector_test.py::TestIncludedObjects`; these are the clicks and typing.
 """
 
 from pathlib import Path
@@ -10,7 +9,7 @@ from pathlib import Path
 import pytest
 from PyQt6.QtCore import Qt
 
-from tests.gui.page_layout_editor.helpers import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
+from tests.gui.quick.support.editor_files import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
 from tests.gui.quick.properties.view_test import select
 from tests.gui.quick.shared.helpers import page_object
 from tests.helpers import create_config_manager

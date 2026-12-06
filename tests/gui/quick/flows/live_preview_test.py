@@ -1,7 +1,6 @@
 """
 Flows of the whole window: Live preview with the fake broker, turned on from the bar of the tabs and from the Devices
-view, edits sent to the plate, refused beyond `MAX_LIVE_PREVIEWS`. The widget window checks the same in
-`live_preview_test.py` and `plates_test.py`.
+view, edits sent to the plate, refused beyond `MAX_LIVE_PREVIEWS`.
 """
 
 from PyQt6.QtCore import Qt

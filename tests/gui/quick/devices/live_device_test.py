@@ -1,6 +1,6 @@
 """
 The Live device view (`app.liveDevice`): screenshots of the plate of the active tab and its controls (with a fake plate).
-Ported from `tests/gui/live_device_test.py`; when to take a screenshot is `tests/gui/live_screen_test.py` (Qt-free).
+When to take a screenshot is `tests/gui/live_screen_test.py` (Qt-free).
 """
 
 import pytest

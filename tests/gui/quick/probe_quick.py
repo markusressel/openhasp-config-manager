@@ -1,8 +1,7 @@
 """
-The whole window in Qt Quick against the baseline of the widgets (`tests/gui/probe_widgets.py`, `docs/qt-quick-migration.md`):
-the window built, a device loaded, switching pages, resizing the window and the memory, offscreen, with the views the
-window opens at first (Devices, Files, Code); and the start of both windows, from the start of the process to their first
-frame, warm. Not collected by pytest (no `_test` in the name); run it on purpose, twice, and take the second numbers:
+The whole window against the baseline of the widget window it replaced ("Baseline" in `docs/qt-quick-migration.md`): the
+window built, a device loaded, switching pages, resizing the window and the memory, offscreen, with the views the window
+opens at first (Devices, Files, Code); and the start, from the start of the process to the first frame, warm. Not collected by pytest (no `_test` in the name); run it on purpose, twice, and take the second numbers:
 
     QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest tests/gui/quick/probe_quick.py -s -p no:cacheprovider
 
@@ -82,13 +81,12 @@ def test_probe(async_loop, broker, sent, make_ui, cfg_root):
     )
 
 
-def _start(cfg_root: Path, home: Path, gui: str) -> float:
+def _start(cfg_root: Path, home: Path) -> float:
     """:return: seconds from the start of the process to the first frame of the window (`gui.splash` logs it)"""
     env = {
         **os.environ,
         "QT_QPA_PLATFORM": "offscreen",
         "XDG_CONFIG_HOME": str(home),
-        "OHCM_GUI": gui,
         "PYTHONPATH": str(Path(__file__).parents[3]),
     }
     # the tests turn the cache of the compiled QML off; the app keeps it (warm: from the start before)
@@ -115,15 +113,13 @@ def _start(cfg_root: Path, home: Path, gui: str) -> float:
         process.wait()
     finally:
         stopper.cancel()
-    raise AssertionError(f"the {gui} window did not show within {START_TIMEOUT} s")
+    raise AssertionError(f"the window did not show within {START_TIMEOUT} s")
 
 
 def test_start(cfg_root, tmp_path):
-    """Both windows, warm (each started once first), the median of `PROBE_STARTS` starts."""
+    """Warm (started once first), the median of `PROBE_STARTS` starts."""
     count = int(os.environ.get("PROBE_STARTS", "5"))
     home = tmp_path / "home"
-    results = {}
-    for gui in ("widgets", "quick"):
-        _start(cfg_root, home, gui)
-        results[gui] = statistics.median(_start(cfg_root, home, gui) for _ in range(count))
-    print(f"\nPROBE start, warm: widgets {results['widgets']:.2f} s, quick {results['quick']:.2f} s")
+    _start(cfg_root, home)
+    result = statistics.median(_start(cfg_root, home) for _ in range(count))
+    print(f"\nPROBE start, warm: {result:.2f} s")

@@ -1,6 +1,5 @@
 """
-The inspector of the selected objects (`app.properties.inspector`), without a window. Ported from the tests of the widget
-window's properties panel (`tests/gui/page_layout_editor/editing_test.py`, `includes_test.py`, `files_test.py`).
+The inspector of the selected objects (`app.properties.inspector`), without a window.
 """
 
 from pathlib import Path
@@ -10,7 +9,7 @@ from PyQt6.QtCore import QCoreApplication
 
 from openhasp_config_manager.gui.quick.window.dialogs import YES
 from tests import TestBase
-from tests.gui.page_layout_editor.helpers import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
+from tests.gui.quick.support.editor_files import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
 from tests.gui.quick.shared.helpers import page_object
 
 
@@ -431,7 +430,7 @@ class TestRemoving(TestBase):
         # GIVEN
         select(editor, inspector, 1, 2)
 
-        # WHEN (in the widget window this crashed once: the selection of removed objects was reported)
+        # WHEN (this crashed once: the selection of removed objects was reported)
         inspector.remove()
         settle()
 

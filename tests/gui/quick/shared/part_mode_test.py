@@ -1,6 +1,5 @@
 """
-Part mode of an `EditorState` (the editor of a part tab), without a window. Ported from
-`tests/gui/page_layout_editor/part_mode_test.py`.
+Part mode of an `EditorState` (the editor of a part tab), without a window.
 """
 
 import pytest
@@ -9,7 +8,7 @@ from PyQt6.QtGui import QGuiApplication
 from openhasp_config_manager.gui.domain.draft.part_focus import PartFocus
 from openhasp_config_manager.gui.quick.window.dialogs import CANCEL, YES
 from tests import TestBase
-from tests.gui.page_layout_editor.helpers import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
+from tests.gui.quick.support.editor_files import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL
 from tests.gui.quick.shared.helpers import page_object, selected_ids
 
 PIN_INCLUDE = '{"!include": "common/parts/pin.jsonl", "for": {"id": [40, 41]}}\n'

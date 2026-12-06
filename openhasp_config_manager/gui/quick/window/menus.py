@@ -293,7 +293,6 @@ def help_menu() -> Entry:
 
 def window_menus(views: Sequence[tuple[str, str]]) -> list[Entry]:
     """
-    The menus of the window (`docs/qt-quick-phase-1b.md`, §3; the entries of the widget window's menus, its editor's
-    and its plate's actions); `views` are the tool windows (name, title) in the order of the View menu.
+    The menus of the window (`docs/qt-quick-phase-1b.md`, §3); `views` are the tool windows (name, title) in the order of the View menu.
     """
     return [file_menu(), edit_menu(), page_menu(), plate_menu(), view_menu(views), help_menu()]

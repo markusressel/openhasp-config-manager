@@ -1,7 +1,6 @@
 """
 The backend of the Files view (`app.files`) without a window: what it shows of the active tab, selecting and opening
-files, the target of new objects, "Edit the part", and the file operations with their questions (ported from
-`tests/gui/file_tree_test.py` and `tests/gui/file_actions_test.py`).
+files, the target of new objects, "Edit the part", and the file operations with their questions.
 """
 
 from pathlib import Path

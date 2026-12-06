@@ -1,7 +1,7 @@
 """
 The hints of unused variables in the Code view of the window: the analysis of the device finds them, the text dims them
 and the card of the hover explains them, and they are hidden while the text differs from the one that was analyzed
-(their lines would be wrong). The ports of `TestUnusedVariables` of `tests/gui/source_editor_window_test.py`.
+(their lines would be wrong).
 """
 
 from pathlib import Path

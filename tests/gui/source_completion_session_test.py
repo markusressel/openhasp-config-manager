@@ -1,4 +1,4 @@
-"""The completion at the cursor (`gui/domain/source/completion_session.py`): what the widget editor's `QCompleter` offered."""
+"""The completion at the cursor (`gui/domain/source/completion_session.py`)."""
 
 from openhasp_config_manager.gui.domain.source.completion_session import CompletionSources, choose, completion_at, help_of
 from openhasp_config_manager.gui.domain.source.objects import scan_objects

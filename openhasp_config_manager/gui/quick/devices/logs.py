@@ -1,6 +1,5 @@
 """
-The backend of the Logs view (`app.logs`, port of `gui/qt/window/device_logs.py`, `widgets/log_view.py` and
-`window/log_colors.py`): a log per open device, kept while it has a tab, so switching tabs shows the earlier lines of a
+The backend of the Logs view (`app.logs`): a log per open device, kept while it has a tab, so switching tabs shows the earlier lines of a
 device again; the view shows the log of the active tab's device (`lines`, an empty one without a tab).
 
 Every log streams while the view is open (`toolWindows.viewOpened`, shown or behind another view of its place), also

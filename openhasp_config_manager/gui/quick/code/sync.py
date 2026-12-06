@@ -2,7 +2,6 @@
 `CodeSync` keeps the text editor (`CodeBackend`) and the draft of the active tab in step: selecting an object shows where it
 is written, moving the cursor into an object selects it (on its page), the problems of the page are marked in their files,
 the rendered view shows the objects of the file of the current tab, and the open tabs are remembered for the next start.
-The port of the widget window's `SourceEditorSync` (`gui/qt/window/source_sync.py`).
 """
 
 from pathlib import Path

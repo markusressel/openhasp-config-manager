@@ -1,6 +1,6 @@
 """
-How a row of the Files tree (`FileRow`) shares its width between the name and the second column. Ported from
-`TestFileTreeWidget.test_a_long_second_column_does_not_shorten_the_names` of `tests/gui/file_tree_test.py`.
+How a row of the Files tree (`FileRow`) shares its width between the name and the second column: a long
+second column does not shorten the names.
 """
 
 import json

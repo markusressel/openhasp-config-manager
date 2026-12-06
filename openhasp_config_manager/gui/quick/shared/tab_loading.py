@@ -1,9 +1,7 @@
 """
 Loading the devices of the tabs, and what a change on disk does to their drafts (a part of `Tabs`, which it is mixed
 into): a draft without changes follows the files quietly (same page), a draft with changes is never replaced (the
-`DiskChanges` banner offers to reload it), a tab in the background follows them when it is shown again. Ported from
-`MainWindow` (`_load_device`, `select_device`, `_on_config_changed`, `_apply_changes_to_draft`, `_reload_changed_files`,
-`reload_draft`).
+`DiskChanges` banner offers to reload it), a tab in the background follows them when it is shown again.
 """
 
 import logging

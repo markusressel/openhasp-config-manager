@@ -1,11 +1,10 @@
-"""The window in Qt Quick starts (`OHCM_GUI=quick`), and its first frame ends the splash screen."""
+"""The window starts, and its first frame ends the splash screen."""
 
 import os
 from pathlib import Path
 
 import pytest
 
-from openhasp_config_manager.cli.gui import wants_quick
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick.app import when_drawn
 from openhasp_config_manager.gui.quick.engine import QML_CACHE, cache_qml_in_memory
@@ -36,12 +35,6 @@ def test_the_first_frame_is_reported_once(make_ui):
     ui.grab()
 
     assert frames == ["drawn"]
-
-
-def test_only_quick_starts_the_quick_window():
-    assert wants_quick({"OHCM_GUI": "quick"})
-    assert not wants_quick({})
-    assert not wants_quick({"OHCM_GUI": "widgets"})
 
 
 def test_the_qml_cache_goes_to_the_runtime_directory_unless_chosen():

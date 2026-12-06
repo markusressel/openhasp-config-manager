@@ -1,6 +1,6 @@
 """
-Save, Revert, Deploy and Deploy-purge of the draft of the active tab, for the window in Qt Quick (port of
-`gui/qt/window/draft_actions.py`). The entries of the File and Plate menus run them (`register_commands`), and the
+Save, Revert, Deploy and Deploy-purge of the draft of the active tab, for the window in Qt Quick. The
+entries of the File and Plate menus run them (`register_commands`), and the
 Files part has buttons for them (`app.commands.trigger`).
 
 Questions go through `app.asker`; it waits in an event loop, so after each answer what was asked about is checked again

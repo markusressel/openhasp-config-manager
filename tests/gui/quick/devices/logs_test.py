@@ -1,8 +1,6 @@
 """
 The Logs view (`app.logs`): a log per open device, streaming only while the view is open, filtered, cleared, followed, and
-the colors of the levels turned on at the plate. Ported from `tests/gui/log_view_test.py` (`TestLogView`),
-`tests/gui/device_tabs_test.py` (`TestDeviceLogs`) and `tests/gui/main_window_test.py` (`TestLogsPanel`,
-`TestEnableLogColors`); the stream itself is `LogStreamController` (`tests/gui/log_view_test.py`).
+the colors of the levels turned on at the plate. The stream itself is `LogStreamController` (`tests/gui/log_stream_test.py`).
 """
 
 import pytest
@@ -61,7 +59,7 @@ class TestSelection:
         lines.select(1)
         lines.select(3, True)
 
-        # THEN: the lines in between, as plain text in the widget's format
+        # THEN: the lines in between, as plain text in the view's format
         assert self._selected(lines) == [1, 2, 3]
         assert lines.selected_text() == "[   1.000] HASP: line 1\n[   2.000] HASP: line 2\n[   3.000] HASP: line 3"
 

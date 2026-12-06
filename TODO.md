@@ -10,7 +10,7 @@ Open work and known issues. Done items are removed; the git history has them.
     times. Make it incremental like `TextStructure`, or run it off the UI thread.
   - opening the file (`set_text`) takes about 20 s, most of it in highlighting and the issue check.
 
-- [ ] Qt Quick code editor (`gui/quick/code/`, `Ohcm.Code`), missing against the widget editor:
+- [ ] Code editor (`gui/quick/code/`, `Ohcm.Code`), missing against the earlier editor in Qt Widgets:
   - the template values of long lines aren't pinned to the right edge;
   - a folded `!include` loses the colors of its keys;
   - dragging text doesn't scroll when the mouse reaches the edge of the view, and a double click on the selection may not
@@ -19,13 +19,13 @@ Open work and known issues. Done items are removed; the git history has them.
 - [ ] Qt Quick, a 900 x 600 window with the Properties open and a 1.5 times larger font: the actions of the plate above
   the preview show only their icons (and "Live"), but the close button of the device tab is still cut off by about 11 px.
   An unlabeled Live preview switch would make room (`TabsBar.qml`, `flows/narrow_window_test.py`).
-- [ ] Qt Quick has no floating tool windows (deferred to Phase 5, `docs/qt-quick-phase-1b.md`): the widget window's
-  `tool_window_rails_test.py::test_a_floating_view_keeps_its_place_open` has no Quick test until they exist.
+- [ ] Qt Quick has no floating tool windows (deferred to Phase 5, `docs/qt-quick-phase-1b.md`). The earlier window had them:
+  a floating view kept its place open for another view. Test that when they exist.
 - [ ] Flaky: `tests/gui/quick/devices/logs_test.py::TestView::test_screenshot` was seen failing in full runs (cause unknown,
   not reproduced with induced pauses of 600 ms or shuffled orders). Note the error when it fails again.
 
-- [ ] Qt Quick window starts 40-60 ms later than the widget window (0.67 s against 0.61-0.63 s warm on the test config,
-  offscreen): the QML of the window (130 ms, against 90-100 ms of the widget window) and its first frame,
+- [ ] The window in Qt Quick starts 40-60 ms later than the earlier window in Qt Widgets did (0.67 s against 0.61-0.63 s warm
+  on the test config, offscreen): the QML of the window (130 ms, against 90-100 ms of the earlier window) and its first frame,
   `docs/qt-quick-migration.md` (Log, Phase 3 and its review).
 
 ## 2. Editor
@@ -38,7 +38,7 @@ Open work and known issues. Done items are removed; the git history has them.
 - [ ] Placeholders in commands of .cmd files (`p1b2.text=%ip%`): `check` (`placeholder_problems` in
   `gui/domain/source/placeholders.py`) and the editor only know them in .jsonl files.
 - [ ] Children of an `obj` container (`parentid` of an object that isn't a tab) are drawn at plate coordinates instead of relative
-  to their parent, and not clipped to it. Objects on a tab are (`PagePreviewWidget._nest_items`); extend it to the other parents.
+  to their parent, and not clipped to it. Objects on a tab are (`PlateObjects._nest_items`); extend it to the other parents.
 - [ ] An object on a tab that isn't shown (`val` of the tabview) is invisible, so selecting it (e.g. from the text editor) shows no
   outline in the preview. Switch to its tab, or outline where it would be.
 - [ ] "Move to file" for an object.
@@ -80,7 +80,7 @@ Left over from the implementation:
   and it may hold a second copy of a part the shared draft has too. Share the `ConfigDraft` with it.
 - [ ] Restoring the tabs on start doesn't restore their page and zoom, and part tabs come back after the other tabs of their device
   instead of at their place.
-- [ ] The Plates panel shows the page of a plate only after it changed pages once (the plate sends `state/page` only on a change):
+- [ ] The Devices view shows the page of a plate only after it changed pages once (the plate sends `state/page` only on a change):
   ask for it when the connection is made (probably `command/page` with an empty payload; check that the plate answers).
 
 ## 5. Composed pages (haad layouts) in the editor

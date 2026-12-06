@@ -1,6 +1,5 @@
 """
-The editor of one file of the Code view (`FileEditor`), on a document without a window: what the widget editor's tests
-check (`tests/gui/code_editor/`), through the new editor. The text it shows is a projection of the file (folds).
+The editor of one file of the Code view (`FileEditor`), on a document without a window. The text it shows is a projection of the file (folds).
 """
 
 from PyQt6.QtCore import Qt

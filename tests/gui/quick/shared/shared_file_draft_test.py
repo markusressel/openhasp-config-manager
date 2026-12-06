@@ -1,7 +1,6 @@
 """
 A page file of the `common` folder that two devices run, in `App` without a window: a device opened after an edit of it
-shows the draft of the file, and Revert in its tab reverts the file for both. Ported from `TestWindow` of
-`tests/gui/config_draft_test.py`.
+shows the draft of the file, and Revert in its tab reverts the file for both.
 """
 
 from pathlib import Path

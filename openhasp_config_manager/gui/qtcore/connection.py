@@ -13,8 +13,7 @@ from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
 
 class PlateLink(Protocol):
     """
-    What the tabs of a device do on its plate: the `PlateLink` of the widget window (`gui/qt`) or of the Qt Quick one
-    (`gui/quick/shared/plate_link.py`).
+    What the tabs of a device do on its plate (`PlateLink` of `gui/quick/shared/plate_link.py`).
     """
 
     def stop_live_preview(self) -> None: ...

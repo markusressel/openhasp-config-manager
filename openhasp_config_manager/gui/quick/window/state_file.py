@@ -1,7 +1,6 @@
 """
 The state file of the window in Qt Quick (`<config dir>/.openhasp-config-manager/gui-state.json`, format in `README` of
-`gui/domain/gui_state.py`): `collect_gui_state` is the port of `gui/qt/window/gui_state_collector.py` (same format, same
-`SCHEMA_VERSION`), `StateFile` writes it with the `GuiStatePublisher` both windows share whenever the shared state, the
+`gui/domain/gui_state.py`): `collect_gui_state` builds it, `StateFile` writes it with the `GuiStatePublisher` whenever the shared state, the
 status or the text editor changed, and the images of the plates next to it (`app.preview.render_png`).
 """
 

@@ -1,8 +1,7 @@
 """
 Flows of the whole window: keys that a view takes itself (Ctrl+S in the code, Delete in the Files tree and in the bar of
 the tabs), closing the window with unsaved changes, quitting by a signal, and what comes back after a restart (the tabs,
-the open files, the layout, the theme). The widget window checks the same in `main_window_test.py`,
-`source_editor_window_test.py` and `tool_window_rails_test.py`.
+the open files, the layout, the theme).
 """
 
 from PyQt6.QtCore import QObject, QSettings, Qt

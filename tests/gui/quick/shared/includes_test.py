@@ -1,7 +1,7 @@
 """
 Included objects in an `EditorState` outside of part mode, without a window: they are shown but can't be moved or changed
-(the actions say why), and Live preview sends them and deletes the instances that are gone. Ported from
-`tests/gui/page_layout_editor/includes_test.py` (the properties of included objects are in `properties/inspector_test.py`).
+(the actions say why), and Live preview sends them and deletes the instances that are gone. The
+properties of included objects are in `properties/inspector_test.py`.
 """
 
 import pytest
@@ -10,7 +10,7 @@ from PyQt6.QtGui import QGuiApplication
 from openhasp_config_manager.gui.quick.window.dialogs import YES
 from tests import TestBase
 from tests.gui.helpers import wait_until
-from tests.gui.page_layout_editor.helpers import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL, _sent_objects
+from tests.gui.quick.support.editor_files import DOT_INCLUDE, DOT_JSONL, EDITOR_JSONL, _sent_objects
 from tests.gui.quick.shared.helpers import page_object
 
 

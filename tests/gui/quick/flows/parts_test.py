@@ -1,7 +1,6 @@
 """
 Flows of the whole window: "Edit the part" from the properties, the Files tree and the code opens a part tab that works,
-and a part that no page includes is shown on its own. The widget window checks the same in `part_tabs_test.py` and
-`source_editor_window_test.py`.
+and a part that no page includes is shown on its own.
 """
 
 from PyQt6.QtCore import QObject, QPointF, Qt
@@ -148,7 +147,7 @@ def test_the_files_tree_marks_the_file_of_the_part_tab_as_the_widget_window_does
     # WHEN: an object of the instance is selected
     QTest.mouseClick(ui.window, LEFT, NONE, plate_point(ui, *middle(_object(part, 20))))
     ui.settle()
-    # THEN: the file it is in on the page, the one that includes the part (the widget window marks the same)
+    # THEN: the file it is in on the page, the one that includes the part
     assert [obj.get("id") for obj in part.selected] == [20]
     assert ui.app.files.current == page
 

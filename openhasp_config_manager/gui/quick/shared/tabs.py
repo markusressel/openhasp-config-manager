@@ -1,7 +1,7 @@
 """
 The tabs above the preview (`app.tabs`): one per open device (its pages) and the part tabs, each with its own
-`EditorState`. It replaces `DeviceTabs` and the tab, part tab and restore code of `MainWindow` (both stay for the widget
-window until Phase 4). Loading a device and what a change on disk does to the drafts of the tabs is in `tab_loading.py`.
+`EditorState`, and the tabs opened again on start. Loading a device and what a change on disk does to the drafts of the
+tabs is in `tab_loading.py`.
 
 There is always an editor (`editor`): the one of the active tab, or a spare one without a draft, so QML never binds to
 null. An editor of a closed tab is deleted only after `activeChanged` told everybody about the next one.

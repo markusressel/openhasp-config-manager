@@ -1,6 +1,5 @@
 """
-The inspector of the selected objects (the Properties view, `app.properties.inspector`): the port of the widget window's
-`property_editor.py`.
+The inspector of the selected objects (the Properties view, `app.properties.inspector`).
 
 It shows the object selected in the active tab's editor: its name, type and file, then its properties by group, each with
 the field of its kind (a text, a number, a switch, a list of the values it takes, a color), or the template it has, as written.
@@ -88,7 +87,7 @@ TEMPLATE = "template"
 NOT_IN_FILE = "Not in the file: a default of the theme or computed. Changing it writes it to the file."
 
 SPIN_LIMIT = 32767
-"""The largest number a number field takes (as the widget window's spin boxes)."""
+"""The largest number a number field takes."""
 
 
 def _row(**values: Any) -> Dict[str, Any]:

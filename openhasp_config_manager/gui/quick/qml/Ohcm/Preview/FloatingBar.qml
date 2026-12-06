@@ -1,4 +1,4 @@
-// A small bar that floats on the preview (the widget window's `floating_bar`): raised, with a line around it, its
+// A small bar that floats on the preview: raised, with a line around it, its
 // children in a row; `footer` (optional) goes centered below the row.
 import QtQuick
 import Ohcm

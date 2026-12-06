@@ -9,7 +9,7 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
-from openhasp_config_manager.gui.qt.preview_image import render_pages
+from openhasp_config_manager.gui.plate.image import render_pages
 from tests.gui.quick.preview.helpers import middle, plate_point, same
 
 SHOTS = os.environ.get("OHCM_SHOTS")
@@ -112,19 +112,19 @@ def test_a_click_in_interact_mode_touches_the_plate(ui):
 
 
 @pytest.mark.parametrize("page", [1, 2])
-def test_the_plate_looks_like_the_widget_preview(ui, page):
+def test_the_plate_looks_like_the_preview_command_renders_it(ui, page):
     editor = ui.app.tabs.editor
     editor.goToPage(page)
     ui.settle()
 
     image = QImage.fromData(ui.app.preview.render_png(editor))
-    widget = render_pages(editor.session, editor.device, [page])[page]
+    rendered = render_pages(editor.session, editor.device, [page])[page]
     if SHOTS:
-        image.save(str(Path(SHOTS) / f"preview_plate_{page}_quick.png"))
-        widget.save(str(Path(SHOTS) / f"preview_plate_{page}_widget.png"))
+        image.save(str(Path(SHOTS) / f"preview_plate_{page}_window.png"))
+        rendered.save(str(Path(SHOTS) / f"preview_plate_{page}_command.png"))
 
-    assert image.size() == widget.size()
-    assert image.convertToFormat(widget.format()) == widget
+    assert image.size() == rendered.size()
+    assert image.convertToFormat(rendered.format()) == rendered
 
 
 def test_tab_goes_through_the_object_types_and_shows_the_one_it_reaches(ui):

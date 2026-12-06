@@ -1,7 +1,6 @@
 """
 What the card of the text editor shows for a place of a file: the problems of its line, and the explanation of the property,
-directive or placeholder there, or the value of the variable of a template (the port of the widget editor's
-`EditorHover.card_content_at`). Also the area of the text the card is about: moving the mouse inside of it keeps the card.
+directive or placeholder there, or the value of the variable of a template. Also the area of the text the card is about: moving the mouse inside of it keeps the card.
 Qt-free.
 """
 

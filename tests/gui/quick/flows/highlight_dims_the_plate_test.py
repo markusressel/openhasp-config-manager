@@ -1,8 +1,6 @@
 """
 Flows of the whole window: a file clicked in the Files tree dims the objects of the other files on the plate, and
-selecting an object of another file ends it. The drawn side of
-`tests/gui/page_layout_editor/files_test.py::TestFiles::test_highlighting_a_file_dims_the_objects_of_the_other_files`
-and `::test_selecting_an_object_of_another_file_ends_the_highlight` (`shared/files_test.py` checks the editor alone).
+selecting an object of another file ends it: what is drawn (`shared/files_test.py` checks the editor alone).
 """
 
 from pathlib import Path

@@ -1,6 +1,6 @@
 """
 The Devices view (`app.devices`): a row per device with its plate, a click opens it, its context menu, and the problems of
-a deployment that failed. Ported from `tests/gui/plates_test.py` (`TestDevicesPanel`) and `tests/gui/deploy_problems_test.py`.
+a deployment that failed.
 """
 
 from pathlib import Path
@@ -170,7 +170,7 @@ class TestDeployProblems:
         assert app.toolWindows.isOpen("devices_dock")
         assert window.text("deployProblemsTitle") == f"Can't deploy {TEST_DEVICE}"
         assert window.text("deployProblemLocation_0") == f"{DEVICE_DIR}/vars.yaml:1"
-        # the message can be selected and copied, as in the dialog of the widget window
+        # the message can be selected and copied
         assert window.item("deployProblem_0").property("selectByMouse") is True
         window.settle()
         window.grab(shot(f"deploy_problems_{mode}.png"))

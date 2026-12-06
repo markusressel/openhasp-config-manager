@@ -1,7 +1,6 @@
 """
 What is wrong with the objects of a page, in the preview in Qt Quick: the problems panel (`ProblemsPanel`) and the red
-stripes over the part of an object outside of the screen. Ported from `tests/gui/page_layout_editor/view_test.py`
-(`TestProblemsPanel`, `TestOutsideTheScreen`).
+stripes over the part of an object outside of the screen.
 """
 
 from pathlib import Path
@@ -9,7 +8,7 @@ from pathlib import Path
 import pytest
 from PyQt6.QtCore import QObject
 
-from tests.gui.page_layout_editor.helpers import EDITOR_JSONL
+from tests.gui.quick.support.editor_files import EDITOR_JSONL
 from tests.gui.quick.preview.helpers import plate_point
 from tests.gui.quick.shared.helpers import page_object
 from tests.helpers import DEVICE_DIR, copy_test_config
