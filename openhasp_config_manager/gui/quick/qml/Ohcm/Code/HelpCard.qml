@@ -12,7 +12,7 @@ Card {
     property var help: ({shown: false, name: "", kind: "", summary: "", details: [], url: ""})
     property var issues: []
     property bool interactive: true
-    property string monoFamily: "monospace"
+    property string monoFamily: Theme.codeFont
     readonly property int bodyWidth: Theme.size.menuTextWidth
 
     width: bodyWidth + 2 * padding

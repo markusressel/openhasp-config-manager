@@ -17,7 +17,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set
 
 from PyQt6.QtCore import QObject, QSettings, pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QFontDatabase
 
 from openhasp_config_manager.gui.domain.gui_state import EditorTab, describe_editor, relative
 from openhasp_config_manager.gui.domain.navigation_history import Location, NavigationHistory
@@ -36,6 +35,7 @@ from openhasp_config_manager.gui.quick.colors import ColorTexts
 from openhasp_config_manager.gui.quick.engine import qml_file
 from openhasp_config_manager.gui.quick.models import KeyedListModel
 from openhasp_config_manager.gui.quick.part import PartBackend
+from openhasp_config_manager.gui.quick.theme import code_font_family
 from openhasp_config_manager.gui.quick.window.dialogs import CANCEL, DISCARD, SAVE, SAVE_DISCARD_CANCEL, Button
 
 if TYPE_CHECKING:
@@ -653,8 +653,7 @@ class CodeBackend(PartBackend):
 
     @pyqtProperty(str, constant=True)
     def fontFamily(self) -> str:
-        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        return "Roboto Mono" if "Roboto Mono" in QFontDatabase.families() else font.family()
+        return code_font_family()
 
     @pyqtSlot(int)
     def zoom(self, delta: int):

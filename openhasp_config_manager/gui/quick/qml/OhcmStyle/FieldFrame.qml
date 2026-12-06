@@ -15,7 +15,7 @@ SurfaceFill {
     radius: Theme.radius.medium
     base: fill
     tinted: !typing
-    border.width: problem || focused ? Theme.focusWidth : 1
+    border.width: problem || focused ? Theme.focusWidth : Theme.borderWidth
     border.color: problem ? Theme.colors.error
         : focused ? Theme.colors.focus
         : hovered ? Theme.colors.text_muted : Theme.colors.control_border

@@ -56,7 +56,7 @@ T.ComboBox {
 
     // a drop-down you can type in is a field; one you can't is pressed like a button
     background: FieldFrame {
-        implicitWidth: 140
+        implicitWidth: Theme.size.comboBoxWidth
         implicitHeight: Theme.controlHeight
         fill: control.editable ? Theme.colors.sunken : Theme.colors.raised
         typing: control.editable

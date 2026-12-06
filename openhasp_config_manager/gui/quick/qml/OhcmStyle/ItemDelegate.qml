@@ -32,7 +32,7 @@ T.ItemDelegate {
     }
 
     background: SurfaceFill {
-        implicitWidth: 100
+        implicitWidth: Theme.size.itemWidth
         implicitHeight: Theme.controlHeight - 2 * Theme.space.xxs
         radius: Theme.radius.small
         down: control.down

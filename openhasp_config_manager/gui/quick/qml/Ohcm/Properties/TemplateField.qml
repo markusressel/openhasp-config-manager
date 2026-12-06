@@ -130,7 +130,7 @@ TextField {
                             Label {
                                 required property var modelData
                                 text: modelData.text
-                                font.family: "monospace"
+                                font.family: Theme.codeFont
                                 font.bold: modelData.matched
                                 color: modelData.matched ? Theme.colors.warning : Theme.colors.text
                             }

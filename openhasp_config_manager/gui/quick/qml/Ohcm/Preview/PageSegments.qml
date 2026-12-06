@@ -36,7 +36,7 @@ Row {
                 color: cell.current ? Theme.colors.accent
                     : cell.global ? "transparent"
                     : cell.modelData.count > 0 ? Theme.colors.text_muted : Theme.colors.border
-                border.width: cell.global && !cell.current ? 1 : 0
+                border.width: cell.global && !cell.current ? Theme.borderWidth : 0
                 border.color: Theme.colors.text_muted
                 Behavior on color { ColorFade {} }
             }

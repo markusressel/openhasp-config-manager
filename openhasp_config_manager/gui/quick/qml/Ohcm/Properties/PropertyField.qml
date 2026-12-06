@@ -181,7 +181,7 @@ Item {
                     radius: Theme.radius.medium
                     // the swatch shows the value, not a color of the theme
                     color: field.row.swatch !== "" ? field.row.swatch : "transparent"
-                    border.width: swatch.visualFocus ? Theme.focusWidth : 1
+                    border.width: swatch.visualFocus ? Theme.focusWidth : Theme.borderWidth
                     border.color: swatch.visualFocus ? Theme.colors.focus : Theme.colors.control_border
                     Icon {
                         anchors.centerIn: parent

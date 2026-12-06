@@ -14,7 +14,7 @@ Popup {
     default property alias body: column.data
     // buttons at the right of the title, e.g. one that reads again what the popover shows
     property alias titleActions: titleActions.data
-    property real preferredWidth: 360
+    property real preferredWidth: Theme.size.popoverWidth
 
     // the window's layer of popups, which the place is worked out in
     readonly property Item stage: Overlay.overlay

@@ -62,7 +62,7 @@ T.MenuItem {
 
     // a menu highlights the entry under the mouse itself, so there is no `hovered` here
     background: SurfaceFill {
-        implicitWidth: 200
+        implicitWidth: Theme.size.menuWidth
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.small
         down: control.down

@@ -129,7 +129,7 @@ Popup {
                 readOnly: true
                 selectByMouse: true
                 text: card.content.name
-                font.family: "monospace"
+                font.family: Theme.codeFont
                 font.bold: true
                 color: Theme.colors.accent
                 selectionColor: Theme.colors.accent

@@ -16,7 +16,7 @@ Rectangle {
     height: implicitHeight
     radius: Theme.radius.large
     color: Theme.colors.raised
-    border.width: 1
+    border.width: Theme.borderWidth
     border.color: Theme.colors.border
     Behavior on color { ColorFade {} }
 

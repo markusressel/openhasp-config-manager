@@ -56,6 +56,7 @@ Popover {
                             Layout.preferredWidth: Math.round(Theme.size.dialogWidth * 0.5)
                             Layout.alignment: Qt.AlignTop
                             text: modelData.keys
+                            font.family: Theme.codeFont
                             wrapMode: Text.Wrap
                         }
                         Label {

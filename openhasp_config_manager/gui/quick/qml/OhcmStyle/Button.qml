@@ -37,7 +37,7 @@ T.Button {
 
     // the ring of the focus is `on_accent` on a filled button, where the accent itself would vanish
     background: SurfaceFill {
-        implicitWidth: 64
+        implicitWidth: Theme.size.buttonMinimum
         implicitHeight: Theme.controlHeight
         radius: Theme.radius.medium
         base: control.filled ? (control.down || control.hovered ? Theme.colors.accent_hover : Theme.colors.accent)
@@ -45,7 +45,7 @@ T.Button {
         tinted: !control.filled
         down: control.down
         hovered: control.hovered || control.checked
-        border.width: control.visualFocus ? Theme.focusWidth : control.flat || control.filled ? 0 : 1
+        border.width: control.visualFocus ? Theme.focusWidth : control.flat || control.filled ? 0 : Theme.borderWidth
         border.color: control.visualFocus ? (control.filled ? Theme.colors.on_accent : Theme.colors.focus)
             : Theme.colors.control_border
         opacity: control.enabled ? 1 : Theme.disabledOpacity

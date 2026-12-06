@@ -10,8 +10,8 @@ T.SplitView {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
     handle: Rectangle {
-        implicitWidth: control.orientation === Qt.Horizontal ? 6 : control.width
-        implicitHeight: control.orientation === Qt.Horizontal ? control.height : 6
+        implicitWidth: control.orientation === Qt.Horizontal ? Theme.size.splitHandle : control.width
+        implicitHeight: control.orientation === Qt.Horizontal ? control.height : Theme.size.splitHandle
         color: T.SplitHandle.pressed ? Theme.colors.accent
             : T.SplitHandle.hovered ? Theme.tint(Theme.colors.accent, Theme.wash.outline) : "transparent"
         Behavior on color { ColorFade {} }

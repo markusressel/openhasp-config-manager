@@ -16,7 +16,7 @@ PartScope {
     readonly property QtObject logs: app.logs
 
     // the font of the lines, where the columns of the log line up
-    readonly property string logFont: "monospace"
+    readonly property string logFont: Theme.codeFont
 
     part: "logs"
 

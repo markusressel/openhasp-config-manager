@@ -9,9 +9,10 @@ import re
 from typing import Any
 
 from PyQt6.QtCore import QObject, QSettings, pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QColor, QFont, QFontInfo, QGuiApplication
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QFontInfo, QGuiApplication
 
 from openhasp_config_manager.gui.domain.tokens import (
+    BORDER_WIDTH,
     CONTROL_HEIGHT,
     DISABLED_OPACITY,
     FOCUS_WIDTH,
@@ -38,6 +39,14 @@ def load_mode() -> ThemeMode:
     """The theme chosen last, dark at first (or for a value that is none)."""
     value = QSettings().value(SETTINGS_KEY, ThemeMode.DARK.value)
     return ThemeMode(value) if value in ThemeMode._value2member_map_ else ThemeMode.DARK
+
+
+def code_font_family() -> str:
+    """The family of the font of code and logs (the code editor, the logs, keys): Roboto Mono if installed, else the
+    fixed font of the desktop."""
+    if "Roboto Mono" in QFontDatabase.families():
+        return "Roboto Mono"
+    return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont).family()
 
 
 def colors_of(colors: ThemeColors) -> dict[str, QColor]:
@@ -164,6 +173,17 @@ class Theme(QObject):
             "toolHeader": Size.TOOL_HEADER,
             "toolMinimum": Size.TOOL_MINIMUM,
             "centerMinimum": Size.CENTER_MINIMUM,
+            "buttonMinimum": Size.BUTTON_MINIMUM,
+            "fieldWidth": Size.FIELD_WIDTH,
+            "textAreaWidth": Size.TEXT_AREA_WIDTH,
+            "comboBoxWidth": Size.COMBO_BOX_WIDTH,
+            "menuWidth": Size.MENU_WIDTH,
+            "itemWidth": Size.ITEM_WIDTH,
+            "popoverWidth": Size.POPOVER_WIDTH,
+            "tooltipWidth": Size.TOOLTIP_WIDTH,
+            "paneMinimum": Size.PANE_MINIMUM,
+            "paneMinimumMain": Size.PANE_MINIMUM_MAIN,
+            "splitHandle": Size.SPLIT_HANDLE,
         }
 
     @pyqtProperty("QVariantMap", constant=True)
@@ -175,6 +195,16 @@ class Theme(QObject):
     def focusWidth(self) -> int:
         """The width in px of the outline of the focused control, and of a card that is picked or has a problem."""
         return FOCUS_WIDTH
+
+    @pyqtProperty(int, constant=True)
+    def borderWidth(self) -> int:
+        """Px of the outline of a control, a card or a bar without the focus."""
+        return BORDER_WIDTH
+
+    @pyqtProperty(str, constant=True)
+    def codeFont(self) -> str:
+        """The family of the font of code and logs: Roboto Mono if installed, else the fixed font of the desktop."""
+        return code_font_family()
 
     @pyqtProperty(float, constant=True)
     def disabledOpacity(self) -> float:
