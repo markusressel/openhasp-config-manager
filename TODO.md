@@ -20,6 +20,9 @@ Open work and known issues. Done items are removed; the git history has them.
   - the completion list stays open when the prefix is deleted, and Shift+Tab with the list open indents;
   - a folded `!include` loses the colors of its keys.
 - [ ] Saving a file in the Qt Quick code editor without an open device tab reloads the whole config (`tab_loading.py`).
+- [ ] Flaky: `tests/gui/quick/devices/logs_test.py::TestView::test_screenshot` was seen failing in full runs (cause unknown,
+  not reproduced with induced pauses of 600 ms or shuffled orders). Note the error when it fails again.
+
 - [ ] Qt Quick status bar: a long error (e.g. of a failed deployment, two lines) draws over the page, device and connection at
   its right.
 

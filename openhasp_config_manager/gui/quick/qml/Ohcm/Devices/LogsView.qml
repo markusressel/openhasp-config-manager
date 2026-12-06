@@ -166,17 +166,22 @@ PartScope {
                     event.accepted = true
                 }
 
-                // a click selects a line, Shift+click up to it; the right button opens the menu (on the selection)
+                // a click selects a line, Shift+click up to it; the right button opens the menu (on the selection).
+                // The handler lives in the content item of the list (as everything declared in a Flickable), so its
+                // positions move with the content: the point is taken from the scene, for the content (`indexAt`) and
+                // for the list (the menu).
                 TapHandler {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onTapped: (eventPoint, button) => {
                         list.forceActiveFocus(Qt.MouseFocusReason)
-                        const row = list.indexAt(eventPoint.position.x, eventPoint.position.y + list.contentY)
+                        const inContent = list.contentItem.mapFromItem(null, eventPoint.scenePosition)
+                        const row = list.indexAt(inContent.x, inContent.y)
                         const shift = (point.modifiers & Qt.ShiftModifier) !== 0
                         if (button === Qt.RightButton) {
                             if (row >= 0 && !list.itemAtIndex(row).selected)
                                 view.logs.lines.select(row, false)
-                            lineMenu.popup(list, Math.round(eventPoint.position.x), Math.round(eventPoint.position.y))
+                            const inList = list.mapFromItem(null, eventPoint.scenePosition)
+                            lineMenu.popup(list, Math.round(inList.x), Math.round(inList.y))
                         } else if (row >= 0) {
                             view.logs.lines.select(row, shift)
                         } else {
