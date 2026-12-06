@@ -26,6 +26,7 @@ Popover 1.0 Popover.qml
 PopupEnter 1.0 PopupEnter.qml
 ResizeAnimation 1.0 ResizeAnimation.qml
 Reveal 1.0 Reveal.qml
+SelectableText 1.0 SelectableText.qml
 SectionHeader 1.0 SectionHeader.qml
 SegmentButton 1.0 SegmentButton.qml
 SegmentGroup 1.0 SegmentGroup.qml

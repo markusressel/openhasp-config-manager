@@ -145,6 +145,12 @@ ApplicationWindow {
             BannerReveal { width: 300; tone: "bad"; text: "A banner that comes"; bannerName: "revealed"; shown: true }
             Reveal { width: 300; shown: true; Label { text: "Revealed" } }
             FadeText { text: "Fading text" }
+            SelectableText { width: 300; text: "A text to select" }
+            HelpCard {
+                help: ({shown: true, name: "text", kind: "string", summary: "The `text` of a label",
+                        details: [{label: "Part", text: "main"}], url: "https://www.openhasp.com"})
+                issues: [{severity: "warning", text: "Not in the file"}]
+            }
             Item {
                 id: area
                 width: 300; height: 60
