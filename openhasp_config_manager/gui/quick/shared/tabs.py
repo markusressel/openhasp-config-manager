@@ -28,7 +28,7 @@ from openhasp_config_manager.gui.quick.models import KeyedListModel
 from openhasp_config_manager.gui.quick.shared.config import EMPTY, ERROR, LOADING, ConfigDirectory
 from openhasp_config_manager.gui.quick.shared.drafts import Drafts, SessionKey
 from openhasp_config_manager.gui.quick.shared.editor_state import EditorState
-from openhasp_config_manager.gui.quick.shared.plates import Plates
+from openhasp_config_manager.gui.quick.shared.plates import Plates, tone_of
 from openhasp_config_manager.gui.quick.shared.tab_loading import DiskChanges, TabLoading
 from openhasp_config_manager.gui.quick.window.dialogs import DISCARD, SAVE, Asker, Button
 from openhasp_config_manager.openhasp_client.model.device import Device
@@ -149,9 +149,11 @@ class Tabs(TabLoading, QObject):
         self.tabs: List[Tab] = []
         self.active: Optional[Tab] = None
         self._model = KeyedListModel(self)
-        self.diskChanges = DiskChanges(self)
+        self._disk_changes = DiskChanges(self)
         # the editor without a tab, None while every editor has one
         self._spare: Optional[EditorState] = self._create_editor()
+        # the spare editor while it goes to a new tab, until that tab is the active one: `editor` is never None
+        self._handed_over: Optional[EditorState] = None
         # saves a draft after asking (`DraftActions.save` of the shell), for a part on its own whose tab closes
         self.save_draft: Optional[Callable[[PlateSession], bool]] = None
         # open the tabs of the last session once the devices are loaded the first time
@@ -171,8 +173,13 @@ class Tabs(TabLoading, QObject):
 
     @pyqtProperty(QObject, constant=True)
     def model(self) -> KeyedListModel:
-        """The tabs: `{title, dirty, severity, live, tooltip, isPart}` by their ids."""
+        """The tabs: `{title, dirty, severity, tone, live, tooltip, isPart}` by their ids."""
         return self._model
+
+    @pyqtProperty(QObject, constant=True)
+    def diskChanges(self) -> DiskChanges:
+        """The banner of files that changed on disk while the draft has changes (`shown`, `text`, `reload`, `keep`)."""
+        return self._disk_changes
 
     @pyqtProperty(str, notify=activeChanged)
     def activeId(self) -> str:
@@ -181,7 +188,9 @@ class Tabs(TabLoading, QObject):
     @pyqtProperty(QObject, notify=activeChanged)
     def editor(self) -> EditorState:
         """The editor the window shows: of the active tab, or the spare one without a tab (never None)."""
-        return self._spare if self.active is None else self.active.editor
+        if self.active is not None:
+            return self.active.editor
+        return self._spare if self._spare is not None else self._handed_over
 
     @pyqtProperty(bool, notify=tabsChanged)
     def hasTabs(self) -> bool:
@@ -346,6 +355,8 @@ class Tabs(TabLoading, QObject):
 
     def _take_editor(self) -> EditorState:
         editor, self._spare = self._spare or self._create_editor(), None
+        if self.active is None:
+            self._handed_over = editor
         return editor
 
     # --- opening, activating, closing ---
@@ -385,6 +396,7 @@ class Tabs(TabLoading, QObject):
         if tab is self.active:
             return
         previous, self.active = self.active, tab
+        self._handed_over = None
         self._on_activated(tab, previous)
         self.activeChanged.emit(tab, previous)
 
@@ -529,6 +541,7 @@ class Tabs(TabLoading, QObject):
             "title": tab.title,
             "dirty": dirty,
             "severity": str(status.summary[1]),
+            "tone": tone_of(status.summary[1]),
             "live": live,
             "tooltip": "\n".join(lines),
             "isPart": tab.is_part,

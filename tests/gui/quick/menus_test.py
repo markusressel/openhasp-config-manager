@@ -36,12 +36,34 @@ def test_the_entries_and_the_shortcuts_of_the_menus():
 def test_the_view_menu_has_the_tool_windows():
     menus = window_menus([("devices_dock", "Devices"), ("logs_dock", "Logs")])
 
-    ids = [item["id"] for item in flat(menus)]
-    assert ids == ["tool.devices_dock", "tool.logs_dock", "rails", "layout.reset"]
-    assert shortcuts(menus)[:2] == [
-        {"id": "tool.devices_dock", "sequence": "Alt+1"},
-        {"id": "tool.logs_dock", "sequence": "Alt+2"},
+    [view] = [item for item in menus if item["id"] == "view"]
+    ids = [item["id"] for item in flat([view])]
+    assert ids == [
+        "zoom.in",
+        "zoom.out",
+        "zoom.fit",
+        "tool.devices_dock",
+        "tool.logs_dock",
+        "rails",
+        "layout.reset",
+        "theme.dark",
+        "theme.light",
     ]
+    assert {"id": "tool.devices_dock", "sequence": "Alt+1"} in shortcuts(menus)
+    assert {"id": "tool.logs_dock", "sequence": "Alt+2"} in shortcuts(menus)
+
+
+def test_the_menus_keep_the_keys_of_the_widget_window():
+    menus = window_menus([("devices_dock", "Devices")])
+
+    assert [item["label"] for item in menus] == ["File", "Edit", "Page", "Plate", "View", "Help"]
+    keys = {item["id"]: item["keys"] for item in flat(menus)}
+    assert keys["save"] == ["Ctrl+S"] and keys["reload"] == ["Ctrl+R"]
+    assert keys["edit_mode"] == ["Ctrl+E"] and keys["snap"] == ["Ctrl+G"]
+    assert keys["undo"][0] == "Ctrl+Z" and "Ctrl+Shift+Z" in keys["redo"]
+    assert keys["duplicate"] == ["Ctrl+D"] and keys["remove"] == ["Del"]
+    assert keys["page.previous"] == ["Alt+Left"] and keys["page.next"] == ["Alt+Right"]
+    assert keys["zoom.in"][0] == "Ctrl++" and keys["zoom.out"] == ["Ctrl+-"] and keys["zoom.fit"] == ["Ctrl+0"]
 
 
 class _State(QObject):

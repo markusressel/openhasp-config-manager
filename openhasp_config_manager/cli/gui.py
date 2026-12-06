@@ -95,8 +95,13 @@ def _run_quick(app: QApplication, config_dir: Path, output_dir: Path, start: Opt
     mark("Qt and the modules of the window")
     with step("Reading the config directory"):
         config_manager = _create_config_manager(config_dir, output_dir)
-    _quit_on_signals(app, lambda: None)
-    return run_quick(app, Dependencies(config_manager), start.shown if start is not None else None)
+    return run_quick(
+        app,
+        Dependencies(config_manager),
+        start.shown if start is not None else None,
+        # Ctrl+C and SIGTERM close the window without asking: unsaved drafts are discarded (and logged)
+        prepared=lambda quick: _quit_on_signals(app, quick.shell.quit_discarding_drafts),
+    )
 
 
 def _when_painted(window: QWidget, painted: Callable[[], None]) -> None:

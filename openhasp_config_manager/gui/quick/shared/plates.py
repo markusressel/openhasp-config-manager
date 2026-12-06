@@ -11,7 +11,7 @@ from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot
 
-from openhasp_config_manager.gui.domain.connection import ConnectionStatus, LinkState
+from openhasp_config_manager.gui.domain.connection import ConnectionStatus, LinkState, Severity
 from openhasp_config_manager.gui.domain.devices import DeviceRow
 from openhasp_config_manager.gui.domain.live_preview import live_preview_refusal
 from openhasp_config_manager.gui.domain.live_screen import ScreenChange
@@ -24,12 +24,21 @@ DEFAULT_SCREEN = (100, True)
 """The brightness (1..100) and whether the screen is on, as far as we know, until something is set."""
 
 
+TONES = {Severity.NEUTRAL: "neutral", Severity.OK: "good", Severity.WARNING: "warn", Severity.ERROR: "bad"}
+"""The tone of `Theme.tone` (QML) for each severity of a connection."""
+
+
+def tone_of(severity: Severity) -> str:
+    return TONES[severity]
+
+
 def status_values(status: ConnectionStatus) -> Dict[str, object]:
     """A connection as QML shows it: every key always there."""
     text, severity = status.summary
     return {
         "text": text,
         "severity": str(severity),
+        "tone": tone_of(severity),
         "details": status.details,
         "link": str(status.link),
         "page": -1 if status.page is None else status.page,

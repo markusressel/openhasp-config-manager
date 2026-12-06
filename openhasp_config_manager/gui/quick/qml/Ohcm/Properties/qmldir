@@ -1,0 +1,3 @@
+module Ohcm.Properties
+PropertiesView 1.0 PropertiesView.qml
+PageJsonlView 1.0 PageJsonlView.qml

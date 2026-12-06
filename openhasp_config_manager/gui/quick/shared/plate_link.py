@@ -266,6 +266,8 @@ class PlateLink(QObject):
         refusal = self._live_guard() if enabled else None
         if refusal is not None:
             self._dialogs.tell("Live preview", refusal)
+            # a toggle of QML checked itself when it was clicked: it shows the state again (off)
+            self.liveChanged.emit(self._live)
             return
         self._live = enabled
         self.liveChanged.emit(enabled)

@@ -64,6 +64,14 @@ def make_engine(theme: Theme | None = None) -> QQmlApplicationEngine:
     return engine
 
 
+def qml_file(module: str, name: str) -> str:
+    """The URL of a QML file of one of our modules (`qml_file("Ohcm.Files", "FilesView")`), for `toolWindows.provide`."""
+    path = QML.joinpath(*module.split("."), f"{name}.qml")
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    return path.as_uri()
+
+
 def theme_of(engine: QQmlEngine) -> Theme:
     context = engine.rootContext()
     assert context is not None

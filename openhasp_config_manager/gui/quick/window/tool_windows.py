@@ -5,14 +5,17 @@ with the widget window, and the words: a place is a `Slot`). `ToolWindows` holds
 (`qml/Ohcm/Window/ToolWindowArea.qml`) and does what the user does to it: open and close a view, move it, resize a place.
 
 - `views`: a row per view (key: its name) with `title`, `icon`, `slot`, `label` (of its place), `open`,
-  `compact` and `source` (the QML of the view, "" for a placeholder). Its rows are never replaced, so the views QML built
+  `compact`, `source` (the QML of the view, "" for a placeholder) and `actions` (the buttons of its header, see
+  `provide_actions`). Its rows are never replaced, so the views QML built
   stay (and keep their state) when they move.
 - `places`: a `Place` per slot (`places.left_top`, ...) with the buttons of its group of a rail (`buttons`, a
   `KeyedListModel`), the view it shows and its size.
 
 The views of the window are `VIEWS`: the names are those of the docks of the widget window, so both read the same
 remembered arrangement (`LAYOUT_KEY`) during the move. A part shows its own view with `provide(name, source)` (the URL of
-a QML file whose root has `required property QtObject app`), so it needs to edit nothing here. Parts that work only while
+a QML file whose root has `required property QtObject app`), so it needs to edit nothing here; buttons in the header of
+its view with `provide_actions(name, [HeaderAction(...)])` (each runs a command of `app.commands`). The preview shows
+itself in the center the same way (`provide_center(source)`, `centerSource`). Parts that work only while
 their view can be seen (screenshots, logs) listen to `viewVisible(name, visible)` or ask `isVisible(name)`; the
 arrangement remembers itself in `QSettings` at every change.
 """
@@ -68,6 +71,17 @@ VIEWS: tuple[ToolView, ...] = (
     ToolView("logs_dock", "Logs", "console", Slot.BOTTOM_RIGHT),
     ToolView("live_device_dock", "Live device", "monitor-screenshot", Slot.RIGHT_BOTTOM),
 )
+
+
+@dataclass(frozen=True)
+class HeaderAction:
+    """A button in the header of a view: it runs the command `id` of `app.commands` (enabled and checked as it says)."""
+
+    id: str
+    icon: str
+    """An mdi6 icon."""
+    tip: str
+
 
 BUTTON_TIP = "Drag to another group or rail to move it, right-click for more"
 
@@ -149,11 +163,14 @@ class ToolWindows(QObject):
     viewVisible = pyqtSignal(str, bool)
     """A view can be seen now (True) or not any more (False): open, and the window shows."""
     showRailsChanged = pyqtSignal()
+    centerChanged = pyqtSignal()
 
     def __init__(self, views: Sequence[ToolView] = VIEWS, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
         self._views = {view.name: view for view in views}
         self._sources: dict[str, str] = {}
+        self._actions: dict[str, list[dict[str, str]]] = {}
+        self._center = ""
         self._visible: set[str] = set()
         self.layout = ToolWindowLayout()
         self._load()
@@ -182,6 +199,11 @@ class ToolWindows(QObject):
     def slots(self) -> list[dict[str, str]]:
         """Every place as `{slot, label}`, in the order of *Move to*."""
         return [{"slot": slot.value, "label": slot.label} for slot in Slot]
+
+    @pyqtProperty(str, notify=centerChanged)
+    def centerSource(self) -> str:
+        """The QML of the center (the preview's view, `provide_center`), "" for the placeholder."""
+        return self._center
 
     @pyqtProperty(bool, notify=showRailsChanged)
     def showRails(self) -> bool:
@@ -281,6 +303,18 @@ class ToolWindows(QObject):
         self._sources[name] = source.toString() if isinstance(source, QUrl) else source
         self._update()
 
+    def provide_actions(self, name: str, actions: Sequence[HeaderAction]) -> None:
+        """The buttons in the header of a view (before its *Move to*), replacing those it had."""
+        if name not in self._views:
+            raise KeyError(f"no view {name!r}")
+        self._actions[name] = [{"id": action.id, "icon": action.icon, "tip": action.tip} for action in actions]
+        self._update()
+
+    def provide_center(self, source: QUrl | str) -> None:
+        """The QML of the center (the preview's), like `provide` (its root gets the `app`)."""
+        self._center = source.toString() if isinstance(source, QUrl) else source
+        self.centerChanged.emit()
+
     @property
     def names(self) -> list[str]:
         return list(self._views)
@@ -326,6 +360,7 @@ class ToolWindows(QObject):
                         "open": name in layout.open,
                         "compact": view.compact,
                         "source": self._sources.get(name, ""),
+                        "actions": self._actions.get(name, []),
                     },
                 )
                 for name, view in self._views.items()

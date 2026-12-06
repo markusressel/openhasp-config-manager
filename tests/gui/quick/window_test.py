@@ -9,18 +9,18 @@ from openhasp_config_manager.cli.gui import wants_quick
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick.app import when_drawn
 from openhasp_config_manager.gui.quick.engine import QML_CACHE, cache_qml_in_memory
-from tests import TestBase
 
 SHOTS = os.environ.get("OHCM_SHOTS")
 """A directory to save screenshots of the tests into, to look at them."""
 
 
 @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])
-def test_the_window_shows_its_center_placeholder(make_ui, mode):
+def test_the_window_asks_to_choose_a_device(make_ui, mode):
     ui = make_ui(mode=mode)
 
-    assert ui.shows("center_placeholder")
-    assert ui.text("config_dir") == str(TestBase.cfg_root)
+    assert ui.shows("centerMessage")
+    assert ui.text("centerMessage_title") == "Select a device"
+    assert ui.text("status_device") == "No device"
     image = ui.grab(Path(SHOTS) / f"window_{mode}.png" if SHOTS else None)
     assert not image.isNull()
 

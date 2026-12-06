@@ -48,3 +48,11 @@ def report(kind: type[BaseException], error: BaseException, traceback: Traceback
 def listen(told: Callable[[str], None]) -> None:
     """`told` gets the text of each error `report` gets."""
     _errors.raised.connect(told)
+
+
+def unlisten(told: Callable[[str], None]) -> None:
+    """`told` gets no more errors (its window closed)."""
+    try:
+        _errors.raised.disconnect(told)
+    except TypeError:
+        pass

@@ -274,6 +274,13 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
   ask the user through `app.asker` (`Dialogs`, `FakeDialogs` in tests) and check the tab again after the answer. Python that
   follows the active editor uses `ActiveEditor` (`follow.py`). Tests of them, without a window: `tests/gui/quick/shared/`
   (`make_app`).
+- **The shell and the parts** ("Contracts for Phase 2" in `docs/qt-quick-migration.md`): `app.shell`
+  (`window/shell.py`) registers the menus' commands, sends the Edit menu to the part with the focus, closes the window;
+  `app.draftActions` saves, reverts and deploys; `app.statusBar`; the state file is `window/state_file.py` (same format
+  as the widget window's). Each part is a `PartBackend` (`gui/quick/part.py`) in its own package (`app.preview`,
+  `properties`, `code`, `files`, `devices`, `liveDevice`, `logs`) with its QML module (`Ohcm.<Part>`); its views' roots
+  are a `PartScope`, it lists what it does of the Edit menu in `editable`, and it ends in `shutdown()`. A part changes
+  nothing in `gui/quick/shared`, `gui/quick/window`, `app.py` or `Ohcm.Window`.
 
 ## Testing
 
