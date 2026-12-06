@@ -126,6 +126,7 @@ class CodeBackend(PartBackend):
         self._usage_list: List[Usage] = []
         self._rendered: Dict[str, Any] = {"text": "", "placeholder": "Open a file to see it rendered.", "outOfDate": False}
         self._rendered_selected: List[int] = []
+        self._rendered_scroll = False
         self._rendered_highlighter: Optional[SourceHighlighter] = None
         self._model = KeyedListModel(self)
         self._colors = ColorTexts(self)
@@ -770,16 +771,20 @@ class CodeBackend(PartBackend):
 
     @pyqtProperty("QVariantMap", notify=renderedChanged)
     def rendered(self) -> Dict[str, Any]:
-        """The rendered JSONL of the file of the current tab: `text`, `placeholder`, `outOfDate`, `selected` (lines from 0)."""
+        """
+        The rendered JSONL of the file of the current tab: `text`, `placeholder`, `outOfDate`, `selected` (the positions of
+        the lines of the selected objects) and `scroll` (whether the view scrolls to the first of them: the selection changed).
+        """
         starts = line_starts(self._rendered["text"])
         selected = [starts[line] for line in self._rendered_selected if 0 <= line < len(starts)]
-        return {**self._rendered, "selected": selected}
+        return {**self._rendered, "selected": selected, "scroll": self._rendered_scroll}
 
-    def set_rendered(self, text: str, placeholder: str, out_of_date: bool, selected: List[int]):
+    def set_rendered(self, text: str, placeholder: str, out_of_date: bool, selected: List[int], scroll: bool = False):
         new = {"text": text, "placeholder": placeholder, "outOfDate": out_of_date}
-        if new != self._rendered or selected != self._rendered_selected:
+        if new != self._rendered or selected != self._rendered_selected or (scroll and selected):
             self._rendered = new
             self._rendered_selected = list(selected)
+            self._rendered_scroll = scroll and bool(selected)
             self.renderedChanged.emit()
 
     @pyqtSlot(QObject)

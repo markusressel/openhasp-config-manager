@@ -171,7 +171,7 @@ class CodeSync(QObject):
 
     def _on_selection_changed(self, *_):
         self._reveal_selection()
-        self.update_file_view()
+        self.update_file_view(scroll=True)
 
     def _reveal_selection(self):
         """Selecting an object in the preview shows where it is written, if the source is visible."""
@@ -229,8 +229,11 @@ class CodeSync(QObject):
         if page_editor.is_selectable(obj):
             page_editor.select([obj])
 
-    def update_file_view(self, *_):
-        """The rendered view shows the objects of the file in the current tab, as the draft rendered them from the saved file."""
+    def update_file_view(self, *_, scroll: bool = False):
+        """
+        The rendered view shows the objects of the file in the current tab, as the draft rendered them from the saved file.
+        :param scroll: whether it scrolls to the selected objects (when the selection changed)
+        """
         session = self._shown_session()
         path = self._code.current_file
         objects: List[Dict] = []
@@ -247,7 +250,7 @@ class CodeSync(QObject):
         selected = self._app.tabs.editor.selected
         lines = [index for index, obj in enumerate(objects) if any(obj is chosen for chosen in selected)]
         text = "\n".join(orjson.dumps(obj).decode() for obj in objects)
-        self._code.set_rendered(text, placeholder, out_of_date, lines)
+        self._code.set_rendered(text, placeholder, out_of_date, lines, scroll)
 
     def update_markers(self, *_):
         """

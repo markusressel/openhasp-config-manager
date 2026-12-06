@@ -29,7 +29,14 @@ Rectangle {
         target: pane.code
         function onRenderedChanged() {
             if (text.text !== pane.rendered.text) text.text = pane.rendered.text
+            if (pane.rendered.scroll) pane.reveal(pane.rendered.selected[0])
         }
+    }
+    // the line at a position of the text shows (the first selected object)
+    function reveal(position) {
+        const at = text.positionToRectangle(position)
+        if (at.y < flick.contentY || at.y + at.height > flick.contentY + flick.height)
+            flick.contentY = Math.round(Math.max(0, Math.min(at.y - flick.height / 3, flick.contentHeight - flick.height)))
     }
 
     Column {

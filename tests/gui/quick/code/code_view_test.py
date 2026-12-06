@@ -227,6 +227,23 @@ class TestModes:
         assert len(ui.items("renderedSelected")) == 1
         _shot(ui, "split")
 
+    def test_the_rendered_view_scrolls_to_the_selected_object(self, make_window, page):
+        # GIVEN: more objects than the rendered view shows
+        page.write_text('{"page": 1, "id": 0}\n' + "".join(f'{{"page": 1, "id": {i}, "obj": "btn"}}\n' for i in range(1, 80)))
+        ui = make_window()
+        _open(ui, page, mode="split")
+        flick = ui.item("renderedFlick")
+        assert flick.property("contentHeight") > 2 * flick.height() and flick.property("contentY") == 0
+
+        # WHEN: the last one is selected
+        ui.app.tabs.editor.set_edit_mode(True)
+        ui.app.tabs.editor.select([find_object(ui.app.tabs.session, 79)])
+        ui.settle()
+
+        # THEN: its line shows
+        line = ui.items("renderedSelected")[0]
+        assert flick.property("contentY") <= line.y() and line.y() + line.height() <= flick.property("contentY") + flick.height()
+
     def test_the_rendered_view_says_when_it_is_out_of_date(self, ui, page):
         editor = _open(ui, page, mode="split")
         editor.replace_text(PAGE + "\n")
