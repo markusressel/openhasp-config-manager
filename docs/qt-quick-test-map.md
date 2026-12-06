@@ -25,7 +25,8 @@ widget tests: `tests/gui/page_layout_editor/helpers.py` (`EDITOR_JSONL`, `DOT_JS
 `_sent_objects`; 11 modules of `tests/gui/quick/`) and `tests/gui/helpers.py`: keep them or move them into
 `tests/gui/quick/` before deleting their folders.
 
-The one `c` (floating tool windows) is deferred to Phase 5, not dropped (TODO.md).
+The one `c` (floating tool windows) was deferred; it is (b) now: the Quick window has them (branch
+`qt-quick/floating-tool-windows`).
 
 ## The preview: view and editing (A1)
 
@@ -695,7 +696,7 @@ stays (Qt-free, `gui/domain/tool_window_rails.py`): TestLayout::test_the_places_
 | TestToolWindowRails::test_a_button_is_dragged_to_another_rail_and_back | a | tool_windows_test.py::test_a_button_is_dragged_to_another_rail_and_back |
 | TestToolWindowRails::test_the_arrangement_is_remembered | a | tool_windows_test.py::test_the_arrangement_and_the_sizes_are_remembered |
 | TestToolWindowRails::test_a_dock_added_later_gets_a_button | b | written: tool_windows_parity_test.py::test_a_view_the_remembered_arrangement_does_not_know_gets_its_place_and_a_button (Quick views are `ToolView`s with a slot, so "later" means a view the remembered arrangement doesn't know) |
-| TestToolWindowRails::test_a_floating_view_keeps_its_place_open | c | Quick has no floating tool windows. They are deferred, not dropped: docs/qt-quick-phase-1b.md, "Risks" ("Floating windows are Phase 5"); docs/qt-quick-migration.md, Spike 3 ("Not done: a floating window"). Needs a Quick test when Phase 5 adds them (TODO.md entry added). |
+| TestToolWindowRails::test_a_floating_view_keeps_its_place_open | b | written: tests/gui/quick/tool_windows_floating_test.py::test_a_floating_view_keeps_its_place_open (the floating tool windows came after Phase 4a; the domain part in tests/gui/tool_window_floating_layout_test.py) |
 | TestToolWindowRails::test_the_rails_can_be_hidden | a | tool_windows_test.py::test_the_view_menu_opens_views_hides_the_rails_and_restores_the_layout |
 
 ### tests/gui/disk_changes_test.py

@@ -1,5 +1,5 @@
 // The tabs of the open devices and parts above the preview (`app.tabs.model`: rows `{title, dirty, severity, tone, live,
-// tooltip, isPart}` by the tab's id), and at the right what the toolbar of the widget window had: Live preview, Clear
+// tooltip, isPart}` by the tab's id), and at the right the actions of the plate: Live preview, Clear
 // page and Restore plate of the active tab's plate (`app.tabs.editor.plate`).
 //
 // A tab shows the connection to its plate as a dot in its tone (the broadcast icon while Live preview is on), its
@@ -182,7 +182,7 @@ Chrome {
             }
         }
 
-        // the plate of the active tab (as the toolbar of the widget window)
+        // the plate of the active tab
         Switch {
             objectName: "livePreview"
             text: bar.compact ? "Live" : "Live preview"

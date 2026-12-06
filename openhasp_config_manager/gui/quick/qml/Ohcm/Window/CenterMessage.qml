@@ -1,4 +1,4 @@
-// What the center shows instead of the preview (`app.tabs.message`, the port of the widgets' `MessagePanel`): the
+// What the center shows instead of the preview (`app.tabs.message`): the
 // devices loading, an error with Retry, no devices, or which device to choose. `kind` "loading" shows a clock.
 import QtQuick
 import QtQuick.Controls
