@@ -377,6 +377,18 @@ class FileEditor(QObject):
         edit.widthChanged.connect(self._on_layout_changed)
         edit.contentSizeChanged.connect(self._on_layout_changed)
 
+    def shutdown(self):
+        """The window closes: nothing of this editor runs any more (timers, the first frame it waits for)."""
+        for timer in (self._issue_timer, self._flash_timer, self._hover_timer, self.grace_timer):
+            timer.stop()
+        for window, slot in ((self._issue_window, self._on_first_frame), (self._nudge_window, self._nudge)):
+            if window is not None:
+                try:
+                    window.frameSwapped.disconnect(slot)
+                except TypeError:
+                    pass
+        self._issue_window = self._nudge_window = None
+
     @pyqtSlot()
     def detach(self):
         """QML: the item goes away (the tab closes)."""

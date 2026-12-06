@@ -442,6 +442,23 @@ class TestProblems:
         assert len(checks) == 1
 
 
+    def test_nothing_of_an_editor_runs_after_its_tab_closed_or_the_window(self, ui, page, cfg_root):
+        editor = _open(ui, page)
+        _type(ui, "x")
+        assert editor._issue_timer.isActive()
+
+        ui.app.code.shutdown()
+
+        assert not editor._issue_timer.isActive()
+
+        other = cfg_root / DEVICE_DIR / "boot.cmd"
+        second = _open(ui, other)
+        _type(ui, "y")
+        assert second._issue_timer.isActive()
+        ui.app.code.close_tab(other, ask=False)
+        assert not second._issue_timer.isActive()
+
+
 class TestScrolling:
     def test_no_scroll_bar_while_the_text_fits(self, ui, page):
         # GIVEN: a narrow source pane (it scrolls sideways), and a text a little lower than it

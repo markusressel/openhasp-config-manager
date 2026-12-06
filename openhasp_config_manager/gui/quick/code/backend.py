@@ -238,6 +238,7 @@ class CodeBackend(PartBackend):
         self.sync.stop()
         for editor in self._editors.values():
             editor.hide_hover()
+            editor.shutdown()
 
     # --- files ---
 
@@ -363,6 +364,7 @@ class CodeBackend(PartBackend):
         self._order.remove(path)
         editor.hide_hover()
         editor.hide_completion()
+        editor.shutdown()
         self._buffers.close(path)
         self._banners.pop(path, None)
         if self._preview_tab == path:
