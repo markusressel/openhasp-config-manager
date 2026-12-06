@@ -20,15 +20,22 @@ Chrome {
         anchors { fill: parent; leftMargin: Theme.space.m; rightMargin: Theme.space.s; topMargin: 1 }
         spacing: Theme.space.m
 
+        // one line, elided: the bar keeps its height and the pills at its right; the tip shows a long or several lines
         FadeText {
+            id: operation
             objectName: "status_operation"
             Layout.fillWidth: true
             Layout.minimumWidth: 0
+            clip: true
             text: footer.status.operation.text
             color: footer.status.operation.role === "error" ? Theme.colors.error
                  : footer.status.operation.role === "success" ? Theme.colors.success : Theme.colors.text_muted
             font.pointSize: Theme.fontSize.caption
             elide: Text.ElideRight
+            HoverHandler { id: operationHover }
+            ToolTip.visible: operationHover.hovered && (footer.status.operation.details !== "" || operation.implicitWidth > operation.width)
+            ToolTip.delay: Theme.tipDelay
+            ToolTip.text: footer.status.operation.details !== "" ? footer.status.operation.details : footer.status.operation.text
         }
         // the progress of what runs: a track, filled as far as it is; while nobody says how far, it pulses
         Rectangle {
