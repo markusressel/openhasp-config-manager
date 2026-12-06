@@ -603,8 +603,11 @@ class CodeBackend(PartBackend):
 
     @pyqtSlot(float)
     def setSplit(self, share: float):
-        self._split = min(max(share, 0.1), 0.9)
-        QSettings().setValue(SPLIT_KEY, self._split)
+        share = min(max(share, 0.1), 0.9)
+        if share != self._split:
+            self._split = share
+            QSettings().setValue(SPLIT_KEY, share)
+            self.optionsChanged.emit()
 
     @pyqtProperty(bool, notify=optionsChanged)
     def wordWrap(self) -> bool:

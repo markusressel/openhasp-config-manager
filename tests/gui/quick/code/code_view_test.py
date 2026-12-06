@@ -7,10 +7,10 @@ Rendered, and what connects it with the draft (`CodeSync`). The widget window's 
 import os
 from pathlib import Path
 
-from PyQt6.QtCore import QPointF, QSettings, Qt
+from PyQt6.QtCore import QPoint, QPointF, QSettings, Qt
 
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
-from openhasp_config_manager.gui.quick.code.backend import MODE_KEY
+from openhasp_config_manager.gui.quick.code.backend import MODE_KEY, SPLIT_KEY
 from openhasp_config_manager.gui.quick.window.dialogs import DISCARD
 from tests.gui.quick.code.conftest import PAGE
 from tests.gui.quick.shared.helpers import find_object
@@ -204,6 +204,13 @@ class TestModes:
         # side by side, half each
         source, rendered = ui.item("sourceLoader"), ui.item("renderedLoader")
         assert 0 < source.width() < rendered.x() and abs(source.width() - rendered.width()) <= 1
+
+        # the handle between them moves the border, and its place is remembered
+        handle = ui.item("codeSplitHandle")
+        start = ui.center(handle)
+        ui.drag(start, QPoint(start.x() - round(source.width() / 2), start.y()))
+        assert source.width() < rendered.width() / 2
+        assert 0.1 <= code.split < 0.4 and QSettings().value(SPLIT_KEY, type=float) == code.split
 
         code.toggleOrientation()
         ui.settle()
