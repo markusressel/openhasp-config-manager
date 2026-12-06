@@ -504,3 +504,7 @@ states, fields and popups in the style; Markus looks at it.
   unused variable showed a hint as a warning; the usages list couldn't fold the usages of a file; the hover card, the
   completion list and the usages list never showed again after the Code view was closed and opened or moved (they took
   the overlay before they had a window).
+  The review of Phase 4a: 51 rows marked (a) audited, 8 of them were (b) (the Quick tests called only the backend, or
+  missed a part of the behavior) and have their tests now; in a narrow center the actions of the plate above the preview
+  and the buttons below the Files tree show only their icons (with the name in the tooltip) instead of being cut off or
+  elided (`flows/narrow_window_test.py`).
