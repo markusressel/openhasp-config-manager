@@ -88,6 +88,9 @@ class PreviewBackend(PartBackend):
     def _on_active_changed(self, *_):
         tab = self.app.tabs.active
         key = NO_TAB if tab is None else tab.id
+        if tab is not None and NO_TAB in self._views:
+            # the editor without a tab was handed over to this tab, which has a view of its own (and may delete it)
+            self._drop(self._views.pop(NO_TAB))
         editor = self.app.tabs.editor
         view = self._views.get(key)
         if view is None or view.editor is not editor:

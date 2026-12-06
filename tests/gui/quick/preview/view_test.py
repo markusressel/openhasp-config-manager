@@ -155,3 +155,14 @@ def test_a_nudge_of_a_locked_and_a_movable_object_moves_one_and_keeps_saying_why
     # THEN: the button moved, and the message about the other one is still there after the draft changed
     assert _by_text(editor, "Button")["x"] == x + 1
     assert view.message["shown"] and "can't be moved" in view.message["text"]
+
+
+def test_a_view_per_tab_and_none_left_of_the_editor_without_a_tab(ui):
+    preview, tabs = ui.app.preview, ui.app.tabs
+    # the spare editor without a tab became the editor of the tab: one view of it, which goes with the tab
+    assert [view.editor for view in preview._views.values()] == [tabs.editor]
+
+    tabs.close(tabs.active.id)
+    ui.settle()
+
+    assert [view.editor for view in preview._views.values()] == [tabs.editor] and preview.view.editor is tabs.editor

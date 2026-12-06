@@ -9,6 +9,7 @@ The type is registered once for the process (`register_types()`).
 
 from typing import Optional
 
+from PyQt6 import sip
 from PyQt6.QtCore import QObject, QPointF, Qt, pyqtProperty, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QHoverEvent, QKeyEvent, QMouseEvent, QPainter, QWheelEvent
 from PyQt6.QtQml import qmlRegisterType
@@ -53,7 +54,8 @@ class PlateCanvas(QQuickPaintedItem):
         view = view if isinstance(view, PlateView) else None
         if view is self._view:
             return
-        if self._view is not None:
+        if self._view is not None and not sip.isdeleted(self._view):
+            # (a view deleted with the backend when the window closes takes its connections with it)
             self._view.changed.disconnect(self.update)
             self._view.cursorChanged.disconnect(self._update_cursor)
         self._view = view

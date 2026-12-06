@@ -108,3 +108,21 @@ def test_a_drag_on_an_object_around_the_instance_says_why_and_selects_nothing(ui
 
     # THEN: why it can't be moved, once, and no rubber band selected the objects of the instance
     assert len(reported) == 1 and editor.selected == []
+
+
+def test_a_reinclude_with_a_selected_object_builds_the_page_before_the_dimming_is_asked(ui, part_tab):
+    pages, _ = part_tab
+    ui.app.tabs.activate(pages.id)
+    ui.settle()
+    editor, view = pages.editor, ui.app.preview.view
+    editor.set_edit_mode(True)
+    included = next(obj for obj in editor.page_objects if obj.get("id") == 20)
+    editor.select([included])
+
+    # WHEN: its include gets another loop, the objects of its instances go (the page is built again; an exception of a slot would fail the test)
+    editor.session.set_directive_value(included, "for", {"id": [40]})
+    ui.settle()
+
+    # THEN: the view has the objects of the new page
+    assert sorted(item.obj_data.get("id") for item in view.host.editable_items()) == [1, 40, 41]
+    assert all(any(item.obj_data is obj for obj in editor.page_objects) for item in view.host.editable_items())
