@@ -253,7 +253,7 @@ is what is there now.
   tab again after the answer. Report through `app.status` (`OperationStatus`, the status bar shows it).
 - **Save, Revert, Deploy**: `app.draftActions` (`save()`, `revert()`, `deploy(purge)`, or `app.commands.trigger("save")`
   from a button); the problems of a failed deployment are `draftActions.deployProblems` (a `KeyedListModel`) for the
-  devices part to show.
+  devices part to show. `app.draftActions` is made before the parts, so a part can connect to it in its constructor.
 - **What the shell calls on a part.** `app.shell.reveal(path, line)` opens the Code view and calls `app.code.reveal`
   (a part that opens a file there, like the Files tree, calls it with line 1).
   Closing asks `app.code.dirty_files()`. The state file takes `app.code.state()` (the `editor` section, on
