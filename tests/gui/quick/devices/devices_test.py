@@ -123,6 +123,22 @@ class TestMenu:
 
 
 class TestDeployProblems:
+    def test_new_problems_open_the_view_at_once(self, app):
+        """The part follows `draftActions` from its start, not one turn of the event loop later."""
+        from openhasp_config_manager.check import Issue, Severity
+
+        # GIVEN
+        app.toolWindows.close("devices_dock")
+        shown = []
+        app.devices.problemsShown.connect(lambda: shown.append(True))
+
+        # WHEN: no event is processed in between
+        app.draftActions.show_deploy_problems(TEST_DEVICE, [Issue(Severity.ERROR, "broken")])
+
+        # THEN
+        assert shown == [True]
+        assert app.toolWindows.isOpen("devices_dock")
+
     @pytest.fixture
     def uploads(self, monkeypatch):
         """No upload can happen."""

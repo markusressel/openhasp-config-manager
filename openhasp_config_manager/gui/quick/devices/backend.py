@@ -9,7 +9,7 @@ problems of a deployment that failed (`app.draftActions.deployProblems`, which r
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
-from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot
 
 from openhasp_config_manager.gui.domain.devices import DeviceAction, DeviceRow
 from openhasp_config_manager.gui.domain.draft.page_objects import page_label
@@ -109,11 +109,7 @@ class DevicesBackend(PartBackend):
         app.config.devicesChanged.connect(self._update)
         app.config.stateChanged.connect(self._on_config_state)
         app.tabs.activeChanged.connect(lambda *_: self._update())
-        # `app.draftActions` is made after the parts: follow its problems once it is there
-        self._later = QTimer(self)
-        self._later.setSingleShot(True)
-        self._later.timeout.connect(lambda: app.draftActions.deployProblemsChanged.connect(self._on_deploy_problems))
-        self._later.start(0)
+        app.draftActions.deployProblemsChanged.connect(self._on_deploy_problems)
         self._update()
 
     # --- QML ---
