@@ -13,7 +13,7 @@ first, then "Contracts for Phase 2" and the phase it names.
 | 1. Foundation | done when 1b-ii/iii merge: 1a infrastructure, 1b tool windows and menus, 1b-i backends, 1b-ii/iii the shell, the window, the state file, the start and the part stubs | 1a: phase-1-infra, 1b: #319, 1b-i: #320, 1b-ii/iii: phase-1b-shell |
 | 2. Parts, in parallel | done | one PR per part, see "Log" |
 | 3. Integration | in progress: A, flows across the parts, one owner of shared state, the state file, the probe, the icon; B, the polish list | A: phase-3-flows |
-| 4. Switch-over: delete `gui/qt` | not started | |
+| 4. Switch-over: delete `gui/qt` | 4a done: every widget test mapped to a Quick test (`docs/qt-quick-test-map.md`); 4b, the deletion, is next | 4a: phase-4a-coverage |
 | 5. Cleanup, performance, polish | not started | |
 
 Update this table, "Decisions" and "Log" with every PR of the move.
@@ -490,3 +490,17 @@ states, fields and popups in the style; Markus looks at it.
   saved no more than the noise (under 10 ms). The Files tree marks no file in a tab that has none of its own (it kept the
   file of the tab before, e.g. `page.jsonl` in a part tab just opened); an object of an instance selected in a part tab
   marks the file that includes the part, as in the widget window.
+- 2026-12-06: Phase 4a, the coverage of the widget tests (branch `qt-quick/phase-4a-coverage`): every test of the
+  widget window is in `docs/qt-quick-test-map.md` with its Quick test (a: 297, already there; b: 174, written now, in
+  31 new files of `tests/gui/quick/`; d: 82, tests of code that moves, `openhasp_widgets/*`, `PlateObjects`,
+  `preview_image.py`, to be moved in 4b; c: 1, floating tool windows, deferred to Phase 5), including the list in TODO.md
+  from the review of Phase 3 A. `touch_test.py` and the new `plate_items_test.py` subclass the widget tests of the items
+  (the map says how to move them in 4b). Fixed in the Quick window on the way, each with a test that failed before: a click
+  in the gap between page segments did nothing; in a narrow preview the zoom bar covered the problems panel (the panel goes
+  above it now); the message next to an object could be wider than the preview; the scroll bar of the widget picker
+  covered its buttons; a double click on the canvas pressed twice (Ctrl+double-click toggled the selection once too
+  often); the list of a ComboBox was narrower than its widest entry; the suggestions of a template field drew a value as
+  rich text; the part bar cut off Done in a narrow center (it shrinks like the widget window's now); the hover card of an
+  unused variable showed a hint as a warning; the usages list couldn't fold the usages of a file; the hover card, the
+  completion list and the usages list never showed again after the Code view was closed and opened or moved (they took
+  the overlay before they had a window).
