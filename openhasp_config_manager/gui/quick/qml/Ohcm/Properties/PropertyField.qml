@@ -111,9 +111,12 @@ Item {
                 // the number before the typing started, which Esc goes back to
                 property int before: 0
                 property bool typing: false
-                onNumberChanged: if (value !== number) value = number
+                // a number of the draft that comes from elsewhere (undo, another object) ends the typing
+                onNumberChanged: if (value !== number) { typing = false; value = number }
                 Component.onCompleted: value = number
                 onActiveFocusChanged: if (!activeFocus) typing = false
+                // a text that is no number yet (an empty field) keeps the value, so it isn't applied as 0
+                valueFromText: (text, locale) => contentItem.acceptableInput ? Number.fromLocaleString(locale, text) : value
                 function apply() {
                     if (value === number) return
                     if (!typing) {
