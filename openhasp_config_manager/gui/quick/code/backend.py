@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set
 
 from PyQt6.QtCore import QObject, QSettings, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QColor
 
 from openhasp_config_manager.gui.domain.gui_state import EditorTab, describe_editor, relative
 from openhasp_config_manager.gui.domain.navigation_history import Location, NavigationHistory
@@ -27,9 +28,11 @@ from openhasp_config_manager.gui.domain.source.folding import line_starts
 from openhasp_config_manager.gui.domain.source.search import SearchQuery
 from openhasp_config_manager.gui.domain.source.syntax import Language, language_of
 from openhasp_config_manager.gui.domain.variables.unused import UnusedVariables
-from openhasp_config_manager.gui.domain.variables.usage_preview import preview_of
+from openhasp_config_manager.gui.domain.tokens import THEMES, ThemeMode
+from openhasp_config_manager.gui.domain.variables.usage_preview import group_by_file, preview_of
 from openhasp_config_manager.gui.domain.variables.usages import Usage
 from openhasp_config_manager.gui.qtcore.highlighter import SourceHighlighter
+from openhasp_config_manager.gui.qtcore.usage_markup import MarkupColors, preview_html, usage_html
 from openhasp_config_manager.gui.quick.code.file_editor import FileEditor
 from openhasp_config_manager.gui.quick.colors import ColorTexts
 from openhasp_config_manager.gui.quick.engine import qml_file
@@ -56,6 +59,8 @@ VALUES_KEY = "code_view/template_values"
 WHITESPACE_KEY = "code_view/whitespace"
 FONT_SIZE_KEY = "editor/font_size"
 DEFAULT_FONT_SIZE = 10
+USAGE_CONTEXT = 6
+"""The lines of code shown before and after a usage in its preview, as in the widget window."""
 SPLIT_KEY = "code_view/quick_split"
 """The share of the source in Split (the widget window keeps a `QSplitter` state, which QML can't read)."""
 
@@ -873,27 +878,50 @@ class CodeBackend(PartBackend):
         elif len(usages) == 1:
             self._open_usage(usages[0])
         else:
-            self._usage_list = list(usages)
-            items = []
-            lines_of: Dict[Path, List[str]] = {}
-            for usage in usages:
-                if usage.path not in lines_of:
-                    lines_of[usage.path] = (read_text(usage.path) or "").split("\n")
-                lines = lines_of[usage.path]
+            self._usages = {
+                "shown": True,
+                "title": f"Usages of {name}",
+                "x": round(x),
+                "y": round(y),
+                "items": self._usage_rows(usages),
+            }
+            self.usagesChanged.emit()
+
+    def _usage_rows(self, usages: List[Usage]) -> List[Dict[str, Any]]:
+        """
+        The rows of the list of usages, grouped by file as in the widget window: a row of each file (`header`, its name
+        and how many usages it has) above its usages (`index`, which `chooseUsage` takes, the line with the usage marked
+        and the lines around it, numbered from `firstLine`, in the syntax colors).
+        """
+        theme = THEMES[ThemeMode.DARK if self._dark else ThemeMode.LIGHT]
+        colors = MarkupColors.of(
+            QColor(theme.text), QColor(theme.text_muted), QColor(theme.accent), QColor(theme.sunken), self._dark
+        )
+        self._usage_list = []
+        rows: List[Dict[str, Any]] = []
+        for path, in_file in group_by_file(list(usages)).items():
+            lines = (read_text(path) or "").split("\n")
+            language = language_of(path)
+            rows.append(
+                {"header": True, "index": -1, "text": f"{self._relative(path)}  ({len(in_file)})", "code": "",
+                 "preview": "", "previewLine": 0, "firstLine": 0}
+            )
+            for usage in in_file:
                 line = lines[usage.line - 1] if 0 < usage.line <= len(lines) else ""
-                preview = preview_of(usage, lines, context=6)
-                items.append(
+                preview = preview_of(usage, lines, context=USAGE_CONTEXT)
+                rows.append(
                     {
-                        "file": self._relative(usage.path),
-                        "position": f"{usage.line}:{usage.column + 1}",
-                        "code": line.strip(),
-                        "preview": "\n".join(preview.lines),
+                        "header": False,
+                        "index": len(self._usage_list),
+                        "text": f"{self._relative(path)}:{usage.line}:{usage.column + 1}",
+                        "code": usage_html(usage, line, language, colors),
+                        "preview": preview_html(preview, language, colors),
                         "previewLine": preview.index,
                         "firstLine": preview.first_line,
                     }
                 )
-            self._usages = {"shown": True, "title": f"Usages of {name}", "x": round(x), "y": round(y), "items": items}
-            self.usagesChanged.emit()
+                self._usage_list.append(usage)
+        return rows
 
     @pyqtSlot(int)
     def chooseUsage(self, index: int):
