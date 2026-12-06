@@ -64,6 +64,7 @@ def test_the_splash_screen_shows_a_step_once_it_lasts():
 
 def test_the_splash_screen_ends_with_the_gui(monkeypatch):
     monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(splash, "has_tk", lambda: True)
     popen = subprocess.Popen
     # `cat` ends with its input, as the splash screen does (which would show on the display)
     monkeypatch.setattr(subprocess, "Popen", lambda args, **kwargs: popen(["cat"], **kwargs))
@@ -112,3 +113,14 @@ def test_the_splash_screen_goes_to_the_middle_of_the_monitor_under_the_pointer()
 )
 def test_only_starting_the_gui_shows_the_splash_screen(args, expected):
     assert wants_gui(args) == expected
+
+
+def test_without_tk_there_is_no_splash_screen_and_the_log_says_why(monkeypatch, caplog):
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr(splash, "has_tk", lambda: False)
+
+    with caplog.at_level(logging.INFO, logger=splash.__name__):
+        shown = Splash.show("1.2.3")
+
+    assert shown.process is None
+    assert "has no Tk" in caplog.text

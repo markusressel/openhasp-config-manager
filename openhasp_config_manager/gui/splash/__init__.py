@@ -11,6 +11,7 @@ nor Tk, nor the rest of the app.
 """
 
 import contextlib
+import importlib.util
 import logging
 import os
 import subprocess
@@ -37,6 +38,9 @@ class Splash:
     def show(cls, version: str) -> "Splash":
         """Starts the splash screen; one that can't start (no X display for Tk) is one that shows nothing."""
         if not os.environ.get("DISPLAY"):
+            return cls(None)
+        if not has_tk():
+            _LOGGER.info(f"No splash screen: this Python ({sys.executable}) has no Tk (tkinter)")
             return cls(None)
         try:
             process = subprocess.Popen(
@@ -79,6 +83,11 @@ class Splash:
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+
+
+def has_tk() -> bool:
+    """Whether this Python has Tk, which the splash screen needs: it was built with it (`_tkinter`)."""
+    return importlib.util.find_spec("_tkinter") is not None
 
 
 def process_age() -> float:

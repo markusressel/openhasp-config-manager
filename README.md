@@ -96,8 +96,9 @@ install its Qt Quick modules too (on Arch Linux `qt6-declarative`; on Debian and
 `qml6-module-qtquick*` packages: `QtQuick`, `.Controls`, `.Layouts`, `.Templates` and `.Window`).
 
 While the GUI starts, a splash screen shows (the first start after an install or upgrade can take a few seconds). It needs
-Tk for Python (`tkinter`, on Arch Linux the package `tk`); without it, or without an X display, the GUI starts without
-one. How long each part of the start took is printed when the window shows.
+Tk for Python (`tkinter`: on Arch Linux the package `tk`, on Debian/Ubuntu `python3-tk`); without it, or without an X
+display, the GUI starts without one, and the log says so. A Python built by pyenv has Tk only if Tk (and its headers) was
+installed when it was built: after installing it, build that Python again (`pyenv install --force <version>`). How long each part of the start took is printed when the window shows.
 
 ## Working with an LLM next to the GUI
 
