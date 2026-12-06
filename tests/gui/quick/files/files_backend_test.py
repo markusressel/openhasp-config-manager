@@ -285,6 +285,36 @@ class TestOperations:
         assert dialogs.asked[-1][1] == "The draft has unsaved changes in files this changes. Save or revert the draft first."
         assert other.is_file() and not (device / "more.jsonl").exists()
 
+    @pytest.mark.parametrize("closed_at", ["Rename", "Rename devices/test_device/editor.jsonl to pages.jsonl"])
+    def test_an_operation_stops_when_its_tab_closed_while_it_asked(self, app, cfg_root, dialogs, closed_at):
+        device = cfg_root / DEVICE_DIR
+        dialogs.texts = ["pages.jsonl"]
+        dialogs.answers = ["confirm"]
+
+        def meanwhile(title):
+            if title == closed_at:
+                app.tabs.close_device("test_device")
+
+        dialogs.on_ask = meanwhile
+
+        app.files.rename(str(device / "editor.jsonl"))
+
+        assert (device / "editor.jsonl").is_file() and not (device / "pages.jsonl").exists()
+
+    def test_a_new_file_is_not_run_from_the_boot_cmd_of_another_tab(self, app, cfg_root, dialogs):
+        # GIVEN: the tab closes while the name is asked
+        device = cfg_root / DEVICE_DIR
+        dialogs.texts = ["more.jsonl"]
+        dialogs.answers = ["confirm"]
+        dialogs.on_ask = lambda title: app.tabs.close_device("test_device") if title == "New file" else None
+
+        # WHEN
+        app.files.act("new_file", str(device))
+
+        # THEN
+        assert not (device / "more.jsonl").exists()
+        assert (device / "boot.cmd").read_text() == "run L:/editor.jsonl\n"
+
     def test_a_refused_operation_says_why_and_opens_the_line_to_change(self, app, cfg_root, dialogs):
         device = cfg_root / DEVICE_DIR
         dialogs.answers = ["open:0"]

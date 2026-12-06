@@ -5,7 +5,9 @@ New files and folders, rename, move and delete in the Files view of the window i
 afterwards, like after any other change of the files.
 
 A question waits in an event loop, so the plan is made again after each answer: the files or the draft may have changed
-meanwhile (a tab closed, a file saved), and what was possible may not be anymore.
+meanwhile (a tab closed, a file saved), and what was possible may not be anymore. An operation also stops when the active
+tab changed meanwhile: what it asked (the device whose boot.cmd runs a new file, the folders to move to) was about the
+other one.
 """
 
 import logging
@@ -41,6 +43,7 @@ from openhasp_config_manager.gui.quick.window.dialogs import CANCEL, Button
 
 if TYPE_CHECKING:
     from openhasp_config_manager.gui.quick.app import App
+    from openhasp_config_manager.gui.quick.shared.tabs import Tab
     from openhasp_config_manager.openhasp_client.model.device import Device
 
 log = logging.getLogger(__name__)
@@ -118,18 +121,19 @@ class FileActions:
         return None if tab is None else tab.device
 
     def new_file(self, folder: Path):
+        tab = self._app.tabs.active
         default = "new.yaml" if folder.resolve() == self._files.root else "new.jsonl"
         name = self._ask_name("New file", "Name of the new file (.jsonl, .cmd or .yaml):", default)
-        if name is None:
+        if name is None or not self._still(tab):
             return
-        # asked after the name: the tab may have changed meanwhile
         device = self._device()
         boot = None if device is None else Path(device.path, "boot.cmd")
         # whether boot.cmd runs it is only asked for a page file
         if boot is None or not name.endswith(".jsonl") or not boot.is_file():
-            self._run(f"New file {name}", lambda _run: plan_create(self._files, folder, name), confirm=None, open_new=True)
+            self._run(tab, f"New file {name}", lambda _run: plan_create(self._files, folder, name), None, open_new=True)
             return
         self._run(
+            tab,
             f"New file {name}",
             lambda run: plan_create(self._files, folder, name, run_from=boot if run else None),
             confirm="Create",
@@ -138,16 +142,21 @@ class FileActions:
         )
 
     def new_folder(self, parent: Path):
+        tab = self._app.tabs.active
         name = self._ask_name("New folder", "Name of the new folder:", "new_folder")
-        if name is not None:
-            self._run(f"New folder {name}", lambda _run: plan_create(self._files, parent, name), confirm=None)
+        if name is not None and self._still(tab):
+            self._run(tab, f"New folder {name}", lambda _run: plan_create(self._files, parent, name), confirm=None)
 
     def rename(self, path: Path):
+        tab = self._app.tabs.active
         name = self._ask_name("Rename", f"New name of {path.name}:", path.name)
-        if name is not None and name != path.name:
-            self._run(f"Rename {path.name}", lambda _run: plan_move(self._files, path, path.parent / name), confirm="Rename")
+        if name is not None and name != path.name and self._still(tab):
+            self._run(
+                tab, f"Rename {path.name}", lambda _run: plan_move(self._files, path, path.parent / name), confirm="Rename"
+            )
 
     def move(self, path: Path):
+        tab = self._app.tabs.active
         device = self._device()
         if device is None:
             return
@@ -158,12 +167,13 @@ class FileActions:
             return
         names = [folder_name(files, target) for target in targets]
         name = self._app.asker.choose("Move", f"Move {path.name} to:", names)
-        if name is not None:
+        if name is not None and self._still(tab):
             target = targets[names.index(name)] / path.name
-            self._run(f"Move {path.name}", lambda _run: plan_move(self._files, path, target), confirm="Move")
+            self._run(tab, f"Move {path.name}", lambda _run: plan_move(self._files, path, target), confirm="Move")
 
     def delete(self, path: Path):
-        self._run(f"Delete {path.name}", lambda _run: plan_delete(self._files, path), confirm="Move to trash")
+        tab = self._app.tabs.active
+        self._run(tab, f"Delete {path.name}", lambda _run: plan_delete(self._files, path), confirm="Move to trash")
 
     # --- internals ---
 
@@ -171,8 +181,13 @@ class FileActions:
         name = self._app.asker.ask_text(title, label, default)
         return None if name is None else name.strip()
 
+    def _still(self, tab: Optional["Tab"]) -> bool:
+        """:return: whether the tab an operation started in is still the active one (a question waited meanwhile)"""
+        return self._app.tabs.active is tab
+
     def _run(
         self,
+        tab: Optional["Tab"],
         title: str,
         build: Callable[[bool], FilePlan],
         confirm: Optional[str],
@@ -181,6 +196,7 @@ class FileActions:
     ):
         """
         Make the plan, show it and ask (unless `confirm` is None), carry it out, and let the editor follow it.
+        :param tab: the active tab when the operation started: it stops if another one is active after the question
         :param title: what is done, e.g. "Delete page.jsonl", for the dialogs
         :param build: makes the plan, with the option of the check box (True without one)
         :param confirm: the text of the button that carries it out
@@ -197,7 +213,7 @@ class FileActions:
                 answer, option = self._app.asker.ask_checked(plan.description, text, buttons, check, checked=True)
             else:
                 answer, option = self._app.asker.ask(plan.description, text, buttons), True
-            if answer != CONFIRM:
+            if answer != CONFIRM or not self._still(tab):
                 return
             # the files or the draft may have changed while the question waited
             plan = self._plan(title, build, option)
