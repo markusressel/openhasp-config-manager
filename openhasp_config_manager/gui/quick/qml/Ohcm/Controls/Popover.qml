@@ -2,6 +2,8 @@
 // grows in. Escape or a press outside closes it; the focus goes back to the anchor then, unless it went elsewhere.
 // The anchor is its parent. A press on the anchor doesn't close the popover itself: the anchor opens and closes it with
 // `toggle()`. Otherwise the press would close it and the click that follows would open it again.
+// What it shows is its children (built with it) or `content`: a component built when it first opens and kept after, so a
+// popover that is never opened costs nothing. Ids inside `content` can't be reached from outside it (`contentBody` can).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -12,9 +14,14 @@ Popup {
     property Item anchor: null
     property string title: ""
     default property alias body: column.data
+    // built when the popover first opens, below its children
+    property Component content: null
+    // the item of `content` once it is built
+    readonly property Item contentBody: bodyLoader.item
+    property bool built: false
     // buttons at the right of the title, e.g. one that reads again what the popover shows
     property alias titleActions: titleActions.data
-    property real preferredWidth: 360
+    property real preferredWidth: Theme.size.popoverWidth
 
     // the window's layer of popups, which the place is worked out in
     readonly property Item stage: Overlay.overlay
@@ -23,6 +30,8 @@ Popup {
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside | Popup.CloseOnPressOutsideParent
     padding: Theme.space.m
     width: Math.min(preferredWidth, stage ? stage.width - 2 * Theme.space.s : preferredWidth)
+
+    onAboutToShow: built = true
 
     function toggle() {
         if (visible)
@@ -73,6 +82,14 @@ Popup {
                 id: titleActions
                 spacing: Theme.space.xs
             }
+        }
+        Loader {
+            id: bodyLoader
+            objectName: "popover_content"
+            Layout.fillWidth: true
+            active: popover.built && popover.content !== null
+            visible: active
+            sourceComponent: popover.content
         }
     }
 }

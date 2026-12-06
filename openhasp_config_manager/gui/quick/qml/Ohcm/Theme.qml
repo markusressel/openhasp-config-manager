@@ -18,6 +18,9 @@ QtObject {
     readonly property var iconSize: backend.iconSize
     readonly property var dot: backend.dot
     readonly property int focusWidth: backend.focusWidth
+    readonly property int borderWidth: backend.borderWidth
+    // the family of the font of code, logs and keys
+    readonly property string codeFont: backend.codeFont
     readonly property real disabledOpacity: backend.disabledOpacity
     readonly property int placeholderDelay: backend.placeholderDelay
     readonly property int tipDelay: backend.tipDelay

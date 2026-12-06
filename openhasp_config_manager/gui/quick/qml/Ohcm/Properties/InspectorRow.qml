@@ -15,7 +15,7 @@ Item {
     required property var row
     required property QtObject inspector
     property int labelWidth: Theme.controlHeight * 4
-    property HelpCard help: null
+    property HelpPopup help: null
 
     objectName: "row_" + key.substring(key.indexOf("/") + 1)
     implicitHeight: loader.item ? loader.item.height : 0

@@ -45,7 +45,7 @@ class Asker(Protocol):
         self, title: str, text: str, buttons: Sequence[Button], check: str, checked: bool = False, detail: str = ""
     ) -> tuple[str, bool]: ...
 
-    def ask_text(self, title: str, label: str, default: str = "") -> Optional[str]: ...
+    def ask_text(self, title: str, label: str, default: str = "", selected: Optional[int] = None) -> Optional[str]: ...
 
     def choose(self, title: str, label: str, options: Sequence[str], current: int = 0) -> Optional[str]: ...
 
@@ -69,6 +69,8 @@ def _empty() -> dict[str, Any]:
         # of "text": the label of the field and its text; of "choice": the options and the index chosen
         "label": "",
         "value": "",
+        # of "text": how much of the text is selected when it shows (from its start), -1 for nothing
+        "selected": -1,
         "options": [],
         "current": 0,
     }
@@ -112,9 +114,14 @@ class Dialogs(QObject):
         answer, shown = self._show(title=title, text=text, buttons=buttons, detail=detail, check=check, checked=checked)
         return answer, shown["checked"]
 
-    def ask_text(self, title: str, label: str, default: str = "") -> Optional[str]:
-        """Asks for a text: the text, None if cancelled."""
-        answer, shown = self._show(title=title, buttons=OK_CANCEL, kind="text", label=label, value=default)
+    def ask_text(self, title: str, label: str, default: str = "", selected: Optional[int] = None) -> Optional[str]:
+        """
+        Asks for a text: the text, None if cancelled. The field shows `default` with its first `selected` characters
+        selected (e.g. the name of a file without its extension); None: nothing, the cursor at its end.
+        """
+        answer, shown = self._show(
+            title=title, buttons=OK_CANCEL, kind="text", label=label, value=default, selected=-1 if selected is None else selected
+        )
         return shown["value"] if answer == OK else None
 
     def choose(self, title: str, label: str, options: Sequence[str], current: int = 0) -> Optional[str]:

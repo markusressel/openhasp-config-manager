@@ -109,7 +109,7 @@ Popover {
                     GradientStop { position: 0; color: Qt.hsva(0, 0, 1, 1) }
                     GradientStop { position: 1; color: Qt.hsva(picker.hue, 1, 1, 1) }
                 }
-                border.width: activeFocus ? Theme.focusWidth : 1
+                border.width: activeFocus ? Theme.focusWidth : Theme.borderWidth
                 border.color: activeFocus ? Theme.colors.focus : Theme.colors.control_border
                 Rectangle {
                     anchors.fill: parent
@@ -153,7 +153,7 @@ Popover {
                 height: Theme.controlHeight / 2
                 radius: Theme.radius.small
                 activeFocusOnTab: true
-                border.width: activeFocus ? Theme.focusWidth : 1
+                border.width: activeFocus ? Theme.focusWidth : Theme.borderWidth
                 border.color: activeFocus ? Theme.colors.focus : Theme.colors.control_border
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -308,7 +308,7 @@ Popover {
             anchors.margins: -1
             radius: width / 2
             color: "transparent"
-            border.width: 1
+            border.width: Theme.borderWidth
             border.color: Qt.hsva(0, 0, 0, 1)
         }
     }

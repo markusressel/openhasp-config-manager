@@ -170,6 +170,8 @@ class TestDeployProblems:
         assert app.toolWindows.isOpen("devices_dock")
         assert window.text("deployProblemsTitle") == f"Can't deploy {TEST_DEVICE}"
         assert window.text("deployProblemLocation_0") == f"{DEVICE_DIR}/vars.yaml:1"
+        # the message can be selected and copied, as in the dialog of the widget window
+        assert window.item("deployProblem_0").property("selectByMouse") is True
         window.settle()
         window.grab(shot(f"deploy_problems_{mode}.png"))
 

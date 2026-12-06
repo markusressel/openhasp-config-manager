@@ -436,6 +436,23 @@ states, fields and popups in the style; Markus looks at it.
   unfold 8.5 / 8.4 ms, fold all 65-70 ms, unfold all 230-240 ms, keystroke 9.8 / 13.1 / 15.4 ms (mean / p95 / max), undo /
   redo 6-8 / 6-8 ms. In the review: the color picker moved to `Ohcm.Controls` and opens on Ctrl+click on a color in the
   text too (and from the context menu), and the Page JSONL takes its colors from `syntax_color` of the highlighter.
+- 2026-12-06: Phase 3, part B, the polish list (branch `qt-quick/phase-3-polish`). Tokens: `Theme.codeFont` (Roboto Mono
+  if installed, else the fixed font of the system), `borderWidth` and the sizes the style had as literals, a maximum
+  width of the ToolTip. Popovers (`content: Component`), the ActionMenu, the suggestions of `TemplateField`, the context
+  menu of the text, `CompletionList`, `HoverCard` and `UsagesPopover` are built when they first open, and kept
+  (`tests/gui/quick/code/probe_building.py`): opening a code tab makes 180 objects in about 19 ms instead of 571 in
+  26-30 ms, selecting a button (the properties) 143 in 5 ms instead of 207 in 6.3 ms; opening a device is unchanged
+  (210 objects, 47 ms). One `HelpCard` in `Ohcm.Controls` (the properties show it in `HelpPopup`), and
+  `SelectableText` for texts to copy (the problems of a deployment, the help cards). Keyboard: `PageSegments` and the
+  Live preview button of a device row take the focus, Shift+F1 is in the Keys popover, PageUp/PageDown in the Files
+  tree, and the Tab order goes left rail, left views, center, bottom views, right views, right rail, bottom rail. Number
+  fields apply as they are typed (one undo step per field, Esc goes back to the number before). The preview snaps only
+  with one object selected, and a floating bar counts as not over the plate. Files: the eye of *Show all files*
+  switches, rename selects the stem, the chevron of a row takes the right click and toggles once on a double click.
+  Banners grow without the margins jumping. The code editor: the completion follows deletions, Shift+Tab with the list
+  open doesn't indent, the gutter row folds, the usages are grouped by file and in the syntax colors (the markup shared
+  with the widget window in `gui/qtcore/usage_markup.py`), `CodeSync` checks the page editor shows the draft, the mouse
+  buttons back/forward work over the whole view, and the selection can be dragged to move it.
 - 2026-12-06: Phase 3, part A (branch `qt-quick/phase-3-flows`): flows of the whole window in `tests/gui/quick/flows/`
   (real input through `Ui` on a copy of the test config with two devices and a part: tabs, selection, edits with undo/redo
   from every part, drag, the picker into the target file, save/revert/deploy, deploy problems that open the code, changes on

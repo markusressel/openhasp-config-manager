@@ -104,7 +104,7 @@ class FilesBackend(PartBackend):
         app.toolWindows.provide_actions(
             VIEW,
             [
-                HeaderAction(SHOW_ALL, "eye-outline", "Show the files the plate never uses too"),
+                HeaderAction(SHOW_ALL, "eye-off-outline", "Show the files the plate never uses too", checked_icon="eye-outline"),
                 HeaderAction(LEGEND, "information-outline", "What the colors and the second column mean"),
             ],
         )

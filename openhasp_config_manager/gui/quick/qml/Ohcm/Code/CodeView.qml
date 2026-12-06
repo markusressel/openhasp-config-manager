@@ -17,6 +17,13 @@ PartScope {
 
     part: "code"
 
+    // the back and forward buttons of the mouse go through the jumps anywhere over the view, as in the widget window
+    TapHandler {
+        objectName: "codeBackForward"
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onTapped: (point, button) => button === Qt.BackButton ? view.code.goBack() : view.code.goForward()
+    }
+
     Component.onCompleted: code.setDark(Theme.dark)
     Connections {
         target: Theme

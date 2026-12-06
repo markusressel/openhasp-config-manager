@@ -23,7 +23,7 @@ Rectangle {
                            below + height > area.height ? message.top - Theme.space.xs - height : below))
     radius: Theme.radius.medium
     color: Theme.colors.raised
-    border.width: 1
+    border.width: Theme.borderWidth
     border.color: Theme.colors.border
 
     Label {

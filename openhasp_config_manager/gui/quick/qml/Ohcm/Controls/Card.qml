@@ -16,7 +16,7 @@ Rectangle {
     implicitHeight: column.implicitHeight + 2 * padding
     radius: Theme.radius.large
     color: Theme.colors.raised
-    border.width: picked || problem ? Theme.focusWidth : 1
+    border.width: picked || problem ? Theme.focusWidth : Theme.borderWidth
     border.color: problem ? Theme.colors.error : picked ? Theme.colors.accent : Theme.colors.border
     Behavior on color { ColorFade {} }
     Behavior on border.color { ColorFade {} }

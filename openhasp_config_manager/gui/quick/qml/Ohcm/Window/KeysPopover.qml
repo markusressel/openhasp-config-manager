@@ -14,7 +14,7 @@ Popover {
     title: "Keyboard shortcuts"
     preferredWidth: 2 * Theme.size.dialogWidth
 
-    GridLayout {
+    content: GridLayout {
         Layout.fillWidth: true
         columns: 2
         columnSpacing: Theme.space.xl
@@ -56,6 +56,7 @@ Popover {
                             Layout.preferredWidth: Math.round(Theme.size.dialogWidth * 0.5)
                             Layout.alignment: Qt.AlignTop
                             text: modelData.keys
+                            font.family: Theme.codeFont
                             wrapMode: Text.Wrap
                         }
                         Label {

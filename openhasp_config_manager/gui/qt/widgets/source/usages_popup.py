@@ -1,27 +1,24 @@
-import html
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional
 
 from PyQt6.QtCore import QPoint, Qt
-from PyQt6.QtGui import QColor, QFontDatabase, QPalette
+from PyQt6.QtGui import QFontDatabase, QPalette
 from PyQt6.QtWidgets import QFrame, QLabel, QSplitter, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-from openhasp_config_manager.gui.domain.source.syntax import Language, TokenKind, language_of, tokenize_line
+from openhasp_config_manager.gui.domain.source.syntax import Language, language_of
+from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.domain.variables.usage_preview import UsagePreview, group_by_file, preview_of
 from openhasp_config_manager.gui.domain.variables.usages import Usage
-from openhasp_config_manager.gui.qt.widgets.code_editor.highlighter import syntax_color
+from openhasp_config_manager.gui.qt.theme import current_mode
+from openhasp_config_manager.gui.qtcore import usage_markup
+from openhasp_config_manager.gui.qtcore.usage_markup import MarkupColors
+from openhasp_config_manager.gui.qtcore.usage_markup import blend as _blend
+from openhasp_config_manager.gui.qtcore.usage_markup import contrast as _contrast  # noqa: F401 (tests)
+from openhasp_config_manager.gui.qtcore.usage_markup import readable_on as _readable_on  # noqa: F401 (tests)
 
 # the lines of code shown before and after the usage in the preview
 _CONTEXT_LINES = 6
-# the characters of a line that are shown in the preview; the rest is cut off, around the usage
-_LINE_WIDTH = 160
-_BEFORE_USAGE = 50
-# the characters of the line of a usage in the list
-_LIST_WIDTH = 100
 _WIDTH = 820
-# the contrast of text on the mark of the usage (WCAG: 4.5 for normal text, 3 for large text)
-_MIN_CONTRAST = 4.5
-_MARK_STRENGTH = 0.35
 _SELECTION_STRENGTH = 0.2
 _HEIGHT = 520
 _MAX_SCREEN_SHARE = 0.7
@@ -29,119 +26,25 @@ _MAX_SCREEN_SHARE = 0.7
 _USAGE_ROLE = Qt.ItemDataRole.UserRole
 
 
-def _blend(color: QColor, over: QColor, alpha: float) -> QColor:
-    return QColor(
-        round(color.red() * alpha + over.red() * (1 - alpha)),
-        round(color.green() * alpha + over.green() * (1 - alpha)),
-        round(color.blue() * alpha + over.blue() * (1 - alpha)),
+def _colors(palette: QPalette) -> MarkupColors:
+    """The colors of the markup in the theme of the window (`gui/qtcore/usage_markup.py` makes the markup)."""
+    return MarkupColors.of(
+        palette.color(QPalette.ColorRole.Text),
+        palette.color(QPalette.ColorRole.PlaceholderText),
+        palette.color(QPalette.ColorRole.Highlight),
+        palette.color(QPalette.ColorRole.Base),
+        current_mode() == ThemeMode.DARK,
     )
-
-
-def _luminance(color: QColor) -> float:
-    def linear(channel: int) -> float:
-        value = channel / 255
-        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
-
-    return 0.2126 * linear(color.red()) + 0.7152 * linear(color.green()) + 0.0722 * linear(color.blue())
-
-
-def _contrast(first: QColor, second: QColor) -> float:
-    """:return: the WCAG contrast ratio of two colors, from 1 to 21"""
-    lighter, darker = sorted((_luminance(first), _luminance(second)), reverse=True)
-    return (lighter + 0.05) / (darker + 0.05)
-
-
-def _readable_on(color: QColor, background: QColor, text: QColor) -> QColor:
-    """:return: the color if it can be read on the background, else the text color, else black or white"""
-    for candidate in (color, text):
-        if _contrast(candidate, background) >= _MIN_CONTRAST:
-            return candidate
-    return max((QColor("black"), QColor("white")), key=lambda option: _contrast(option, background))
-
-
-def _span(text: str, color: str, background: str = "", bold: bool = False) -> str:
-    style = f"color:{color};"
-    if background:
-        style += f"background-color:{background};"
-    if bold:
-        style += "font-weight:bold;"
-    return f'<span style="{style}">{html.escape(text)}</span>'
-
-
-def _line_html(
-    line: str,
-    language: Language,
-    palette: QPalette,
-    mark: Optional[Tuple[int, int]],
-    start: int = 0,
-    end: Optional[int] = None,
-) -> str:
-    """
-    :param mark: where in the line the usage is (column, length)
-    :param start: where the shown part of the line starts
-    :param end: where the shown part of the line ends
-    :return: a part of a line as syntax highlighted HTML, with the usage marked
-    """
-    end = len(line) if end is None else end
-    muted = palette.color(QPalette.ColorRole.PlaceholderText).name()
-    mark_background = _blend(
-        palette.color(QPalette.ColorRole.Highlight), palette.color(QPalette.ColorRole.Base), _MARK_STRENGTH
-    )
-    tokens = tokenize_line(line, language)
-    bounds = {start, end}
-    for token in tokens:
-        bounds.update((token.start, token.end))
-    if mark is not None:
-        bounds.update((mark[0], mark[0] + mark[1]))
-
-    parts = [_span("…", muted)] if start > 0 else []
-    edges = sorted(edge for edge in bounds if start <= edge <= end)
-    for left, right in zip(edges, edges[1:]):
-        token = next((token for token in tokens if token.start <= left < token.end), None)
-        color = palette.color(QPalette.ColorRole.Text)
-        if token is not None:
-            color = syntax_color(TokenKind.STRING if token.kind == TokenKind.COLOR else token.kind)
-        marked = mark is not None and mark[0] <= left < mark[0] + mark[1]
-        if marked:
-            color = _readable_on(color, mark_background, palette.color(QPalette.ColorRole.Text))
-        parts.append(_span(line[left:right], color.name(), mark_background.name() if marked else "", marked))
-    if end < len(line):
-        parts.append(_span("…", muted))
-    return "".join(parts)
-
-
-def _shown_part(line: str, column: int, width: int) -> Tuple[int, int]:
-    """:return: the start and end of the part of a line that is shown: the start of the line, or around the usage if it is cut"""
-    start = max(0, column - _BEFORE_USAGE) if len(line) > width else 0
-    return start, min(len(line), start + width)
 
 
 def preview_html(preview: UsagePreview, language: Language, palette: QPalette) -> str:
     """:return: the lines of a preview as syntax highlighted HTML, with the usage marked and its line in a lighter background"""
-    muted = palette.color(QPalette.ColorRole.PlaceholderText).name()
-    line_background = _blend(palette.color(QPalette.ColorRole.Text), palette.color(QPalette.ColorRole.Base), 0.08).name()
-    number_width = len(str(preview.first_line + len(preview.lines) - 1))
-
-    rows = []
-    for index, line in enumerate(preview.lines):
-        is_usage = index == preview.index
-        start, end = _shown_part(line, preview.column, _LINE_WIDTH) if is_usage else (0, min(len(line), _LINE_WIDTH))
-        mark = (preview.column, preview.length) if is_usage else None
-        number = _span(f"{preview.first_line + index:>{number_width}}  ", muted)
-        background = f"background-color:{line_background};" if is_usage else ""
-        code = _line_html(line, language, palette, mark, start, end)
-        rows.append(f'<div style="white-space:pre;{background}">{number}{code}</div>')
-    return "".join(rows)
+    return usage_markup.preview_html(preview, language, _colors(palette))
 
 
 def usage_html(usage: Usage, line: str, language: Language, palette: QPalette) -> str:
     """:return: the row of a usage in the list: its position, and its line without indentation with the usage marked"""
-    indent = len(line) - len(line.lstrip())
-    code = line[indent:]
-    column = max(0, usage.column - indent)
-    start, end = _shown_part(code, column, _LIST_WIDTH)
-    position = _span(f"{usage.line}:{usage.column + 1}".ljust(8), palette.color(QPalette.ColorRole.PlaceholderText).name())
-    return f'<span style="white-space:pre;">{position}{_line_html(code, language, palette, (column, usage.length), start, end)}</span>'
+    return usage_markup.usage_html(usage, line, language, _colors(palette))
 
 
 class UsagesPopup(QFrame):

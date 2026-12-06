@@ -4,5 +4,5 @@ PageJsonlView 1.0 PageJsonlView.qml
 InspectorRow 1.0 InspectorRow.qml
 PropertyField 1.0 PropertyField.qml
 TemplateField 1.0 TemplateField.qml
-HelpCard 1.0 HelpCard.qml
+HelpPopup 1.0 HelpPopup.qml
 IconPicker 1.0 IconPicker.qml

@@ -44,7 +44,7 @@ T.Menu {
     }
 
     background: PopupBackground {
-        implicitWidth: 200
+        implicitWidth: Theme.size.menuWidth
     }
 
     T.Overlay.modal: PopupScrim {}

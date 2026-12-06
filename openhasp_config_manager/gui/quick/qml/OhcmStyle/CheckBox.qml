@@ -24,7 +24,7 @@ T.CheckBox {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: Theme.radius.small
         color: control.checkState !== Qt.Unchecked ? Theme.colors.accent : Theme.colors.sunken
-        border.width: control.visualFocus ? Theme.focusWidth : 1
+        border.width: control.visualFocus ? Theme.focusWidth : Theme.borderWidth
         // the ring of a box that is on is not the accent of its fill, or it would vanish
         border.color: control.visualFocus ? (control.checkState !== Qt.Unchecked ? Theme.colors.on_accent : Theme.colors.focus)
             : control.checkState !== Qt.Unchecked ? Theme.colors.accent : Theme.colors.control_border

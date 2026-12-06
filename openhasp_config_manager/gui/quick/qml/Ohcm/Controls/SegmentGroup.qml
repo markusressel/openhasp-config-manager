@@ -18,7 +18,7 @@ Rectangle {
     implicitHeight: Theme.controlHeight
     radius: Theme.radius.medium
     color: Theme.colors.raised
-    border.width: 1
+    border.width: Theme.borderWidth
     border.color: Theme.colors.control_border
 
     Rectangle {

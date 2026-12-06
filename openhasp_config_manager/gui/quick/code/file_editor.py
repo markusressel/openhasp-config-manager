@@ -923,13 +923,21 @@ class FileEditor(QObject):
             return False
         return True
 
-    @pyqtSlot(str)
-    def typed(self, text: str):
-        """QML: the item took a key that wrote `text`: the completion follows (after the item changed the text)."""
+    @pyqtSlot(str, int)
+    def typed(self, text: str, key: int = 0):
+        """
+        QML: the item took a key that wrote `text` (or deleted, `key`): the completion follows, after the item changed
+        the text.
+        """
         if text and (text.isalnum() or text in '_."{%'):
             # an open list follows what is typed, also one that Ctrl+Space opened
             self.show_completion(force=self._completion is not None)
-        elif self._completion is not None:
+        elif self._completion is None:
+            return
+        elif key in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete):
+            # it follows what is left of the prefix, and closes once the prefix is gone
+            self.show_completion()
+        else:
             self.hide_completion()
 
     def _type_over(self, char: str) -> bool:
@@ -1209,6 +1217,41 @@ class FileEditor(QObject):
         self.end_flash()
         self.hide_hover()
         self.hide_completion()
+
+    # --- dragging text (the TextEdit of QML can't: `FileEditorView.qml` drags, these do the rest) ---
+
+    @pyqtSlot(float, float, result=bool)
+    def overSelection(self, x: float, y: float) -> bool:
+        """QML: whether a point of the text is over a character of the selection (a press there drags it)."""
+        start, end = sorted(self.selection)
+        if self.view is None or start == end:
+            return False
+        position = self._hit(x, y)
+        rect = self.view.rectangle(position)
+        if not rect.top() <= y < rect.bottom():
+            return False
+        char = position if x >= rect.left() else position - 1
+        view_start, view_end = self.folded.to_view_range(start, end)
+        return view_start <= char < view_end
+
+    @pyqtSlot(float, float, result=QRectF)
+    def dropCaret(self, x: float, y: float) -> QRectF:
+        """QML: where dragged text would go if it were dropped at a point of the text: the rectangle of a cursor there."""
+        return QRectF() if self.view is None else self.view.rectangle(self._hit(x, y))
+
+    @pyqtSlot(float, float, bool)
+    def dropSelection(self, x: float, y: float, copy: bool):
+        """QML: the selection was dragged to a point of the text: it moves there (a copy with Ctrl), one step of the undo."""
+        if self.view is None:
+            return
+        to = self.folded.to_file(self._hit(x, y))
+        self.edit_file(text_edits.move_selection(self.text, *self.selection, to, copy))
+
+    @pyqtSlot(float, float)
+    def placeCursor(self, x: float, y: float):
+        """QML: a click on the selection without dragging it: the cursor goes there, as a click elsewhere does."""
+        if self.view is not None:
+            self.set_selection(self.folded.to_file(self._hit(x, y)))
 
     @pyqtSlot(float, float, result=bool)
     def clicked(self, x: float, y: float) -> bool:
@@ -1510,7 +1553,8 @@ class FileEditor(QObject):
             self._set_completion_state(max(current - 8, 0))
         elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Tab):
             self.chooseCompletion(current)
-        elif key == Qt.Key.Key_Escape:
+        elif key in (Qt.Key.Key_Escape, Qt.Key.Key_Backtab):
+            # Shift+Tab closes the list, it doesn't indent the line
             self.hide_completion()
         else:
             return False

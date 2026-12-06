@@ -24,7 +24,7 @@ PartScope {
 
     FontMetrics {
         id: metrics
-        font.family: "monospace"
+        font.family: Theme.codeFont
     }
 
     Label {
@@ -71,7 +71,7 @@ PartScope {
                 readOnly: true
                 selectByMouse: true
                 textFormat: TextEdit.RichText
-                font.family: "monospace"
+                font.family: Theme.codeFont
                 color: Theme.colors.text
                 selectionColor: Theme.colors.accent
                 selectedTextColor: Theme.colors.on_accent

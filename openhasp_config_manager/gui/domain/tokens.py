@@ -67,6 +67,9 @@ CONTROL_HEIGHT = 32
 FOCUS_WIDTH = 2
 """The width of the outline of the control that has the keyboard focus, in px."""
 
+BORDER_WIDTH = 1
+"""The width of the outline of a control, a card or a bar without the focus, in px."""
+
 DISABLED_OPACITY = 0.6
 """The opacity of the surface of a control that is switched off."""
 
@@ -119,6 +122,27 @@ class Size:
     """The smallest a tool window gets in either direction while its side is open."""
     CENTER_MINIMUM = 320
     """The smallest the center (the preview) gets in either direction: the tool windows give way first."""
+    BUTTON_MINIMUM = 64
+    """The narrowest a button with a text gets."""
+    FIELD_WIDTH = 160
+    """The width of a text field that has no width of its layout."""
+    TEXT_AREA_WIDTH = 200
+    COMBO_BOX_WIDTH = 140
+    SPIN_BOX_WIDTH = 120
+    MENU_WIDTH = 200
+    """The narrowest a menu (and its items) gets."""
+    ITEM_WIDTH = 100
+    """The narrowest an item of a list gets."""
+    POPOVER_WIDTH = 360
+    """The width a popover takes unless it asks for another."""
+    TOOLTIP_WIDTH = 400
+    """The widest a tooltip gets; a longer text wraps."""
+    PANE_MINIMUM = 160
+    """The narrowest the first pane of a `PaneSplit` gets (a list)."""
+    PANE_MINIMUM_MAIN = 320
+    """The narrowest the second pane of a `PaneSplit` gets (what is picked)."""
+    SPLIT_HANDLE = 6
+    """The thickness of the handle of a `SplitView`."""
 
 
 class IconSize:

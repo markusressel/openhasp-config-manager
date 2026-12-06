@@ -161,8 +161,12 @@ class CodeSync(QObject):
     # --- objects ---
 
     def _shown_session(self) -> Optional[PlateSession]:
-        """:return: the draft the active tab shows, None while it shows none (loading)"""
-        return self._loaded_session()
+        """
+        :return: the draft the page editor of the active tab shows, None while it shows none or not the draft of the tab
+            (loading: the draft of a device that is loaded again is shown only when it is ready)
+        """
+        session = self._loaded_session()
+        return session if session is not None and self._app.tabs.session is session else None
 
     def _on_objects_changed(self, *_):
         self.update_markers()

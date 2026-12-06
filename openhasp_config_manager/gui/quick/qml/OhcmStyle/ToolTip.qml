@@ -10,8 +10,10 @@ T.ToolTip {
     // on whole pixels: a tooltip at half a pixel draws its edges and text blurred
     x: parent ? Math.round((parent.width - implicitWidth) / 2) : 0
     y: parent ? Math.round(parent.height) + Theme.space.xs : 0
-    implicitWidth: Math.ceil(Math.max(implicitBackgroundWidth + leftInset + rightInset,
-                                      implicitContentWidth + leftPadding + rightPadding))
+    // a long text wraps at the widest a tooltip gets
+    implicitWidth: Math.ceil(Math.min(Theme.size.tooltipWidth,
+                                      Math.max(implicitBackgroundWidth + leftInset + rightInset,
+                                               implicitContentWidth + leftPadding + rightPadding)))
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
     margins: Theme.space.s
