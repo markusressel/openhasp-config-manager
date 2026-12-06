@@ -338,7 +338,7 @@ def describe_editor(mode: str, tabs: List[EditorTab], current: Optional[Path], c
 
 @dataclass(frozen=True)
 class PreviewTab:
-    """A tab of the preview (see `MainWindow.device_tabs`), as the state file describes it."""
+    """A tab of the preview (see `Tabs` in `gui/quick/shared/tabs.py`), as the state file describes it."""
 
     device: str
     # the part of a part tab, None for a tab of the pages of the device

@@ -7,17 +7,33 @@ collect it); from the repository root:
 """
 
 import statistics
-import sys
 import time
-from pathlib import Path
 
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QGuiApplication, QKeyEvent
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "spikes" / "qml_code_editor"))
-from spike import sample  # noqa: E402
+from tests.helpers import DEVICE_DIR
 
-from tests.helpers import DEVICE_DIR  # noqa: E402
+LINES = 5000
+
+
+def sample() -> str:
+    """A JSONL file of `LINES` lines: objects of 10 lines each, with templates and comments (Spike 2's sample)."""
+    out = []
+    for n in range(LINES // 10):
+        out += [
+            "{",
+            f'  "page": {n % 9 + 1}, "id": {n % 200 + 1}, "obj": "btn",',
+            '  "x": {{ p1b1.x + 10 }}, "y": 40,',
+            '  "w": 120, "h": 50,',
+            f'  "text": "Button {n}", // a comment',
+            '  "bg_color": "#ff8800",',
+            '  "text_font": 24,',
+            '  "radius": 8,',
+            '  "toggle": true',
+            "}",
+        ]
+    return "\n".join(out)
 
 
 def _frame(ui):
