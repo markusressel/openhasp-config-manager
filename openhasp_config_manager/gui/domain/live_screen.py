@@ -248,3 +248,12 @@ def status_text(state: ScreenshotState, now: float) -> str:
     elif state.error is not None and state.next_at is not None:
         parts.append(f"retrying in {max(0, int(state.next_at - now))} s")
     return "  ·  ".join(parts)
+
+
+def interval_label(seconds: int) -> str:
+    """:return: how an interval of `INTERVALS` is offered, e.g. "Every 30 s" ("Only after changes" for 0)"""
+    if seconds == 0:
+        return "Only after changes"
+    if seconds < 60:
+        return f"Every {seconds} s"
+    return f"Every {seconds // 60} min"

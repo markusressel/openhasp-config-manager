@@ -1,4 +1,11 @@
-from openhasp_config_manager.gui.domain.log_history import ColorDetector, LogHistory, LogLinkState, describe_link, matches
+from openhasp_config_manager.gui.domain.log_history import (
+    ColorDetector,
+    LogHistory,
+    LogLinkState,
+    describe_link,
+    link_label,
+    matches,
+)
 from openhasp_config_manager.openhasp_client.logs import parse_log_line
 from tests import TestBase
 
@@ -52,6 +59,7 @@ class TestDescribeLink(TestBase):
             text, role = describe_link(state)
             assert text
             assert role in ("hint", "success", "error")
+            assert link_label(state)
 
     def test_a_lost_connection_names_the_error(self):
         assert describe_link(LogLinkState.RECONNECTING, "reset") == ("Connection lost, trying again: reset", "error")
