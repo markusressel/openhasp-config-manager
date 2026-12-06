@@ -418,6 +418,75 @@ class TestFoldingInTheWindow:
         assert editor.cursor_line_column == (1, 2)
 
 
+class TestPreviewTabsAndJumps:
+    """Ports of `test_preview_tab_is_replaced_by_the_next_one`, `test_edited_or_opened_for_real_tabs_stay` and
+    `test_back_and_forward_buttons_follow_the_jumps` of the widget window."""
+
+    def test_a_preview_tab_is_replaced_by_the_next_one_unless_edited_or_opened_for_real(self, ui, cfg_root):
+        folder = cfg_root / DEVICE_DIR
+        for name in ("a.jsonl", "b.jsonl", "c.jsonl"):
+            (folder / name).write_text('{"page": 1, "id": 0}\n')
+        code = ui.app.code
+        code.setMode("source")
+
+        code.open_file(folder / "a.jsonl", preview=True)
+        code.open_file(folder / "b.jsonl", preview=True)
+        assert [path.name for path in code.open_files()] == ["b.jsonl"]
+
+        _type(ui, " ")
+        code.open_file(folder / "c.jsonl", preview=True)
+        code.open_file(folder / "a.jsonl", preview=True)
+        code.open_file(folder / "a.jsonl")
+        code.open_file(folder / "c.jsonl", preview=True)
+        assert [path.name for path in code.open_files()] == ["b.jsonl", "a.jsonl", "c.jsonl"]
+
+    def test_the_back_and_forward_buttons_of_the_mouse_follow_the_jumps(self, ui, page, cfg_root):
+        # GIVEN: a jump from boot.cmd to a line of the page
+        boot = cfg_root / DEVICE_DIR / "boot.cmd"
+        _open(ui, boot, 2)
+        ui.app.code.open_file(page, 3)
+        ui.settle()
+        assert ui.app.code.current_file == page
+
+        # WHEN: back
+        ui.click(_shown_text(ui), button=Qt.MouseButton.BackButton)
+
+        # THEN: the place the jump came from
+        assert ui.app.code.current_file == boot.resolve()
+        assert ui.app.code.location.line == 2
+
+        # WHEN: forward
+        ui.click(_shown_text(ui), button=Qt.MouseButton.ForwardButton)
+
+        # THEN
+        assert ui.app.code.current_file == page
+        assert ui.app.code.location.line == 3
+
+
+def _shown_text(ui):
+    """The text of the tab that shows (each open tab has one)."""
+    return next(item for item in ui.items("textEdit") if item.isVisible())
+
+
+class TestSaveWithADraft:
+    def test_saving_with_a_changed_draft_offers_the_reload_banner(self, ui, page):
+        """The port of the widget window's test of the same name (`tests/gui/source_editor_window_test.py`)."""
+        # GIVEN: the draft has a change, and the text of its file another one
+        session = ui.app.tabs.session
+        session.set_source_value(find_object(session, 1), "x", 20)
+        editor = _open(ui, page)
+        editor.replace_text(PAGE.replace('"x": 10', '"x": 55'))
+
+        # WHEN: Ctrl+S in the text
+        ui.focus("textEdit")
+        ui.key(Qt.Key.Key_S, CTRL)
+
+        # THEN: the file is written, the draft keeps its change and offers to reload
+        assert '"x": 55' in page.read_text()
+        assert ui.app.tabs.diskChanges.shown
+        assert find_object(ui.app.tabs.session, 1)["x"] == 20
+
+
 class TestProblems:
     def test_the_problems_are_looked_for_once_the_text_shows(self, make_window, cfg_root):
         """Not while it loads: in a thread, the check would hold up every call of QML into Python (a third of the load)."""
