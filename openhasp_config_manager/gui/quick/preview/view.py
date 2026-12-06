@@ -115,11 +115,6 @@ class PlateView(QObject):
         self._message_timer = QTimer(self)
         self._message_timer.setSingleShot(True)
         self._message_timer.timeout.connect(self.hide_message)
-        # dimming and focus follow the editor once its signals of a change are through (see `_on_dimming_changed`)
-        self._restyle_timer = QTimer(self)
-        self._restyle_timer.setSingleShot(True)
-        self._restyle_timer.setInterval(0)
-        self._restyle_timer.timeout.connect(self._restyle)
         # click feedback in Interact mode, painted on top of the plate
         self._ripples: List[Ripple] = []
         self._ripple_timer = QTimer(self)
@@ -133,8 +128,8 @@ class PlateView(QObject):
             (editor.selectionChanged, self.changed),
             (editor.modeChanged, self._on_mode_changed),
             (editor.snapChanged, self.changed),
-            (editor.dimmingChanged, self._on_dimming_changed),
-            (editor.partChanged, self._on_dimming_changed),
+            (editor.dimmingChanged, self._restyle),
+            (editor.partChanged, self._restyle),
             (editor.fitRequested, self.fit),
             (editor.messageRequested, self._on_message_requested),
             (editor.pageChanged, self.changed),
@@ -145,15 +140,15 @@ class PlateView(QObject):
 
     def stop(self):
         """The tab closed: the editor is gone with it."""
-        for timer in (self._message_timer, self._ripple_timer, self._restyle_timer, self.host._touch_timer):
+        for timer in (self._message_timer, self._ripple_timer, self.host._touch_timer):
             timer.stop()
         for signal, slot in (
             (self.editor.objectsChanged, self._on_objects_changed),
             (self.editor.selectionChanged, self.changed),
             (self.editor.modeChanged, self._on_mode_changed),
             (self.editor.snapChanged, self.changed),
-            (self.editor.dimmingChanged, self._on_dimming_changed),
-            (self.editor.partChanged, self._on_dimming_changed),
+            (self.editor.dimmingChanged, self._restyle),
+            (self.editor.partChanged, self._restyle),
             (self.editor.fitRequested, self.fit),
             (self.editor.messageRequested, self._on_message_requested),
             (self.editor.pageChanged, self.changed),
@@ -223,14 +218,8 @@ class PlateView(QObject):
         self._set_cursor(Qt.CursorShape.ArrowCursor)
         self.host.set_editing(self.editor.edit_mode)
 
-    def _on_dimming_changed(self):
-        # The editor reports this also in the middle of a change, before its page is built again (a part tab whose
-        # instance is gone asks the draft about objects it doesn't have anymore): restyle once the change is through.
-        self._restyle_timer.start()
-
     def _restyle(self):
         """Dim and hide the objects as the editor says (part mode, the highlighted file) and update which can be dragged."""
-        self._restyle_timer.stop()
         self.host.set_dimmed_predicate(self.editor.is_dimmed)
         self.host.refresh_flags()
         self._apply_focus()

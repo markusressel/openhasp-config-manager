@@ -77,3 +77,16 @@ def test_each_tab_keeps_its_zoom_and_a_closed_tab_its_view_goes(ui, part_tab):
     tabs.close(tab.id)
     ui.settle()
     assert preview.view_of(tab.editor) is None and preview.view.editor is pages.editor
+
+
+def test_a_revert_in_a_part_tab_shows_the_instance_of_the_new_draft(ui, part_tab):
+    _, tab = part_tab
+    view = ui.app.preview.view
+
+    # WHEN: the draft is loaded anew (an exception of a slot would fail the test)
+    ui.app.tabs.reload_draft()
+    ui.settle()
+
+    # THEN: the items are those of the new draft, only the instance shown
+    assert view.editor is tab.editor and _shown(view) == [20, 21]
+    assert all(any(item.obj_data is obj for obj in tab.editor.page_objects) for item in view.host.editable_items())
