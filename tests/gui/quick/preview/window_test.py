@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 
@@ -125,3 +125,30 @@ def test_the_plate_looks_like_the_widget_preview(ui, page):
 
     assert image.size() == widget.size()
     assert image.convertToFormat(widget.format()) == widget
+
+
+def test_tab_goes_through_the_object_types_and_shows_the_one_it_reaches(ui):
+    ui.window.resize(900, 520)
+    ui.app.commands.trigger("edit_mode")
+    ui.settle()
+    buttons = [item for item in ui.all_items() if item.objectName().startswith("addObject_")]
+    first, last = buttons[0], buttons[-1]
+    first.forceActiveFocus(Qt.FocusReason.TabFocusReason)
+    ui.settle()
+
+    # WHEN: Tab down to the last type
+    for _ in range(len(buttons) - 1):
+        ui.key(Qt.Key.Key_Tab)
+    ui.settle()
+
+    # THEN: it has the focus, inside the visible part of the list
+    assert last.hasActiveFocus()
+    flickable = last.parentItem().parentItem().parentItem()
+    top = last.mapToItem(flickable, QPointF(0, 0)).y()
+    assert 0 <= top and top + last.height() <= flickable.height()
+
+    # WHEN: Space presses it
+    count = len(ui.app.tabs.editor.page_objects)
+    ui.key(Qt.Key.Key_Space)
+    ui.settle()
+    assert len(ui.app.tabs.editor.page_objects) == count + 1

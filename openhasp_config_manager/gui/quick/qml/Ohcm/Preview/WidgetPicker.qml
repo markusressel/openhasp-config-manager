@@ -69,6 +69,15 @@ Item {
                     ToolTip.text: "Add a " + modelData.title.toLowerCase() + " (" + modelData.type + ") to the page: "
                         + modelData.description.toLowerCase()
                     onClicked: picker.preview.addObject(modelData.type)
+                    // Tab reaches a button below or above the visible part of the list: scroll it into view
+                    onActiveFocusChanged: {
+                        if (!activeFocus)
+                            return
+                        if (y < list.contentY)
+                            list.contentY = Math.round(y)
+                        else if (y + height > list.contentY + list.height)
+                            list.contentY = Math.round(Math.min(y + height - list.height, list.contentHeight - list.height))
+                    }
 
                     contentItem: Row {
                         spacing: Theme.space.s
