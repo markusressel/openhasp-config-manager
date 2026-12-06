@@ -396,5 +396,15 @@ states, fields and popups in the style; Markus looks at it.
   `ScreenshotScheduler` per open device as a `ScreenImage`, a `QQuickPaintedItem` registered as `OhcmDevicesNative`),
   and the Logs view (a log per open device as `LogLines`, a list model that appends and drops the oldest, plain `Text`
   per part of a line; streams only while the view is open; filter, Follow, Clear, enabling the colors). New in
-  `gui/domain`: `live_screen.interval_label`, `log_history.link_label`. `app.draftActions` is made after the parts,
-  so the Devices part follows `deployProblemsChanged` one turn of the event loop later.
+  `gui/domain`: `live_screen.interval_label`, `log_history.link_label`. `app.draftActions` is made before the parts,
+  so the Devices part follows `deployProblemsChanged` from the start.
+- 2026-12-06: Phase 2, part 4, the Files view (branch `qt-quick/part-files`): `FilesBackend` (`gui/quick/files/backend.py`)
+  with the tree as rows of a `KeyedListModel` (a row per file or folder that shows, keyed by its path; folders open and
+  close row by row), what each row says decided Qt-free in `gui/domain/files_view.py` (`FileTree`, the context menu, the
+  legend, `blocked_reason`), `FileActions` (`files/file_actions.py`, questions through `app.asker`, the plan made again
+  after each answer), and the QML `FilesView`, `FileRow`, `FilesLegend` (`Ohcm.Files`): the legend and *Show all files*
+  as buttons in the header (`files.legend`, `files.show_all`), a context menu with the reason under each entry that is
+  off, keys (arrows, Enter, F2, Delete, Menu/Shift+F10, type-ahead), Save / Revert / Deploy below the tree through
+  `app.commands`. A file operation refuses if it touches a file of any draft with unsaved changes (every device and
+  the parts on their own, not only the active tab as in the widget window), and stops if the active tab changed while
+  it asked. Not ported: drag and drop (the widget tree has none either, TODO.md).

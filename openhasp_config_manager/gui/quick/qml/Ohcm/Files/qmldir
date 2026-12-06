@@ -1,2 +1,4 @@
 module Ohcm.Files
 FilesView 1.0 FilesView.qml
+FileRow 1.0 FileRow.qml
+FilesLegend 1.0 FilesLegend.qml
