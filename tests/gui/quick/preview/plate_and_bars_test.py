@@ -8,7 +8,7 @@ import pytest
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtTest import QTest
 
-from openhasp_config_manager.gui.qt.widgets.pagelayout.plate_scene import GRID_SIZE
+from openhasp_config_manager.gui.quick.preview.view import GRID_SIZE
 from tests.gui.quick.preview.helpers import plate_point
 
 LEFT = Qt.MouseButton.LeftButton

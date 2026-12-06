@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PyQt6.QtCore import QObject
 
-from tests.gui.page_layout_editor.helpers import EDITOR_JSONL
+from tests.gui.quick.support.editor_files import EDITOR_JSONL
 from tests.gui.quick.preview.helpers import plate_point
 from tests.gui.quick.shared.helpers import page_object
 from tests.helpers import DEVICE_DIR, copy_test_config
