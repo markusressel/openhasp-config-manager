@@ -48,7 +48,7 @@ def collect_gui_state(window, running: bool = True) -> Dict[str, Any]:
         "config_dir": str(root),
         "check_command": f"openhasp-config-manager check -c {shlex.quote(str(root))} --json",
         "preview_command": f"openhasp-config-manager preview -c {shlex.quote(str(root))}",
-        "devices": [device.name for device in window.devices],
+        "devices": sorted(device.name for device in window.devices),
         **describe_tabs(_preview_tabs(window), _active_index(window), root),
         "device": device,
         "editor": describe_editor(window.code_view.mode.value, _editor_tabs(window), window.source_editor.current_file, root),

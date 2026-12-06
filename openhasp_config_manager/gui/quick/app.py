@@ -133,10 +133,13 @@ class App(QObject):
             return
         self._shut_down = True
         self._shell.shutdown()
+        # watching stops before the last state file is written into the config directory (as in the widget window): a
+        # write while the watcher stops is an event its thread reads after it was told to stop, which watchdog logs as
+        # an error
+        self._config.stop()
         if self.state_file is not None:
             self.state_file.stop()
         self._status_bar.stop()
-        self._config.stop()
         self._plates.stop()
 
     @pyqtProperty(str, constant=True)

@@ -59,7 +59,7 @@ Read the file before and after you edit, and trust it only while it is current:
 - `preview_command`: the command that renders all pages of all devices from the files on disk, without the GUI, into
   `.openhasp-config-manager/preview/<device>/page_<n>.png` (it prints the path of each image). Add `-d <device>` and `-p <page>`
   for fewer, `--scale 2` for larger images.
-- `devices`: names of the devices in the config directory.
+- `devices`: names of the devices in the config directory, sorted.
 - `tabs`: the tabs of the GUI, in their order. A tab shows the pages of a device, or one part of a device (a part tab, "Edit
   the part"). Several devices can be open at once, each with its own connection to its plate; the other keys of this file
   (`device`, `problems`, `connection`) are about the active tab only.
