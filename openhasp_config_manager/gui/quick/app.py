@@ -106,6 +106,9 @@ class App(QObject):
         self._commands = Commands(self)
         self._tool_windows = ToolWindows(parent=self)
         self._tool_windows.register_commands(self._commands)
+        # before the parts, which follow it (the problems of a deployment)
+        self._draft_actions = DraftActions(self)
+        self._draft_actions.register_commands(self._commands)
         # the parts: each shows its views and registers its commands
         self._preview = PreviewBackend(self)
         self._properties = PropertiesBackend(self)
@@ -114,8 +117,6 @@ class App(QObject):
         self._devices = DevicesBackend(self)
         self._live_device = LiveDeviceBackend(self)
         self._logs = LogsBackend(self)
-        self._draft_actions = DraftActions(self)
-        self._draft_actions.register_commands(self._commands)
         self._status_bar = StatusBar(self)
         parts = [self._preview, self._properties, self._code, self._files, self._devices, self._live_device, self._logs]
         self._shell = Shell(self, parts)
