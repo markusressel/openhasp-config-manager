@@ -136,7 +136,13 @@ class FilesBackend(PartBackend):
                 common_path=Path(self.app.config.cfg_root, COMMON_FOLDER_NAME),
             )
             self._set_state()
-        if self._current not in self.tree.entries:
+        # the file the tab had selected: the one it highlights, else the one of its selected object
+        editor = self.app.tabs.editor
+        key = self.tree.key_of_component(editor.highlighted_component or editor.selected_component)
+        if key is not None:
+            self.tree.reveal(key)
+            self._set_current(key)
+        elif self._current not in self.tree.entries:
             self._set_current("")
         self._update_rows()
         self.changed.emit()

@@ -99,3 +99,32 @@ def test_the_cursor_in_the_code_selects_its_object(ui, cfg_root):
     # THEN: its page shows, with it selected
     ui.wait_until(lambda: [obj.get("id") for obj in editor.selected] == [5])
     assert editor.page == 2
+
+
+def test_each_tab_keeps_its_mode_and_selection_and_the_views_follow_the_switch(make_window):
+    ui = make_window()
+    first = ui.app.tabs.editor
+    ui.app.commands.trigger("edit_mode")
+    title = next(obj for obj in first.page_objects if obj.get("id") == 1)
+    first.select([title])
+    ui.settle()
+    assert ui.app.toolWindows.isOpen("properties_dock") and ui.text("properties_name") == "p1b1"
+
+    # WHEN: the other device opens (in Interact mode)
+    ui.click(f"device_{OTHER_DEVICE}")
+    ui.wait_until(lambda: ui.app.tabs.activeId == f"dev:{OTHER_DEVICE}" and ui.app.tabs.editor.session is not None)
+
+    # THEN: the Properties view follows its mode, the Edit menu its state
+    assert not ui.app.tabs.editor.edit_mode
+    assert not ui.app.toolWindows.isOpen("properties_dock")
+    assert not ui.app.commands.checkedMap["edit_mode"]
+    assert not ui.app.commands.enabledMap["undo"]
+
+    # WHEN: back
+    ui.click(f"tab_dev:{TEST_DEVICE}")
+
+    # THEN: its selection and mode, in every view
+    assert ui.app.tabs.editor is first and [obj is title for obj in first.selected] == [True]
+    assert ui.app.toolWindows.isOpen("properties_dock") and ui.text("properties_name") == "p1b1"
+    assert ui.app.commands.checkedMap["edit_mode"]
+    assert ui.app.files.current.endswith("page.jsonl")
