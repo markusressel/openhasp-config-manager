@@ -329,6 +329,14 @@ class TestFolding:
         typist.editor.copy()
         assert QGuiApplication.clipboard().text() == MULTILINE[: MULTILINE.index("}") + 1]
 
+    def test_a_fold_over_the_cursor_puts_it_before_the_placeholder(self, qapp):
+        typist = make_editor(MULTILINE)
+        typist.at(typist.editor.position_of(3, 2))
+        typist.editor.toggleFold(1)
+        assert typist.editor.is_folded(1)
+        assert typist.editor.cursor_line_column[0] == 1
+        assert typist.view.selection()[1] == typist.view_text.index("…") - 1
+
     def test_the_selection_clipboard_gets_the_text_of_the_file(self, qapp):
         # GIVEN: the mouse selected across a fold (the item puts the view's text, with the "…", on the selection clipboard)
         typist = make_editor(MULTILINE)

@@ -734,6 +734,10 @@ class FileEditor(QObject):
         found = self._fold_ranges().get(line)
         if found is None or self.is_folded(line):
             return found is not None
+        start, end = found
+        if any(start < position < end for position in self.selection):
+            # the cursor doesn't stay hidden in the fold: it goes before its placeholder (as in IntelliJ)
+            self.set_selection(start, reveal=False)
         self._change_view(lambda: self.folded.fold_all([found]))
         return True
 
