@@ -1,6 +1,7 @@
 // The debug scenarios of Zed (`debugger: start`, F5); see https://zed.dev/docs/debugger. The interpreter is the project's
 // .venv (`just setup`), set here: Zed otherwise runs the system's Python. cli.py runs through the launcher, so the GUI
-// shows its splash screen.
+// shows its splash screen. `subProcess` is off: the splash screen is a process of its own, and as a child session of the
+// debugger its end ended the whole session, the GUI with it.
 [
   {
     "label": "Debug GUI",
@@ -9,6 +10,7 @@
     "python": "$ZED_WORKTREE_ROOT/.venv/bin/python",
     "program": "$ZED_WORKTREE_ROOT/openhasp_config_manager/cli.py",
     "args": ["gui", "-c", "./openhasp-configs"],
-    "cwd": "$ZED_WORKTREE_ROOT"
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "subProcess": false
   }
 ]
