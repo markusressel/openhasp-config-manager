@@ -69,13 +69,15 @@ check() {
 	rm -rf "${env}"
 	python -m venv --without-pip --system-site-packages "${env}"
 	"${env}/bin/python" -m installer --no-compile-bytecode "${srcdir}"/wheels/*.whl "${srcdir}"/*.whl
-	# the requirements of pyproject.toml (with the GUI's) are met by the Arch Linux packages and the ones of PyPI
+	# the requirements of pyproject.toml (with the GUI's), and those of the packages from PyPI, are met by the Arch
+	# Linux packages and the ones of PyPI
 	"${env}/bin/python" -I - << 'EOF'
 import importlib.metadata
 from packaging.requirements import Requirement
 
 missing = []
-for text in importlib.metadata.requires("openhasp-config-manager"):
+projects = ("openhasp-config-manager", "aiomqtt", "py-range-parse", "telnetlib3", "temppathlib", "segno")
+for text in (text for project in projects for text in importlib.metadata.requires(project) or []):
     requirement = Requirement(text)
     if requirement.marker is not None and not requirement.marker.evaluate({"extra": "gui"}):
         continue

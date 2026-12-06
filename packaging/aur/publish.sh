@@ -100,6 +100,8 @@ fi
 if git -C "$clone" rev-parse --verify -q HEAD > /dev/null; then
 	info "Updating $clone"
 	git -C "$clone" pull --ff-only --quiet
+	# the push would publish them too
+	[ -z "$(git -C "$clone" rev-list '@{upstream}..HEAD')" ] || die "$clone has commits that are not on the AUR"
 fi
 
 # sets the version and the checksum of the release, test-builds the package and generates .SRCINFO in a temporary

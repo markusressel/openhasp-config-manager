@@ -6,5 +6,5 @@ Comment=Design, check and deploy the pages of your openHASP plates
 Exec=openhasp-config-manager gui
 Icon=openhasp-config-manager
 Terminal=false
-Categories=Development;Utility;Qt;
+Categories=Development;Qt;
 Keywords=openHASP;HASP;plate;touch;panel;LVGL;MQTT;
