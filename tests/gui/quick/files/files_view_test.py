@@ -132,6 +132,33 @@ def test_the_context_menu(open_ui, mode):
     assert not _menu(ui).property("visible")
 
 
+def test_the_context_menu_closes_before_its_question(open_ui):
+    """The question of an entry waits for its answer: the menu must not stay open over it."""
+    from openhasp_config_manager.gui.quick.window.dialogs import Dialogs
+
+    ui = open_ui(dialogs=Dialogs())
+    dialogs = ui.app.dialogs
+    seen = []
+    timer = QTimer()
+    timer.setInterval(10)
+
+    def look():
+        if dialogs.dialog["open"]:
+            timer.stop()
+            ui.settle()
+            focus = ui.window.activeFocusItem()
+            seen.append((dialogs.dialog["title"], _menu(ui).property("visible"), focus.objectName() if focus else None))
+            dialogs.answer("cancel")
+
+    timer.timeout.connect(look)
+    ui.click("fileRow_editor.jsonl", button=Qt.MouseButton.RightButton)
+    timer.start()
+    ui.click("fileMenu_rename")
+    ui.wait_until(lambda: seen != [])
+
+    assert seen == [("Rename", False, "dialog_field")]
+
+
 def test_the_keyboard(open_ui, cfg_root):
     dialogs = FakeDialogs()
     ui = open_ui(dialogs=dialogs)

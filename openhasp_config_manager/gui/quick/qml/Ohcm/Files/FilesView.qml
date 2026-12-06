@@ -191,14 +191,21 @@ PartScope {
         id: contextMenu
         objectName: "fileMenu"
         property string key: ""
-        onClosed: tree.forceActiveFocus()
+        // before it fades out: a question of the entry has the focus by the time `closed` comes
+        onAboutToHide: tree.forceActiveFocus()
     }
     Component {
         id: menuItem
         MenuItem {
             property string entryAction: ""
             objectName: "fileMenu_" + entryAction
-            onTriggered: view.files.act(entryAction, contextMenu.key)
+            // A file operation asks and waits for the answer: the menu closes first, so it doesn't stay over the question
+            onTriggered: {
+                const action = entryAction
+                const key = contextMenu.key
+                contextMenu.close()
+                Qt.callLater(() => view.files.act(action, key))
+            }
         }
     }
     Component {
