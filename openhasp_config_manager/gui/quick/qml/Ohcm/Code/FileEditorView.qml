@@ -53,7 +53,7 @@ FocusScope {
         objectName: "gutter"
         readonly property int digits: Math.max(2, String(view.editor.lineCount).length)
         readonly property int numberWidth: Math.ceil(metrics.advanceWidth("9") * digits)
-        readonly property int markerWidth: Math.ceil(metrics.height)
+        readonly property int markerWidth: Math.max(Math.ceil(metrics.height), Theme.iconSize.medium)
         width: Theme.space.xs + markerWidth + Theme.space.xs + numberWidth + Theme.space.s + markerWidth
         height: parent.height
         color: Theme.colors.surface
@@ -102,19 +102,23 @@ FocusScope {
                     font: edit.font
                     color: row.modelData.current ? Theme.colors.text : Theme.colors.text_muted
                 }
-                Text {
+                // the fold marker: a chevron like those of the Files tree, down while the object is open
+                Item {
                     id: marker
                     objectName: "foldMarker_" + row.modelData.line
                     visible: row.modelData.fold !== ""
                     x: gutter.width - gutter.markerWidth
                     width: gutter.markerWidth
                     height: parent.height
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: row.modelData.fold === "folded" ? "▸" : "▾"
-                    font: edit.font
-                    color: row.modelData.fold === "folded" ? Theme.colors.accent
-                         : foldArea.containsMouse ? Theme.colors.text : Theme.colors.text_muted
+                    Icon {
+                        x: Math.round((parent.width - width) / 2)
+                        y: Math.round((parent.height - height) / 2)
+                        size: Theme.iconSize.medium
+                        name: "chevron-right"
+                        rotation: row.modelData.fold === "folded" ? 0 : 90
+                        color: row.modelData.fold === "folded" ? Theme.colors.accent
+                             : foldArea.containsMouse ? Theme.colors.text : Theme.colors.text_muted
+                    }
                     MouseArea {
                         id: foldArea
                         anchors.fill: parent
@@ -132,13 +136,16 @@ FocusScope {
         id: flick
         objectName: "editorFlick"
         anchors { fill: parent; leftMargin: gutter.width + Theme.space.xs }
-        contentWidth: Math.max(edit.contentWidth + Theme.space.xl, width)
-        contentHeight: Math.max(edit.contentHeight + Theme.space.xl, height)
+        // room after the text only while it doesn't fit: a text that fits doesn't scroll. Below the text also the bar
+        // at the bottom, so it never covers the last line.
+        readonly property real textHeight: edit.contentHeight + (edit.contentWidth > width ? hbar.height : 0)
+        contentWidth: edit.contentWidth > width ? edit.contentWidth + Theme.space.xl : width
+        contentHeight: textHeight > height ? textHeight + Theme.space.xl : height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: false
         ScrollBar.vertical: ScrollBar { }
-        ScrollBar.horizontal: ScrollBar { }
+        ScrollBar.horizontal: ScrollBar { id: hbar }
 
         // under the text: the line of the cursor, brackets, matches, a flash
         Repeater {

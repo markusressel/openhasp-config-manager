@@ -391,3 +391,45 @@ class TestFoldingInTheWindow:
         assert not editor.is_folded(1)
         assert ui.item("textEdit").property("text").startswith('{\n  "page": 1,')
         assert editor.cursor_line_column == (1, 2)
+
+
+class TestScrolling:
+    def test_no_scroll_bar_while_the_text_fits(self, ui, page):
+        # GIVEN: a narrow source pane (it scrolls sideways), and a text a little lower than it
+        editor = _open(ui, page, mode="split")
+        ui.app.code.setSplit(0.1)
+        ui.settle()
+        flick, edit = ui.item("editorFlick"), ui.item("textEdit")
+        line = edit.property("contentHeight") / (PAGE.count("\n") + 1)
+        lines = int((flick.height() - bottom_bar(flick)) // line)
+        editor.set_text("".join(f'{{"page": 1, "id": {i}, "text": "a long line, longer than the pane"}}\n' for i in range(lines - 1)))
+        ui.settle()
+        assert edit.property("contentHeight") + bottom_bar(flick) <= flick.height()
+
+        # THEN: it doesn't scroll up and down
+        assert bar(flick, Qt.Orientation.Vertical).property("size") == 1.0
+        assert bar(flick, Qt.Orientation.Horizontal).property("size") < 1.0
+
+        # WHEN: a line more than fits
+        editor.set_text(editor.text + "\n" * 3)
+        ui.settle()
+
+        # THEN: it does, and the last line can be scrolled above the bar at the bottom
+        assert bar(flick, Qt.Orientation.Vertical).property("size") < 1.0
+        assert flick.property("contentHeight") >= edit.property("contentHeight") + bottom_bar(flick)
+
+
+def bar(flick, orientation):
+    """The scroll bar of a Flickable in an orientation."""
+    from PyQt6.QtQuick import QQuickItem
+
+    return next(
+        item
+        for item in flick.findChildren(QQuickItem)
+        if item.metaObject().className().startswith("ScrollBar") and item.property("orientation") == orientation
+    )
+
+
+def bottom_bar(flick) -> float:
+    """The height of the scroll bar at the bottom."""
+    return bar(flick, Qt.Orientation.Horizontal).height()
