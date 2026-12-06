@@ -8,12 +8,16 @@ those of the tabs in the background, and none while it is closed: the plate allo
 none while nobody looks. The level of a line is the ANSI color the plate sends (`debug.ansi`); while it sends none,
 `colorsMissing` offers to turn them on (`enableColors`). The header of the view has *Follow* (keep the newest line in
 view) and *Clear*.
+
+Lines are selected in the view (`LogLines`); Edit > Copy (Ctrl+C, while the view has the focus) and its context menu copy
+them as plain text, the menu also every line shown (*Copy all*).
 """
 
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from PyQt6.QtCore import QObject, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QGuiApplication
 
 from openhasp_config_manager.gui.domain.device_config_text import set_debug_ansi
 from openhasp_config_manager.gui.domain.log_history import LogHistory, LogLinkState, describe_link, link_label, matches
@@ -22,6 +26,7 @@ from openhasp_config_manager.gui.qtcore.operations import BusyState, error_text,
 from openhasp_config_manager.gui.quick.devices.log_lines import LogLines
 from openhasp_config_manager.gui.quick.engine import qml_file
 from openhasp_config_manager.gui.quick.part import PartBackend
+from openhasp_config_manager.gui.quick.window.menus import COPY
 from openhasp_config_manager.gui.quick.window.dialogs import CANCEL, Button
 from openhasp_config_manager.gui.quick.window.tool_windows import HeaderAction
 from openhasp_config_manager.manager import CONFIG_FILE_NAME
@@ -147,6 +152,24 @@ class LogsBackend(PartBackend):
         self._set_following(at_end)
 
     @pyqtSlot()
+    def copySelection(self):
+        """Copies the selected lines of the shown log."""
+        text = self.active.lines.selected_text()
+        if text:
+            QGuiApplication.clipboard().setText(text)
+
+    @pyqtSlot()
+    def copyAll(self):
+        """Copies every line the shown log shows (those of the filter)."""
+        text = self.active.lines.all_text()
+        if text:
+            QGuiApplication.clipboard().setText(text)
+
+    def edit(self, action: str) -> None:
+        if action == COPY:
+            self.copySelection()
+
+    @pyqtSlot()
     def enableColors(self):
         """Asks whether to turn on the colors of the log at the plate of the active tab, and in its `config.json`."""
         device = self._active_device()
@@ -224,12 +247,17 @@ class LogsBackend(PartBackend):
         stream.entriesReceived.connect(log.add)
         stream.stateChanged.connect(lambda state, error: self._on_state(log, state, error))
         stream.colorsMissingChanged.connect(lambda _missing: self._emit_if_active(log, self.colorsMissingChanged))
+        log.lines.selectionChanged.connect(lambda: self._update_editable() if log is self.active else None)
         stream.set_active(self._open)
         return log
 
     def _on_state(self, log: DeviceLog, state: LogLinkState, error: str):
         log.state, log.error = state, error
         self._emit_if_active(log, self.linkChanged)
+
+    def _update_editable(self):
+        """Edit > Copy while lines of the shown log are selected."""
+        self.set_editable([COPY] if self.active.lines.hasSelection else [])
 
     def _emit_if_active(self, log: DeviceLog, signal):
         if log is self.active:
@@ -254,6 +282,7 @@ class LogsBackend(PartBackend):
             return
         self.active = log
         log.show(self._query)
+        self._update_editable()
         self.activeChanged.emit()
         self.linkChanged.emit()
         self.colorsMissingChanged.emit()

@@ -43,6 +43,65 @@ class TestLines:
         assert [text.split(": ")[1] for text in lines.texts()] == ["line 2", "line 3", "line 4"]
 
 
+class TestSelection:
+    @pytest.fixture
+    def lines(self, qapp):
+        lines = LogLines(capacity=5)
+        lines.append(parse_log_line(f"[{i:4}.000] HASP: line {i}") for i in range(5))
+        return lines
+
+    @staticmethod
+    def _selected(lines):
+        from openhasp_config_manager.gui.quick.devices.log_lines import SELECTED
+
+        return [row for row in range(lines.count) if lines.data(lines.index(row), SELECTED)]
+
+    def test_click_shift_click_and_arrows(self, lines):
+        # WHEN: a click, then Shift+click further down
+        lines.select(1)
+        lines.select(3, True)
+
+        # THEN: the lines in between, as plain text in the widget's format
+        assert self._selected(lines) == [1, 2, 3]
+        assert lines.selected_text() == "[   1.000] HASP: line 1\n[   2.000] HASP: line 2\n[   3.000] HASP: line 3"
+
+        # WHEN: Shift+Up shrinks it towards the anchor, Up moves a single line
+        lines.move_selection(-1, True, 0)
+        assert self._selected(lines) == [1, 2]
+        lines.move_selection(-1, False, 0)
+        assert self._selected(lines) == [1]
+
+        # WHEN: an arrow without a selection starts at the given row
+        lines.clear_selection()
+        lines.move_selection(-1, True, 4)
+        assert self._selected(lines) == [4] and lines.hasSelection
+
+    def test_stays_on_its_lines_while_the_oldest_go(self, lines):
+        # GIVEN
+        lines.select(2)
+        lines.select(4, True)
+
+        # WHEN: two new lines push two old ones out
+        lines.append(parse_log_line(f"[{i:4}.000] HASP: line {i}") for i in (5, 6))
+
+        # THEN: the same lines, now at rows 0..2
+        assert self._selected(lines) == [0, 1, 2]
+        assert lines.selected_text().endswith("line 4")
+
+        # WHEN: they are gone too
+        lines.append(parse_log_line(f"[{i:4}.000] HASP: line {i}") for i in range(7, 12))
+
+        # THEN
+        assert not lines.hasSelection and lines.selected_text() == ""
+
+    def test_a_filter_or_clear_ends_it(self, lines):
+        lines.select(0)
+
+        lines.clear()
+
+        assert not lines.hasSelection
+
+
 @pytest.mark.usefixtures("no_telnet")
 class TestLogs:
     @pytest.fixture
@@ -291,6 +350,60 @@ class TestView:
         assert lines.indexAt(1, bottom) == 19
         assert lines.property("atYEnd")
 
+    def test_select_and_copy_lines(self, ui):
+        from PyQt6.QtCore import QPointF, Qt
+        from PyQt6.QtGui import QGuiApplication
+        from PyQt6.QtTest import QTest
+
+        # GIVEN
+        window = ui()
+        app = window.app
+        app.devices.open(TEST_DEVICE)
+        app.toolWindows.open(VIEW)
+        texts = [f"[{i:4}.000] HASP: line {i}" for i in range(5)]
+        _receive(app, TEST_DEVICE, *texts)
+        window.settle()
+        lines = window.item("logLines")
+        clipboard = QGuiApplication.clipboard()
+        clipboard.clear()
+
+        def row_point(row: int) -> QPointF:
+            return QPointF(10, lines.itemAtIndex(row).y() - lines.property("contentY") + 2)
+
+        # WHEN: a click on a line, Shift+click on another
+        window.click(lines, at=row_point(1))
+        window.grab()
+        QTest.mouseClick(window.window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.ShiftModifier,
+                         lines.mapToScene(row_point(3)).toPoint())
+        window.settle()
+
+        # THEN: Edit > Copy is there for them, Ctrl+C copies them
+        assert app.commands.enabledMap["copy"]
+        window.key(Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert clipboard.text() == "\n".join(texts[1:4])
+
+        # WHEN: Shift+Down, then Ctrl+C
+        window.key(Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
+        window.key(Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+
+        # THEN
+        assert clipboard.text() == "\n".join(texts[1:5])
+
+        # WHEN: the context menu by the keyboard, Copy all
+        window.key(Qt.Key.Key_Menu)
+        window.wait_until(lambda: window.shows("logMenu_copyAll"))
+        window.click("logMenu_copyAll")
+
+        # THEN: every line, and the keyboard is back in the lines
+        assert clipboard.text() == "\n".join(texts)
+        window.wait_until(lambda: lines.hasActiveFocus())
+
+        # WHEN: Escape
+        window.key(Qt.Key.Key_Escape)
+
+        # THEN: nothing to copy
+        assert not app.commands.enabledMap["copy"]
+
     @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])
     def test_screenshot(self, ui, mode):
         from PyQt6.QtGui import QColor
@@ -319,4 +432,8 @@ class TestView:
         colors = {item.property("text"): item.property("color") for item in window.items("logMessage")}
         theme = theme_of(window.engine).colors
         assert colors["Subscribed"] == QColor(theme["log_debug"]) and colors["Weak signal"] == QColor(theme["warning"])
+        # two selected lines
+        app.logs.lines.select(1)
+        app.logs.lines.select(2, True)
+        window.focus("logLines")
         assert not window.grab(shot(f"logs_{mode}.png")).isNull()
