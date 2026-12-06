@@ -1,0 +1,70 @@
+name: AUR package
+
+# Builds the AUR packages (packaging/aur) from this commit in an Arch Linux container, installs them and runs them.
+# The packages are published by the maintainer with packaging/aur/publish.sh (see RELEASING.md).
+# Runs for a release tag, for a pull request that changes the packaging or the dependencies, and by hand.
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'packaging/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/aur.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aur:
+    name: Build, install and run the AUR packages
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      # git before the checkout: build-local.sh makes the source tarball with git archive
+      - name: Install git and Python
+        run: pacman -Syu --noconfirm --needed git python
+      - uses: actions/checkout@v7
+      - name: A tag must be the version of pyproject.toml
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
+          if [ "${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} but pyproject.toml has version ${version}"
+            exit 1
+          fi
+      - name: The packages from PyPI are those of uv.lock
+        run: python3 packaging/aur/check-pins.py
+      - name: Check the scripts
+        run: |
+          bash -n packaging/aur/publish.sh
+          bash -n packaging/aur/build-local.sh
+      # as a user (makepkg refuses root), with the dependencies of the PKGBUILD only (--syncdeps), so a missing one fails
+      - name: Build the packages
+        run: |
+          useradd --create-home builder
+          echo 'builder ALL=(ALL) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/builder
+          chown -R builder:builder "${GITHUB_WORKSPACE}"
+          mkdir /build
+          chown builder:builder /build
+          su builder -c "git config --global --add safe.directory '*' && packaging/aur/build-local.sh /build --syncdeps --noconfirm"
+          cat /build/.SRCINFO
+      - name: Install and run them
+        run: |
+          pacman -U --noconfirm /build/*.pkg.tar*
+          su builder -c "cd /tmp && openhasp-config-manager --version"
+          su builder -c "cd /tmp && openhasp-config-manager check -c '${GITHUB_WORKSPACE}/tests/_test_cfg_root'"
+          # the GUI: its modules load with the packages of Arch Linux and the ones from PyPI
+          su builder -c "/usr/lib/openhasp-config-manager/bin/python -I -c 'import PyQt6.QtQuick, segno, openhasp_config_manager.cli.gui'"
+          test -f /usr/share/applications/openhasp-config-manager.desktop
+          test -f /usr/share/icons/hicolor/scalable/apps/openhasp-config-manager.svg
+      - name: namcap (for information)
+        continue-on-error: true
+        run: |
+          pacman -S --noconfirm --needed namcap
+          namcap /build/PKGBUILD /build/*.pkg.tar* | grep -v "Referenced python module"
