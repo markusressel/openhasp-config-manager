@@ -1,0 +1,318 @@
+// The editor of one open file (`FileEditor` of gui/quick/code/file_editor.py): a TextEdit in a Flickable that shows the
+// projection of the file (folds replaced by placeholders), the gutter with line numbers, problems, color swatches and fold
+// markers, the marks on the text (the line of the cursor, brackets, search matches, problems, a flash, values of templates),
+// the card of the hover and the completion list. Python decides all of it; this draws what `editor` says, in the
+// coordinates of the text, and hands the keys and the mouse to it.
+import QtQuick
+import QtQuick.Controls
+import Ohcm
+import Ohcm.Controls
+
+FocusScope {
+    id: view
+    required property QtObject app
+    required property QtObject editor
+    readonly property QtObject code: app.code
+    readonly property alias edit: edit
+    readonly property alias flick: flick
+    readonly property real lineHeight: metrics.height
+
+    objectName: "fileEditor"
+    clip: true
+
+    function focusText() {
+        edit.forceActiveFocus()
+    }
+
+    function applyTheme() {
+        editor.setTheme(Theme.dark, Theme.colors.border, Theme.colors.text_muted, Theme.colors.text)
+    }
+    Connections {
+        target: Theme
+        function onColorsChanged() { view.applyTheme() }
+    }
+    Component.onCompleted: {
+        applyTheme()
+        editor.attach(edit, flick)
+    }
+    Component.onDestruction: if (editor) editor.detach()
+
+    FontMetrics {
+        id: metrics
+        font: edit.font
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.colors.sunken
+    }
+
+    // --- the gutter ---
+    Rectangle {
+        id: gutter
+        objectName: "gutter"
+        readonly property int digits: Math.max(2, String(view.editor.lineCount).length)
+        readonly property int numberWidth: Math.ceil(metrics.advanceWidth("9") * digits)
+        readonly property int markerWidth: Math.ceil(metrics.height)
+        width: Theme.space.xs + markerWidth + Theme.space.xs + numberWidth + Theme.space.s + markerWidth
+        height: parent.height
+        color: Theme.colors.surface
+        clip: true
+
+        Repeater {
+            model: view.editor.gutter
+            Item {
+                id: row
+                required property var modelData
+                objectName: "gutterLine_" + modelData.line
+                y: Math.round(modelData.y - flick.contentY)
+                width: gutter.width
+                height: modelData.height
+
+                Dot {
+                    objectName: "gutterMarker_" + row.modelData.line
+                    visible: row.modelData.severity !== ""
+                    x: Theme.space.xs
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Theme.dot.small
+                    hue: row.modelData.severity === "error" ? Theme.colors.error : Theme.colors.warning
+                }
+                Row {
+                    objectName: "gutterSwatch_" + row.modelData.line
+                    visible: row.modelData.swatch.length > 0
+                    x: Theme.space.xs + Theme.dot.small + Theme.space.xxs
+                    anchors.verticalCenter: parent.verticalCenter
+                    Repeater {
+                        model: row.modelData.swatch
+                        Rectangle {
+                            required property var modelData
+                            width: Math.max(Math.floor(Theme.dot.medium / row.modelData.swatch.length), 2)
+                            height: Theme.dot.medium
+                            color: modelData
+                        }
+                    }
+                }
+                Text {
+                    x: Theme.space.xs + gutter.markerWidth + Theme.space.xs
+                    width: gutter.numberWidth
+                    height: parent.height
+                    horizontalAlignment: Text.AlignRight
+                    verticalAlignment: Text.AlignVCenter
+                    text: row.modelData.line
+                    font: edit.font
+                    color: row.modelData.current ? Theme.colors.text : Theme.colors.text_muted
+                }
+                Text {
+                    id: marker
+                    objectName: "foldMarker_" + row.modelData.line
+                    visible: row.modelData.fold !== ""
+                    x: gutter.width - gutter.markerWidth
+                    width: gutter.markerWidth
+                    height: parent.height
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: row.modelData.fold === "folded" ? "▸" : "▾"
+                    font: edit.font
+                    color: row.modelData.fold === "folded" ? Theme.colors.accent
+                         : foldArea.containsMouse ? Theme.colors.text : Theme.colors.text_muted
+                    MouseArea {
+                        id: foldArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: view.editor.toggleFold(row.modelData.line)
+                    }
+                }
+            }
+        }
+    }
+
+    // --- the text ---
+    Flickable {
+        id: flick
+        objectName: "editorFlick"
+        anchors { fill: parent; leftMargin: gutter.width + Theme.space.xs }
+        contentWidth: Math.max(edit.contentWidth + Theme.space.xl, width)
+        contentHeight: Math.max(edit.contentHeight + Theme.space.xl, height)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: false
+        ScrollBar.vertical: ScrollBar { }
+        ScrollBar.horizontal: ScrollBar { }
+
+        // under the text: the line of the cursor, brackets, matches, a flash
+        Repeater {
+            model: view.editor.cursorMarks
+            Rectangle {
+                required property var modelData
+                objectName: "mark_" + modelData.kind
+                z: -1
+                x: modelData.x
+                y: modelData.y
+                width: modelData.kind === "line" ? flick.contentWidth : modelData.width
+                height: modelData.height
+                color: modelData.kind === "line" ? Theme.tint(Theme.colors.accent, Theme.layer.hover)
+                                                 : Theme.tint(Theme.colors.accent, Theme.wash.press)
+            }
+        }
+        Repeater {
+            model: view.editor.marks
+            Item {
+                id: mark
+                required property var modelData
+                objectName: "mark_" + modelData.kind
+                readonly property bool under: modelData.kind === "match" || modelData.kind === "flash"
+                z: under ? -1 : 1
+                x: modelData.x
+                y: modelData.y
+                width: modelData.kind === "flash" ? flick.contentWidth : modelData.width
+                height: modelData.height
+                Rectangle {
+                    visible: mark.under
+                    anchors.fill: parent
+                    color: mark.modelData.kind === "match" ? Theme.tint(Theme.colors.warning, Theme.wash.hover)
+                                                           : Theme.tint(Theme.colors.accent, Theme.wash.hover)
+                }
+                Rectangle {
+                    visible: mark.modelData.kind === "error" || mark.modelData.kind === "warning" || mark.modelData.kind === "link"
+                    width: parent.width
+                    height: Theme.focusWidth
+                    anchors.bottom: parent.bottom
+                    color: mark.modelData.kind === "error" ? Theme.colors.error
+                         : mark.modelData.kind === "warning" ? Theme.colors.warning : Theme.colors.accent
+                }
+                Label {
+                    visible: mark.modelData.kind === "values"
+                    x: Theme.space.l
+                    height: parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: mark.modelData.text
+                    font.family: edit.font.family
+                    font.pointSize: edit.font.pointSize
+                    font.italic: true
+                    color: Theme.colors.text_muted
+                    background: Rectangle { color: Theme.colors.sunken }
+                }
+            }
+        }
+
+        TextEdit {
+            id: edit
+            objectName: "textEdit"
+            width: view.code.wordWrap ? flick.width - Theme.space.s : Math.max(implicitWidth, flick.width)
+            textFormat: TextEdit.PlainText
+            wrapMode: view.code.wordWrap ? TextEdit.Wrap : TextEdit.NoWrap
+            color: Theme.colors.text
+            selectionColor: Theme.colors.accent_tint
+            selectedTextColor: Theme.colors.text
+            selectByMouse: true
+            persistentSelection: true
+            focus: true
+            font.family: view.code.fontFamily
+            font.pointSize: view.code.fontSize
+            tabStopDistance: metrics.advanceWidth(" ") * 2
+
+            // the keys of the window this editor uses itself (see "Keys" in the contracts of docs/qt-quick-migration.md)
+            Keys.onShortcutOverride: event => {
+                const control = (event.modifiers & Qt.ControlModifier) !== 0
+                event.accepted = event.key === Qt.Key_Delete
+                    || (control && [Qt.Key_S, Qt.Key_Minus, Qt.Key_Equal, Qt.Key_Plus, Qt.Key_Underscore,
+                                    Qt.Key_Slash, Qt.Key_F, Qt.Key_Space].indexOf(event.key) >= 0)
+                    || (view.editor.completion.shown && [Qt.Key_Escape, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return,
+                                                         Qt.Key_Enter, Qt.Key_Tab].indexOf(event.key) >= 0)
+            }
+            Keys.onPressed: event => {
+                if (view.editor.key(event.key, event.modifiers, event.text)) {
+                    event.accepted = true
+                    return
+                }
+                const typed = event.text
+                if (event.key === Qt.Key_Escape && view.code.find.open) {
+                    view.code.closeFind()
+                    event.accepted = true
+                    return
+                }
+                Qt.callLater(() => { if (view.editor) view.editor.typed(typed) })
+            }
+            Keys.onReleased: event => { if (event.key === Qt.Key_Control) view.editor.controlReleased() }
+            onCursorRectangleChanged: Qt.callLater(() => { if (view.editor) view.editor.ensure_cursor_visible() })
+
+            HoverHandler {
+                id: hover
+                cursorShape: view.editor.overLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+                onPointChanged: if (hovered) view.editor.mouseMoved(point.position.x, point.position.y,
+                                                                   (point.modifiers & Qt.ControlModifier) !== 0)
+                onHoveredChanged: if (!hovered) view.editor.mouseLeft()
+            }
+            TapHandler {
+                // passive: the TextEdit still places the cursor
+                grabPermissions: PointerHandler.TakeOverForbidden
+                gesturePolicy: TapHandler.DragThreshold
+                onPressedChanged: if (pressed) view.editor.mousePressed()
+            }
+            TapHandler {
+                acceptedModifiers: Qt.ControlModifier
+                grabPermissions: PointerHandler.TakeOverForbidden
+                onTapped: (point, button) => view.editor.ctrlClicked(point.position.x, point.position.y)
+            }
+            TapHandler {
+                acceptedButtons: Qt.BackButton | Qt.ForwardButton
+                onTapped: (point, button) => button === Qt.BackButton ? view.code.goBack() : view.code.goForward()
+            }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: point => contextMenu.popup(edit, point.position.x, point.position.y)
+            }
+        }
+
+        WheelHandler {
+            acceptedModifiers: Qt.ControlModifier
+            onWheel: event => view.code.zoom(event.angleDelta.y > 0 ? 1 : -1)
+        }
+        WheelHandler {
+            acceptedModifiers: Qt.NoModifier
+            orientation: Qt.Vertical
+            onWheel: event => flick.contentY = Math.round(Math.max(0, Math.min(flick.contentHeight - flick.height,
+                                                          flick.contentY - event.angleDelta.y / 120 * 3 * view.lineHeight)))
+        }
+        WheelHandler {
+            acceptedModifiers: Qt.ShiftModifier
+            onWheel: event => flick.contentX = Math.round(Math.max(0, Math.min(flick.contentWidth - flick.width,
+                                                          flick.contentX - event.angleDelta.y / 120 * 3 * view.lineHeight)))
+        }
+    }
+
+    CompletionList {
+        app: view.app
+        editor: view.editor
+        textItem: edit
+    }
+    HoverCard {
+        editor: view.editor
+        textItem: edit
+        area: view
+    }
+
+    Menu {
+        id: contextMenu
+        objectName: "editorMenu"
+        MenuItem { text: "Cut"; onTriggered: view.editor.cut() }
+        MenuItem { text: "Copy"; onTriggered: view.editor.copy() }
+        MenuItem { text: "Paste"; onTriggered: view.editor.paste() }
+        MenuSeparator { }
+        MenuItem {
+            objectName: "editPartItem"
+            text: "Edit the part"
+            visible: contextMenu.visible && view.code.currentIsPart()
+            height: visible ? implicitHeight : 0
+            onTriggered: view.code.editPart()
+        }
+        MenuItem { text: "Format document\tCtrl+Alt+L"; enabled: view.editor.editable; onTriggered: view.editor.formatDocument() }
+        MenuItem { text: "Rename id…\tShift+F6"; enabled: view.editor.editable; onTriggered: view.code.renameCurrent() }
+        MenuItem { text: "Fold\tCtrl+-"; enabled: view.editor.editable; onTriggered: view.editor.foldAtCursor() }
+        MenuItem { text: "Unfold\tCtrl+="; enabled: view.editor.editable; onTriggered: view.editor.unfoldAtCursor() }
+        MenuItem { text: "Fold all"; enabled: view.editor.editable; onTriggered: view.editor.foldAll() }
+        MenuItem { text: "Unfold all"; enabled: view.editor.editable; onTriggered: view.editor.unfoldAll() }
+        onClosed: edit.forceActiveFocus()
+    }
+}
