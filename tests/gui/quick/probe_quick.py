@@ -18,6 +18,7 @@ import signal
 import statistics
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -29,6 +30,8 @@ from tests.helpers import create_config_manager
 
 SHOWED = re.compile(r"The window showed after ([0-9.]+) s")
 """What `gui.splash` logs at the first frame of a window."""
+START_TIMEOUT = 60
+"""Seconds a start may take before the probe gives up on it."""
 
 
 @pytest.fixture
@@ -99,14 +102,20 @@ def _start(cfg_root: Path, home: Path, gui: str) -> float:
         text=True,
     )
     assert process.stdout is not None
-    for line in process.stdout:
-        found = SHOWED.search(line)
-        if found:
-            process.send_signal(signal.SIGTERM)
-            process.communicate(timeout=30)
-            return float(found.group(1))
-    process.wait()
-    raise AssertionError(f"the {gui} window did not show")
+    # a window that never shows (or doesn't quit) would keep the loop reading forever
+    stopper = threading.Timer(START_TIMEOUT, process.kill)
+    stopper.start()
+    try:
+        for line in process.stdout:
+            found = SHOWED.search(line)
+            if found:
+                process.send_signal(signal.SIGTERM)
+                process.communicate(timeout=30)
+                return float(found.group(1))
+        process.wait()
+    finally:
+        stopper.cancel()
+    raise AssertionError(f"the {gui} window did not show within {START_TIMEOUT} s")
 
 
 def test_start(cfg_root, tmp_path):

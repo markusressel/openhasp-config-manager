@@ -464,3 +464,12 @@ states, fields and popups in the style; Markus looks at it.
   110-140 ms, against 120 ms and 100 ms of the widgets; making the keys popover on first need saved a little, populating
   the menus on first open broke their bindings at teardown and was left. Outside pytest Quick has 144 MB at its first frame
   and 152 MB with the test device loaded, about what the widgets have.
+- 2026-12-06: review of Phase 3 A. The menus make their entries when they first open (an entry has its own `commands`:
+  made on first open it outlived its menu at the end by a moment, the warnings at teardown); the QML of the window takes
+  0.13 s instead of 0.15 s (offscreen, warm), the start 0.67 s against 0.61-0.63 s of the widgets. The disk cache is used
+  (`$XDG_RUNTIME_DIR/openhasp-config-manager/qmlcache`), but it saves little: 0.19 s cold, 0.14-0.15 s warm, 0.15-0.16 s
+  with the cache off; what is left is making the objects that show (the controls alone 20 ms, `make_engine` 17 ms). Of
+  what doesn't show, the headers of the closed tool windows (about 95 items) are the largest; made on first open they
+  saved no more than the noise (under 10 ms). The Files tree marks no file in a tab that has none of its own (it kept the
+  file of the tab before, e.g. `page.jsonl` in a part tab just opened); an object of an instance selected in a part tab
+  marks the file that includes the part, as in the widget window.
