@@ -299,7 +299,7 @@ class CodeBackend(PartBackend):
         if replace_preview and self._preview_tab in self._editors and self._preview_tab not in self.dirty_files():
             self._remove_tab(self._preview_tab)
         path = buffer.path
-        editor = FileEditor(buffer, language_of(path), parent=self)
+        editor = FileEditor(buffer, language_of(path), parent=self, background=self.app.deps.background)
         editor.dark = self._dark
         sources = editor.sources
         sources.variables = lambda path=path: self.variables(path)

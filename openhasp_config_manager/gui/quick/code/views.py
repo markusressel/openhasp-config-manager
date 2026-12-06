@@ -30,6 +30,10 @@ class TextView:
     def scroll_to(self, top: float) -> None:
         raise NotImplementedError
 
+    def set_text(self, text: str) -> None:
+        """Replace the whole text (not an edit: nothing reports it)."""
+        raise NotImplementedError
+
     def has_focus(self) -> bool:
         raise NotImplementedError
 
@@ -62,6 +66,11 @@ class ItemView(TextView):
 
     def viewport(self) -> Tuple[float, float, float]:
         return self.flick.property("contentY"), self.flick.property("height"), self.flick.property("width")
+
+    def set_text(self, text: str) -> None:
+        # through the item, not `QTextDocument.setPlainText`: after that the TextEdit makes the nodes of the whole text
+        # again at every change (30 ms instead of 2 ms a keystroke for 5,000 lines, Qt 6.12)
+        self.edit.setProperty("text", text)
 
     def scroll_to(self, top: float) -> None:
         limit = max(self.flick.property("contentHeight") - self.flick.property("height"), 0)
@@ -106,6 +115,9 @@ class DocumentView(TextView):
 
     def viewport(self) -> Tuple[float, float, float]:
         return self.top, self.height, self.width
+
+    def set_text(self, text: str) -> None:
+        self.document.setPlainText(text)
 
     def scroll_to(self, top: float) -> None:
         self.top = max(top, 0)

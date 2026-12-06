@@ -17,6 +17,7 @@ import logging
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from PyQt6 import sip
 from PyQt6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor, QTextDocument, QTextOption
 from PyQt6.QtQuick import QQuickItem, QQuickWindow
@@ -33,7 +34,7 @@ from openhasp_config_manager.gui.domain.source.completion_session import (
     help_of,
 )
 from openhasp_config_manager.gui.domain.source.docs import PropertyHelp
-from openhasp_config_manager.gui.domain.source.folding import Change, FoldedText, fold_ranges
+from openhasp_config_manager.gui.domain.source.folding import Change, FoldedText, fold_ranges, line_starts
 from openhasp_config_manager.gui.domain.source.format import format_text
 from openhasp_config_manager.gui.domain.source.hover import CardContent, card_content, word_at
 from openhasp_config_manager.gui.domain.source.issues import SourceIssue, find_source_issues
@@ -47,6 +48,7 @@ from openhasp_config_manager.gui.domain.variables.definitions import Definition,
 from openhasp_config_manager.gui.domain.variables.references import part_at
 from openhasp_config_manager.gui.domain.variables.template_values import line_colors, line_values, variable_help
 from openhasp_config_manager.gui.qtcore.highlighter import SourceHighlighter
+from openhasp_config_manager.gui.quick.shared.config import Background, at_once
 from openhasp_config_manager.gui.quick.code.views import ItemView, TextView
 
 log = logging.getLogger(__name__)
@@ -190,8 +192,12 @@ class FileEditor(QObject):
     linkChanged = pyqtSignal()
     foldableChanged = pyqtSignal()
 
-    def __init__(self, buffer: SourceBuffer, language: Language, parent: Optional[QObject] = None):
+    def __init__(
+        self, buffer: SourceBuffer, language: Language, parent: Optional[QObject] = None, background: Background = at_once
+    ):
+        """:param background: where the text is looked at for problems (a 5,000-line file takes a third of a second)"""
         super().__init__(parent)
+        self._background = background
         self.buffer = buffer
         self.language = language
         self.folded = FoldedText(buffer.text)
@@ -236,6 +242,9 @@ class FileEditor(QObject):
         self._completion: Optional[Completion] = None
         self._completion_state: Dict[str, Any] = dict(NO_COMPLETION)
         self._nudge_window: Optional[QQuickWindow] = None
+        self._pending: set = set()
+        self._fold_cache: Optional[Tuple[str, Dict[int, Tuple[int, int]]]] = None
+        self._starts_cache: Optional[Tuple[str, List[int]]] = None
 
         self._issue_timer = QTimer(self, singleShot=True, interval=ISSUE_DELAY_MS)
         self._issue_timer.timeout.connect(self.update_issues)
@@ -245,7 +254,7 @@ class FileEditor(QObject):
         self._hover_timer.timeout.connect(self._show_hover)
         self.grace_timer = QTimer(self, singleShot=True, interval=HOVER_GRACE_MS)
         self.grace_timer.timeout.connect(self.hide_hover)
-        self._text_markers = find_source_issues(self.text, language)
+        self.update_issues()
 
     # --- the text ---
 
@@ -386,10 +395,10 @@ class FileEditor(QObject):
         try:
             if self.highlighter is not None:
                 self.highlighter.setDocument(None)
-            document.setPlainText("")
+            self.view.set_text("")
             self.highlighter = ViewHighlighter(document, self.language, self._dark, self)
             self.highlighter.set_colors(*self._colors)
-            document.setPlainText(self.folded.view_text())
+            self.view.set_text(self.folded.view_text())
         finally:
             self._applying = False
         self._nudge_after_frame()
@@ -653,7 +662,18 @@ class FileEditor(QObject):
     # --- folding ---
 
     def _fold_ranges(self) -> Dict[int, Tuple[int, int]]:
-        return fold_ranges(self.text, self.structure().foldable())
+        """The objects that can be folded, by their first line; once per text (the gutter asks at every keystroke)"""
+        text = self.text
+        if self._fold_cache is None or self._fold_cache[0] is not text:
+            self._fold_cache = (text, fold_ranges(text, self.structure().foldable()))
+        return self._fold_cache[1]
+
+    def _line_starts(self) -> List[int]:
+        """:return: where the lines of the file start, once per text"""
+        text = self.text
+        if self._starts_cache is None or self._starts_cache[0] is not text:
+            self._starts_cache = (text, line_starts(text))
+        return self._starts_cache[1]
 
     def is_folded(self, line: int) -> bool:
         """Whether the object that starts at a line (from 1) is folded."""
@@ -878,9 +898,20 @@ class FileEditor(QObject):
     def update_issues(self):
         """Look at the text for problems now (otherwise a moment after the last edit)."""
         self._issue_timer.stop()
-        self._text_markers = find_source_issues(self.text, self.language)
-        self._update_view_state()
-        self.issuesChanged.emit()
+        text, language = self.text, self.language
+
+        def __found(issues: List[SourceIssue]):
+            # a text changed meanwhile is looked at again after the edit (`_issue_timer`)
+            if sip.isdeleted(self) or self.text is not text:
+                return
+            self._text_markers = issues
+            self._update_view_state()
+            self.issuesChanged.emit()
+
+        def __failed(ex: Exception):
+            log.exception("Looking for problems in %s failed", self.buffer.path, exc_info=ex)
+
+        self._background(lambda: find_source_issues(text, language), __found, __failed)
 
     def set_app_markers(self, markers: List[SourceIssue]):
         """Problems found by the app for the objects of this file (e.g. one is outside of the screen)."""
@@ -1343,6 +1374,26 @@ class FileEditor(QObject):
     def _on_layout_changed(self):
         self._update_view_state()
 
+    def _schedule(self, part: str):
+        """
+        Work out a part of what QML draws (`gutter`, `marks`, `cursor_marks`): in a window once after what happens now (a
+        keystroke changes the text, the cursor and the layout, each would do it again), without one (tests) at once.
+        """
+        if not isinstance(self.view, ItemView):
+            getattr(self, f"_compute_{part}")()
+            return
+        if not self._pending:
+            QTimer.singleShot(0, self._compute_pending)
+        self._pending.add(part)
+
+    def _compute_pending(self):
+        pending, self._pending = self._pending, set()
+        if sip.isdeleted(self):
+            return
+        for part in ("gutter", "marks", "cursor_marks"):
+            if part in pending:
+                getattr(self, f"_compute_{part}")()
+
     def _update_view_state(self):
         self._update_gutter()
         self._update_marks()
@@ -1365,6 +1416,9 @@ class FileEditor(QObject):
             block = block.next()
 
     def _update_gutter(self):
+        self._schedule("gutter")
+
+    def _compute_gutter(self):
         if self.view is None:
             return
         folds = self._fold_ranges() if self.language == Language.JSONL else {}
@@ -1429,6 +1483,9 @@ class FileEditor(QObject):
         }
 
     def _update_marks(self):
+        self._schedule("marks")
+
+    def _compute_marks(self):
         if self.view is None:
             return
         view_start, view_end = self._visible_view_range()
@@ -1452,7 +1509,7 @@ class FileEditor(QObject):
         line_starts = None
         for marker in self._text_markers + self._app_markers:
             if line_starts is None:
-                line_starts = [0] + [index + 1 for index, char in enumerate(self.text) if char == "\n"]
+                line_starts = self._line_starts()
             if not 1 <= marker.line <= len(line_starts):
                 continue
             line_start = line_starts[marker.line - 1]
@@ -1481,6 +1538,9 @@ class FileEditor(QObject):
             self.marksChanged.emit()
 
     def _update_cursor_marks(self):
+        self._schedule("cursor_marks")
+
+    def _compute_cursor_marks(self):
         if self.view is None:
             return
         marks = []

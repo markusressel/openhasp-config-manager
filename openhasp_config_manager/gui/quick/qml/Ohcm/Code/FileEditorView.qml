@@ -199,7 +199,9 @@ FocusScope {
         TextEdit {
             id: edit
             objectName: "textEdit"
-            width: view.code.wordWrap ? flick.width - Theme.space.s : Math.max(implicitWidth, flick.width)
+            // not its implicitWidth without wrapping: that lays out the whole text at every change (the text draws past the width,
+            // `contentWidth` says how far)
+            width: view.code.wordWrap ? flick.width - Theme.space.s : flick.width
             textFormat: TextEdit.PlainText
             wrapMode: view.code.wordWrap ? TextEdit.Wrap : TextEdit.NoWrap
             color: Theme.colors.text
