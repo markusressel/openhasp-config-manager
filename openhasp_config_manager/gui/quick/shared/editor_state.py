@@ -415,7 +415,9 @@ class EditorState(QObject):
         self.plate.view_changed(self)
         self.pages_data = pages_data
         self.clear_error()
-        self.highlight_component(None)
+        # no highlighted file anymore, said once the page is built: until then `page_objects` are those of the draft before,
+        # which a listener can't ask the new draft about (`is_dimmed` in part mode)
+        self.highlighted_component = None
 
         pages = get_navigable_page_indices(self.working_objects)
         if self.part_mode is not None and (new_focus or page is None):
@@ -423,7 +425,8 @@ class EditorState(QObject):
         if page is None or (pages and page not in pages):
             page = pages[0] if pages else 1
         self.set_page(page)
-        # e.g. the draft was loaded again: it goes on in part mode if the instance is still included
+        self._update_jsonl_dimming()
+        # e.g. the draft was loaded again: it goes on in part mode if the instance is still included (also says the dimming)
         self._update_part_mode(fit=new_focus)
         self.dirtyChanged.emit()
         self.undoChanged.emit()
