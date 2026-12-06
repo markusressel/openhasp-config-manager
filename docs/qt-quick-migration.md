@@ -416,3 +416,9 @@ states, fields and popups in the style; Markus looks at it.
   the widgets: the color picker has a hue bar instead of a ring (with the channels A, R, G, B and the text, all by
   keyboard); the pickers are made when they first open. The syntax colors of the Page JSONL are copied from the widget
   highlighter until they are tokens (the code editor part needs the same: to be solved in the integration).
+- 2026-12-06: Phase 2, part 1, the preview (branch `qt-quick/part-preview`): `PlateObjects` (the plate items without a
+  view, shared with the widget preview), `PlateCanvas` (a `QQuickPaintedItem`) painting the scene of a `PlateHost`, a
+  `PlateView` per tab (zoom, fit, touches, drag, rubber band, snapping, nudging, messages), the bars, the part bar, the
+  widget picker, the problems panel and `render_png` in QML/Python; `gui/domain/preview_zoom.py`. The `preview` command
+  stays on the widget renderer until Phase 4. `tests/gui/quick/preview/probe_preview.py`: page switch 4.0/5.0 ms,
+  resize 4.2/10.7 ms (test config); 12.4/20.9 ms and 6.1/10.9 ms (copy of a real config, 5 pages).

@@ -1,2 +1,9 @@
 module Ohcm.Preview
 PreviewView 1.0 PreviewView.qml
+CommandButton 1.0 CommandButton.qml
+FloatingBar 1.0 FloatingBar.qml
+ObjectMessage 1.0 ObjectMessage.qml
+PageSegments 1.0 PageSegments.qml
+PartModeBar 1.0 PartModeBar.qml
+ProblemsPanel 1.0 ProblemsPanel.qml
+WidgetPicker 1.0 WidgetPicker.qml
