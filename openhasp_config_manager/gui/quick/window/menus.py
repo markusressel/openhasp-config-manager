@@ -11,6 +11,7 @@ An entry is a dict: `id`, `text` (with `&` before the letter of its mnemonic), `
 To add a menu or an entry: add it to `window_menus` (or a function it calls) and register its `id` with `Commands`.
 """
 
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -92,14 +93,19 @@ def menu(id: str, text: str, entries: list[Entry]) -> Entry:
 
 
 def plain(text: str) -> str:
-    """`text` without its mnemonic marker (`&Save` is `Save`)."""
-    return text.replace("&", "")
+    """`text` without its mnemonic marker (`&Save` is `Save`); `&&` is a `&` of the text."""
+    return re.sub(r"&(&?)", r"\1", text)
+
+
+def escape(text: str) -> str:
+    """`text` as the text of an entry, its `&`s kept (a path of a recent directory)."""
+    return text.replace("&", "&&")
 
 
 def mnemonic(text: str) -> str:
-    """The letter after the `&` of `text`, lower case; "" for none."""
-    at = text.find("&")
-    return text[at + 1].lower() if 0 <= at < len(text) - 1 else ""
+    """The letter after the `&` of `text`, lower case; "" for none (`&&` is a `&` of the text, no marker)."""
+    found = re.search(r"(?<!&)(?:&&)*&([^&])", text)
+    return found.group(1).lower() if found else ""
 
 
 def flat(entries: Sequence[Entry]) -> list[Entry]:
@@ -165,7 +171,7 @@ def recent_entries(recent: Sequence[str]) -> list[Entry]:
     """The submenu of the recently opened config directories (none without any)."""
     if not recent:
         return []
-    return [submenu("Open recen&t", [entry(f"{RECENT_PREFIX}{index}", path) for index, path in enumerate(recent)])]
+    return [submenu("Open recen&t", [entry(f"{RECENT_PREFIX}{index}", escape(path)) for index, path in enumerate(recent)])]
 
 
 def file_menu(recent: Sequence[str] = ()) -> Entry:

@@ -25,10 +25,6 @@ Open work and known issues. Done items are removed; the git history has them.
 - [ ] The window in Qt Quick starts 40-60 ms later than the earlier window in Qt Widgets did (0.67 s against 0.61-0.63 s warm
   on the test config, offscreen): the QML of the window (130 ms, against 90-100 ms of the earlier window) and its first frame,
   `docs/qt-quick-migration.md` (Log, Phase 3 and its review).
-- [ ] The GUI can't choose its config directory: `gui` takes `-c` (default `./openhasp-configs`) and fails without it, and
-  writes to `-o` (default `./output`). The menu entry of the AUR package (`packaging/openhasp-config-manager.desktop`) runs
-  in the home directory, so it needs `~/openhasp-configs` and writes `~/output`. Let the GUI open a directory (and
-  remember the last one), and keep its output in the config directory.
 
 ## 2. Editor
 
