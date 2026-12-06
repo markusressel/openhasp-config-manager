@@ -389,3 +389,10 @@ states, fields and popups in the style; Markus looks at it.
   window (`DialogHost`, `CenterArea`, `TabsBar`, `CenterMessage`, `StatusBar`, `PartScope`, `KeysPopover`), buttons in the
   header of a view through data, the part stubs with their placeholder modules, and the start: `OHCM_GUI=quick` runs
   the whole window, SIGINT and SIGTERM close it discarding drafts. Phase 1 is done with it.
+- 2026-12-06: Phase 2, part 2, the properties inspector and the Page JSONL (branch `qt-quick/part-properties`):
+  `Inspector` (`gui/quick/properties/inspector.py`, its Qt-free helpers in `gui/domain/inspector.py`) with the fields of
+  every kind, validation, templates with suggestions, included objects (read-only, *Edit the part*, the `vars`/`for` of
+  the `!include`), part mode, *Use pixels for x/y*, Remove/Duplicate, typing as one undo step per object, a color picker,
+  an icon picker and a help card on the names; `PageJsonl` with its copy action. Differences to the widgets: the color
+  picker has a hue bar instead of a ring and no fields per channel, the help card shows only on the mouse. The syntax
+  colors of the Page JSONL are copied from the widget highlighter until they are tokens.
