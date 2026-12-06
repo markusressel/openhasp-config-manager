@@ -69,7 +69,7 @@ needs, and the menu entry only exists where the GUI can start.
 ### Native, not a bundled `-bin` package
 
 openhasp-config-manager is pure Python, so the package is built from the source of the tag for the system's Python
-(`python-build`, `python-installer`, `python-poetry-core`), with the dependencies of Arch Linux where it has them.
+(`python-build`, `python-installer`, `python-hatchling`), with the dependencies of Arch Linux where it has them.
 Not all of them are in the Arch Linux repositories (checked for 0.10.0):
 
 | Dependency     | Arch Linux                                                             |
@@ -82,14 +82,14 @@ Not all of them are in the Arch Linux repositories (checked for 0.10.0):
 | everything else | `extra`, in versions that meet `pyproject.toml`                       |
 
 These five are pure Python. The PKGBUILD installs them from PyPI, in the versions and with the checksums of
-`poetry.lock` (`packaging/aur/check-pins.py` checks that, in CI too), into a venv of its own,
+`uv.lock` (`packaging/aur/check-pins.py` checks that, in CI too), into a venv of its own,
 `/usr/lib/openhasp-config-manager`, which sees the system's site-packages: no file conflicts with packages of the
 same projects, and no dependency on AUR packages of other maintainers (CI installs the dependencies with pacman
 alone). The command `/usr/bin/openhasp-config-manager` runs on that venv's Python. A bundled interpreter like the
 `-bin` packages of xtouch-daemon isn't needed: every compiled dependency (aiohttp, orjson, Pillow, PyQt6, ...) comes
 from Arch Linux.
 
-When a dependency changes in `pyproject.toml`/`poetry.lock`: if Arch Linux has it, add it to `depends` (of the
+When a dependency changes in `pyproject.toml`/`uv.lock`: if Arch Linux has it, add it to `depends` (of the
 package, or of `openhasp-config-manager-gui` and `checkdepends` for the GUI's); if not, add it to `source` like the
 others. `check()` fails when a requirement of `pyproject.toml` (with the GUI's) isn't met by what is installed, e.g.
 when the version in Arch Linux is too old.
@@ -119,6 +119,6 @@ docker run --rm -v "$PWD:/src:ro" archlinux:base-devel bash -c '
 
 (in a git worktree, mount the main repository at its own path too, `git archive` needs it).
 
-A pull request that changes `packaging/`, `pyproject.toml`, `poetry.lock` or the workflow runs the
+A pull request that changes `packaging/`, `pyproject.toml`, `uv.lock` or the workflow runs the
 [AUR package](.github/workflows/aur.yml) workflow, and so does a run by hand
 (`gh workflow run aur.yml --ref <branch>`).

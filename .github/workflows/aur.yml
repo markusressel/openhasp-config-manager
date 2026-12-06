@@ -13,7 +13,7 @@ on:
     paths:
       - 'packaging/**'
       - 'pyproject.toml'
-      - 'poetry.lock'
+      - 'uv.lock'
       - '.github/workflows/aur.yml'
   workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
             echo "::error::tag ${GITHUB_REF_NAME} but pyproject.toml has version ${version}"
             exit 1
           fi
-      - name: The packages from PyPI are those of poetry.lock
+      - name: The packages from PyPI are those of uv.lock
         run: python3 packaging/aur/check-pins.py
       - name: Check the scripts
         run: |

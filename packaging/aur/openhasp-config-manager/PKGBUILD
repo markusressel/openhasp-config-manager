@@ -5,7 +5,7 @@
 #
 # Built from the source of the release tag, for the system's Python. The dependencies that Arch Linux has are taken
 # from its repositories. The ones it doesn't have (or not in the version needed) are pure Python and installed from
-# PyPI, in the versions of poetry.lock, into the package's own environment /usr/lib/openhasp-config-manager (a venv
+# PyPI, in the versions of uv.lock, into the package's own environment /usr/lib/openhasp-config-manager (a venv
 # that sees the system's site-packages), so they can't conflict with other packages.
 pkgbase=openhasp-config-manager
 pkgname=('openhasp-config-manager' 'openhasp-config-manager-gui')
@@ -22,11 +22,11 @@ _python=3.14
 depends=("python>=${_python}" "python<3.15" 'python-aiohttp' 'python-click' 'python-frozenlist' 'python-jinja'
          'python-multidict' 'python-orjson' 'python-paho-mqtt' 'python-pillow' 'python-requests' 'python-wcwidth'
          'python-yaml' 'python-yarl')
-makedepends=('python-build' 'python-installer' 'python-poetry-core' 'python-wheel' 'python-setuptools')
+makedepends=('python-build' 'python-installer' 'python-hatchling' 'python-wheel' 'python-setuptools')
 # check() checks the versions of the GUI's dependencies too
 checkdepends=('python-packaging' 'python-pfzy' 'python-pyqt6' 'python-qtawesome' 'python-watchdog')
 
-# not in the Arch Linux repositories: the versions of poetry.lock (CI checks that they match)
+# not in the Arch Linux repositories: the versions of uv.lock (CI checks that they match)
 _aiomqtt=2.5.1
 _py_range_parse=1.0.6
 _telnetlib3=5.0.3

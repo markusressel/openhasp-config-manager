@@ -1,5 +1,5 @@
 """
-Checks that the packages the PKGBUILD installs from PyPI are those of poetry.lock: the same versions and files, with
+Checks that the packages the PKGBUILD installs from PyPI are those of uv.lock: the same versions and files, with
 the same checksums. CI runs it; see RELEASING.md.
 
 Usage: python3 packaging/aur/check-pins.py
@@ -28,12 +28,13 @@ def pkgbuild_sources() -> dict[str, str]:
 
 
 def locked_files() -> dict[str, str]:
-    """Every file of poetry.lock with its checksum."""
-    lock = tomllib.loads((REPO / "poetry.lock").read_text())
+    """Every file (sdist and wheels) of uv.lock with its checksum."""
+    lock = tomllib.loads((REPO / "uv.lock").read_text())
     files = {}
     for package in lock["package"]:
-        for file in package["files"]:
-            files[file["file"]] = file["hash"].removeprefix("sha256:")
+        for file in package.get("wheels", []) + ([package["sdist"]] if "sdist" in package else []):
+            if "url" in file:
+                files[file["url"].rsplit("/", 1)[1]] = file["hash"].removeprefix("sha256:")
     return files
 
 
@@ -43,14 +44,14 @@ def main() -> int:
     problems = []
     for file, checksum in sources.items():
         if file not in locked:
-            problems.append(f"{file}: not in poetry.lock (another version?)")
+            problems.append(f"{file}: not in uv.lock (another version?)")
         elif locked[file] != checksum:
-            problems.append(f"{file}: checksum {checksum}, poetry.lock has {locked[file]}")
+            problems.append(f"{file}: checksum {checksum}, uv.lock has {locked[file]}")
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
     if problems:
         return 1
-    print(f"{len(sources)} files from PyPI, all as in poetry.lock")
+    print(f"{len(sources)} files from PyPI, all as in uv.lock")
     return 0
 
 

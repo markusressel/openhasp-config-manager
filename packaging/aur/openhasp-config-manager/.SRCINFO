@@ -12,7 +12,7 @@ pkgbase = openhasp-config-manager
 	checkdepends = python-watchdog
 	makedepends = python-build
 	makedepends = python-installer
-	makedepends = python-poetry-core
+	makedepends = python-hatchling
 	makedepends = python-wheel
 	makedepends = python-setuptools
 	depends = python>=3.14

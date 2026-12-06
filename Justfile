@@ -30,7 +30,7 @@ docker-latest:
 aur-build:
     packaging/aur/build-local.sh "" --syncdeps
 
-# check that the packages the AUR packages take from PyPI are those of poetry.lock
+# check that the packages the AUR packages take from PyPI are those of uv.lock
 aur-check-pins:
     python3 packaging/aur/check-pins.py
 
