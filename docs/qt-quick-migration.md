@@ -11,8 +11,8 @@ first, then "Contracts for Phase 2" and the phase it names.
 |---|---|---|
 | 0. Decide: baseline, spikes of the risks | done: go | #316 |
 | 1. Foundation | done when 1b-ii/iii merge: 1a infrastructure, 1b tool windows and menus, 1b-i backends, 1b-ii/iii the shell, the window, the state file, the start and the part stubs | 1a: phase-1-infra, 1b: #319, 1b-i: #320, 1b-ii/iii: phase-1b-shell |
-| 2. Parts, in parallel | next: see "Contracts for Phase 2" | |
-| 3. Integration | not started | |
+| 2. Parts, in parallel | done | one PR per part, see "Log" |
+| 3. Integration | in progress: A, flows across the parts, one owner of shared state, the state file, the probe, the icon; B, the polish list | A: phase-3-flows |
 | 4. Switch-over: delete `gui/qt` | not started | |
 | 5. Cleanup, performance, polish | not started | |
 
@@ -436,3 +436,31 @@ states, fields and popups in the style; Markus looks at it.
   unfold 8.5 / 8.4 ms, fold all 65-70 ms, unfold all 230-240 ms, keystroke 9.8 / 13.1 / 15.4 ms (mean / p95 / max), undo /
   redo 6-8 / 6-8 ms. In the review: the color picker moved to `Ohcm.Controls` and opens on Ctrl+click on a color in the
   text too (and from the context menu), and the Page JSONL takes its colors from `syntax_color` of the highlighter.
+- 2026-12-06: Phase 3, part A (branch `qt-quick/phase-3-flows`): flows of the whole window in `tests/gui/quick/flows/`
+  (real input through `Ui` on a copy of the test config with two devices and a part: tabs, selection, edits with undo/redo
+  from every part, drag, the picker into the target file, save/revert/deploy, deploy problems that open the code, changes on
+  disk, parts, a rename in Files, Live preview with the fake broker, keys and focus, close and quit, restart). Fixed on the
+  way: the status bar drew an error of several lines over the page, device and connection (now one line, the whole text in a
+  tooltip); the watcher still ran while the last state file was written at quit (a watchdog error in 1 of 20 starts and
+  quits; 20 of 20 clean now); the `devices` of the state file were in directory order (sorted now, in both windows); the
+  Files tree lost the file of the tab after a tab switch; the window had no icon (`gui/icon.svg`, a copy of
+  `docs/images/icon.svg`, for both windows). Shared state has one owner each (drafts, tabs with the selection, plates with
+  the connections and `PlateLink`, the watcher, the ui session, the open files). `state_file_parity_test.py` runs both
+  windows through the same steps: `gui-state.json` is the same apart from pid, times and the config directory,
+  `preview.png` the same, `current.png` differs in 2 pixels where the selection frame crosses a text (Quick draws the frame
+  over it). `tests/gui/quick/probe_quick.py` against `probe_widgets.py`, offscreen, the second run (Quick's "window built"
+  compiles the QML: the tests turn its cache off):
+
+  | Measure | Widgets, test config | Quick, test config | Widgets, real config (5 pages) | Quick, real config |
+  |---|---|---|---|---|
+  | Window built | 99 ms | 234 ms | 160 ms | 294 ms |
+  | Device loaded | 73 ms | 74 ms | 2.0 s | 1.7 s |
+  | Page switch, mean / max | 4.7 / 5.9 ms | 2.4 / 3.6 ms | 20.0 / 42.5 ms | 15.5 / 23.6 ms |
+  | Resize step, mean / max | 8.9 / 19.9 ms | 3.2 / 8.0 ms | 16.1 / 29.9 ms | 7.6 / 13.1 ms |
+  | Max RSS (in pytest) | 142 MB | 191 MB | 153 MB | 209 MB |
+  | Start, warm (process to first frame) | 0.61 s | 0.68 s | 0.68 s | 0.78 s |
+
+  The start of Quick is 70-100 ms later: the QML of the window takes 130-150 ms (from the disk cache) and the first frame
+  110-140 ms, against 120 ms and 100 ms of the widgets; making the keys popover on first need saved a little, populating
+  the menus on first open broke their bindings at teardown and was left. Outside pytest Quick has 144 MB at its first frame
+  and 152 MB with the test device loaded, about what the widgets have.

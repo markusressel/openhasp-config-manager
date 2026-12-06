@@ -23,8 +23,8 @@ Open work and known issues. Done items are removed; the git history has them.
 - [ ] Flaky: `tests/gui/quick/devices/logs_test.py::TestView::test_screenshot` was seen failing in full runs (cause unknown,
   not reproduced with induced pauses of 600 ms or shuffled orders). Note the error when it fails again.
 
-- [ ] Qt Quick status bar: a long error (e.g. of a failed deployment, two lines) draws over the page, device and connection at
-  its right.
+- [ ] Qt Quick window starts 70-100 ms later than the widget window (0.68 s against 0.61 s warm on the test config): the QML
+  of the window (130-150 ms) and its first frame (110-140 ms), `docs/qt-quick-migration.md` (Log, Phase 3).
 
 ## 2. Editor
 
