@@ -18,7 +18,7 @@ Rectangle {
     radius: Theme.radius.pill
     color: filled ? Theme.tint(hue, Theme.wash.hover) : "transparent"
     border.color: hue
-    border.width: 1
+    border.width: Theme.borderWidth
     implicitHeight: label.implicitHeight + 2 * Theme.space.xxs
     // whole pixels: a layout rounds the width it gives down, and a text a fraction of a pixel short of its width is cut
     implicitWidth: Math.min(maximumWidth, Math.ceil(swatchRoom + label.implicitWidth + 2 * Theme.space.s))

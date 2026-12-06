@@ -446,7 +446,8 @@ class PlateView(QObject):
     def _move_items(self, drag: _Drag, point: QPointF, free: bool):
         dx, dy = round(point.x() - drag.start.x()), round(point.y() - drag.start.y())
         self._guides = ((), ())
-        if len(drag.items) == 1 and self.editor.snap and not free:
+        # only one selected object snaps (not one of several, the others locked), as in the widget window
+        if len(drag.items) == 1 and len(self.editor.selected) == 1 and self.editor.snap and not free:
             item, start = drag.items[0]
             dx, dy = self._snapped_delta(item, start, dx, dy)
         for item, start in drag.items:

@@ -7,8 +7,8 @@ import Ohcm
 Item {
     id: split
     property real share: 0.3
-    property real minimumFirst: 160
-    property real minimumSecond: 320
+    property real minimumFirst: Theme.size.paneMinimum
+    property real minimumSecond: Theme.size.paneMinimumMain
     default property list<Item> panes
     readonly property real handleWidth: Theme.space.m
     readonly property real total: Math.max(0, width - handleWidth)

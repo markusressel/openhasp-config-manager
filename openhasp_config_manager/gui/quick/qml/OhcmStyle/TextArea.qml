@@ -42,7 +42,7 @@ T.TextArea {
     }
 
     background: FieldFrame {
-        implicitWidth: 200
+        implicitWidth: Theme.size.textAreaWidth
         implicitHeight: Theme.controlHeight * 2
         problem: control.problem
         focused: control.activeFocus

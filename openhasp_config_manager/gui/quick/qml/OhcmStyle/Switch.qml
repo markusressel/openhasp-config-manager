@@ -24,7 +24,7 @@ T.Switch {
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: height / 2
         color: control.checked ? Theme.colors.accent : Theme.colors.sunken
-        border.width: control.visualFocus ? Theme.focusWidth : 1
+        border.width: control.visualFocus ? Theme.focusWidth : Theme.borderWidth
         // the ring of a switch that is on is not the accent of its track, or it would vanish
         border.color: control.visualFocus ? (control.checked ? Theme.colors.on_accent : Theme.colors.focus)
             : control.checked ? Theme.colors.accent : Theme.colors.control_border

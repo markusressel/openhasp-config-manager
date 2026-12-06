@@ -37,10 +37,9 @@ Card {
             onClicked: card.draftActions.clearDeployProblems()
         }
     }
-    Label {
+    SelectableText {
         width: parent.width
         text: "Nothing was uploaded: its files can't be processed. Fix the errors below, then deploy again."
-        wrapMode: Text.Wrap
         color: Theme.colors.text_muted
         font.pointSize: Theme.fontSize.caption
     }
@@ -67,11 +66,10 @@ Card {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: Theme.space.xxs
-                Label {
+                SelectableText {
                     objectName: "deployProblem_" + problem.key
                     Layout.fillWidth: true
                     text: problem.row.message
-                    wrapMode: Text.Wrap
                 }
                 // where it is: opens the file at the line
                 Button {
@@ -102,21 +100,20 @@ Card {
                     ToolTip.text: "Open the file at this line"
                     onClicked: card.app.devices.reveal(problem.row.path, problem.row.line)
                 }
-                Label {
+                SelectableText {
                     visible: problem.row.includedAt !== ""
                     Layout.fillWidth: true
                     text: "Included at " + problem.row.includedAt
-                    wrapMode: Text.Wrap
                     color: Theme.colors.text_muted
                     font.pointSize: Theme.fontSize.caption
                 }
                 Repeater {
                     model: problem.row.hints
-                    Label {
+                    SelectableText {
                         required property string modelData
+                        objectName: "deployProblemHint"
                         Layout.fillWidth: true
                         text: "• " + modelData
-                        wrapMode: Text.Wrap
                         color: Theme.colors.text_muted
                     }
                 }

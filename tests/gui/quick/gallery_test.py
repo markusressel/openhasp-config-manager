@@ -145,6 +145,12 @@ ApplicationWindow {
             BannerReveal { width: 300; tone: "bad"; text: "A banner that comes"; bannerName: "revealed"; shown: true }
             Reveal { width: 300; shown: true; Label { text: "Revealed" } }
             FadeText { text: "Fading text" }
+            SelectableText { width: 300; text: "A text to select" }
+            HelpCard {
+                help: ({shown: true, name: "text", kind: "string", summary: "The `text` of a label",
+                        details: [{label: "Part", text: "main"}], url: "https://www.openhasp.com"})
+                issues: [{severity: "warning", text: "Not in the file"}]
+            }
             Item {
                 id: area
                 width: 300; height: 60
@@ -274,9 +280,17 @@ def test_popups_open_inside_the_window(make_qml):
     ui.wait_until(lambda: ui.object("popover").property("opened"))
     ui.key(Qt.Key.Key_Escape)
 
+    # the entries of an action menu are built when it first opens, and kept after
+    assert ui.object("action_menu").property("contentBody") is None
     ui.click("action_button")
     ui.wait_until(lambda: ui.object("action_menu").property("opened"))
+    entry = ui.item("menu_a")
     ui.grab(Path(SHOTS) / "gallery_popups.png" if SHOTS else None)
+    ui.key(Qt.Key.Key_Escape)
+    ui.wait_until(lambda: not ui.object("action_menu").property("visible"))
+    ui.click("action_button")
+    ui.wait_until(lambda: ui.object("action_menu").property("opened"))
+    assert ui.item("menu_a") is entry
     ui.key(Qt.Key.Key_Escape)
 
     # the color picker: the keys go to it, Esc closes it

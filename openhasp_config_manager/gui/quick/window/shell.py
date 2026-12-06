@@ -78,6 +78,7 @@ PREVIEW_KEYS = (
     ("Arrows", "Nudge the selected objects by a pixel"),
     ("Shift+Arrows", "Nudge them further"),
 )
+HELP_KEYS = (("Shift+F1", "Explain the property of the field with the focus (Properties)"),)
 EDIT_NOTE = (
     "Copy, Paste, Duplicate and Remove are for the part that has the focus (the preview: the selected objects). "
     "In a text field the keys edit its text; Undo and Redo always undo the draft (or the code editor's text)."
@@ -169,6 +170,8 @@ class Shell(QObject):
             ]
             if menu["id"] == "page":
                 items += [{"keys": keys, "text": text} for keys, text in PREVIEW_KEYS]
+            if menu["id"] == "help":
+                items += [{"keys": keys, "text": text} for keys, text in HELP_KEYS]
             if items:
                 note = EDIT_NOTE if menu["id"] == "edit" else ""
                 sections.append({"title": menu["label"], "note": note, "items": items})

@@ -35,9 +35,9 @@ FocusScope {
         }
         Column {
             Layout.fillWidth: true
-            Layout.margins: pane.code.banner.shown ? Theme.space.xs : 0
             BannerReveal {
                 width: parent.width
+                margins: Theme.space.xs
                 bannerName: "diskBanner"
                 shown: pane.code.banner.shown
                 tone: "warn"

@@ -114,6 +114,7 @@ class TestMenus:
         sections = {section["title"]: section for section in ui.app.shell.keys}
         assert {"keys": "Ctrl+E", "text": "Edit mode"} in sections["Edit"]["items"]
         assert {"keys": "PgUp, PgDown", "text": "Previous, next page"} in sections["Page"]["items"]
+        assert "Shift+F1" in [item["keys"] for item in sections["Help"]["items"]]
         # nothing is cut off (long lists of keys and texts wrap)
         labels = ui.items("keysPopover_keys") + ui.items("keysPopover_text")
         assert labels and not [label.property("text") for label in labels if label.property("truncated")]
@@ -414,6 +415,10 @@ class TestDialogHost:
 
         self._ask_then(ui, type_name)
         assert dialogs.ask_text("New file", "Name", default="page") == "page2"
+
+        # a rename: the name without its extension is selected, typing replaces it
+        self._ask_then(ui, type_name)
+        assert dialogs.ask_text("Rename", "Name", default="page.jsonl", selected=4) == "2.jsonl"
 
         def choose_second():
             _shot(ui, "dialog_choice")

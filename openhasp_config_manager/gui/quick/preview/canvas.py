@@ -159,6 +159,10 @@ class PlateCanvas(QQuickPaintedItem):
         self._view.release(position.x(), position.y(), event.button())
         event.accept()
 
+    def hoverEnterEvent(self, event: Optional[QHoverEvent]):
+        # the mouse came in (also from a floating bar that covers the canvas): it is somewhere before it moves
+        self.hoverMoveEvent(event)
+
     def hoverMoveEvent(self, event: Optional[QHoverEvent]):
         if event is not None and self._view is not None:
             position: QPointF = event.position()

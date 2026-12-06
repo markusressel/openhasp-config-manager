@@ -42,7 +42,7 @@ T.TextField {
     }
 
     background: FieldFrame {
-        implicitWidth: 160
+        implicitWidth: Theme.size.fieldWidth
         implicitHeight: Theme.controlHeight
         problem: control.problem
         focused: control.activeFocus

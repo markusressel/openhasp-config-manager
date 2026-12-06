@@ -119,13 +119,16 @@ FocusScope {
                         color: row.modelData.fold === "folded" ? Theme.colors.accent
                              : foldArea.containsMouse ? Theme.colors.text : Theme.colors.text_muted
                     }
-                    MouseArea {
-                        id: foldArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: view.editor.toggleFold(row.modelData.line)
-                    }
+                }
+                // a click anywhere on the row of a foldable line folds or unfolds it, not only on the marker
+                MouseArea {
+                    id: foldArea
+                    objectName: "foldRow_" + row.modelData.line
+                    anchors.fill: parent
+                    enabled: row.modelData.fold !== ""
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: view.editor.toggleFold(row.modelData.line)
                 }
             }
         }
@@ -228,7 +231,7 @@ FocusScope {
                     || (control && [Qt.Key_S, Qt.Key_Minus, Qt.Key_Equal, Qt.Key_Plus, Qt.Key_Underscore,
                                     Qt.Key_Slash, Qt.Key_F, Qt.Key_Space].indexOf(event.key) >= 0)
                     || (view.editor.completion.shown && [Qt.Key_Escape, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return,
-                                                         Qt.Key_Enter, Qt.Key_Tab].indexOf(event.key) >= 0)
+                                                         Qt.Key_Enter, Qt.Key_Tab, Qt.Key_Backtab].indexOf(event.key) >= 0)
             }
             Keys.onPressed: event => {
                 if (view.editor.key(event.key, event.modifiers, event.text)) {
@@ -241,7 +244,8 @@ FocusScope {
                     event.accepted = true
                     return
                 }
-                Qt.callLater(() => { if (view.editor) view.editor.typed(typed) })
+                const key = event.key
+                Qt.callLater(() => { if (view.editor) view.editor.typed(typed, key) })
             }
             Keys.onReleased: event => { if (event.key === Qt.Key_Control) view.editor.controlReleased() }
             onCursorRectangleChanged: Qt.callLater(() => { if (view.editor) view.editor.ensure_cursor_visible() })
@@ -272,14 +276,68 @@ FocusScope {
                 onTapped: (point, button) => view.editor.ctrlClicked(point.position.x, point.position.y)
             }
             TapHandler {
-                acceptedButtons: Qt.BackButton | Qt.ForwardButton
-                onTapped: (point, button) => button === Qt.BackButton ? view.code.goBack() : view.code.goForward()
-            }
-            TapHandler {
                 acceptedButtons: Qt.RightButton
                 onTapped: point => {
-                    contextMenu.offers = view.editor.menuAt(point.position.x, point.position.y)
-                    contextMenu.popup(edit, point.position.x, point.position.y)
+                    contextMenuLoader.active = true
+                    const menu = contextMenuLoader.item
+                    menu.offers = view.editor.menuAt(point.position.x, point.position.y)
+                    menu.popup(edit, point.position.x, point.position.y)
+                }
+            }
+
+            // Dragging the selection moves it (a copy with Ctrl held at the drop), as in the widget editor: the TextEdit
+            // can't, it starts a new selection. A press anywhere else goes on to the TextEdit.
+            MouseArea {
+                id: textDrag
+                objectName: "textDrag"
+                anchors.fill: parent
+                property bool dragging: false
+                property point start
+                property rect caret
+                // whether the mouse is over the text that shows: a drop elsewhere (the gutter, another view, outside the
+                // window) moves nothing, as a drop of the widget editor onto no target
+                property bool overText: false
+                function shows(mouse) {
+                    const at = mapToItem(flick, mouse.x, mouse.y)
+                    return at.x >= 0 && at.y >= 0 && at.x < flick.width && at.y < flick.height
+                }
+                cursorShape: dragging ? (overText ? Qt.DragMoveCursor : Qt.ForbiddenCursor) : view.editor.overLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+                onPressed: mouse => {
+                    mouse.accepted = mouse.button === Qt.LeftButton
+                        && (mouse.modifiers & ~Qt.ControlModifier) === 0
+                        && view.editor.overSelection(mouse.x, mouse.y)
+                    if (!mouse.accepted)
+                        return
+                    view.editor.mousePressed()
+                    start = Qt.point(mouse.x, mouse.y)
+                    dragging = false
+                }
+                onPositionChanged: mouse => {
+                    if (!dragging && Math.hypot(mouse.x - start.x, mouse.y - start.y) < Application.styleHints.startDragDistance)
+                        return
+                    dragging = true
+                    overText = shows(mouse)
+                    caret = view.editor.dropCaret(mouse.x, mouse.y)
+                }
+                onReleased: mouse => {
+                    if (dragging) {
+                        if (shows(mouse))
+                            view.editor.dropSelection(mouse.x, mouse.y, (mouse.modifiers & Qt.ControlModifier) !== 0)
+                    } else if (mouse.modifiers & Qt.ControlModifier)
+                        view.editor.ctrlClicked(mouse.x, mouse.y)
+                    else
+                        view.editor.placeCursor(mouse.x, mouse.y)
+                    dragging = false
+                }
+                onCanceled: dragging = false
+                Rectangle {
+                    objectName: "dropCaret"
+                    visible: textDrag.dragging && textDrag.overText
+                    x: textDrag.caret.x
+                    y: textDrag.caret.y
+                    width: Math.max(2, textDrag.caret.width)
+                    height: textDrag.caret.height
+                    color: Theme.colors.accent
                 }
             }
         }
@@ -346,40 +404,47 @@ FocusScope {
         }
     }
 
-    Menu {
-        id: contextMenu
-        objectName: "editorMenu"
-        // what the menu offers where it was opened (`FileEditor.menuAt`)
-        property var offers: ({canUndo: false, canRedo: false, color: false, x: 0, y: 0})
-        MenuItem { text: "Undo\tCtrl+Z"; enabled: contextMenu.offers.canUndo; onTriggered: view.editor.undo() }
-        MenuItem { text: "Redo\tCtrl+Shift+Z"; enabled: contextMenu.offers.canRedo; onTriggered: view.editor.redo() }
-        MenuSeparator { }
-        MenuItem { text: "Cut\tCtrl+X"; onTriggered: view.editor.cut() }
-        MenuItem { text: "Copy\tCtrl+C"; onTriggered: view.editor.copy() }
-        MenuItem { text: "Paste\tCtrl+V"; onTriggered: view.editor.paste() }
-        MenuItem { text: "Select all\tCtrl+A"; onTriggered: edit.selectAll() }
-        MenuSeparator { }
-        MenuItem {
-            objectName: "editPartItem"
-            text: "Edit the part"
-            visible: contextMenu.visible && view.code.currentIsPart()
-            height: visible ? implicitHeight : 0
-            onTriggered: view.code.editPart()
+    // made when it first opens
+    Loader {
+        id: contextMenuLoader
+        active: false
+        sourceComponent: Component {
+            Menu {
+                id: contextMenu
+                objectName: "editorMenu"
+                // what the menu offers where it was opened (`FileEditor.menuAt`)
+                property var offers: ({canUndo: false, canRedo: false, color: false, x: 0, y: 0})
+                MenuItem { text: "Undo\tCtrl+Z"; enabled: contextMenu.offers.canUndo; onTriggered: view.editor.undo() }
+                MenuItem { text: "Redo\tCtrl+Shift+Z"; enabled: contextMenu.offers.canRedo; onTriggered: view.editor.redo() }
+                MenuSeparator { }
+                MenuItem { text: "Cut\tCtrl+X"; onTriggered: view.editor.cut() }
+                MenuItem { text: "Copy\tCtrl+C"; onTriggered: view.editor.copy() }
+                MenuItem { text: "Paste\tCtrl+V"; onTriggered: view.editor.paste() }
+                MenuItem { text: "Select all\tCtrl+A"; onTriggered: edit.selectAll() }
+                MenuSeparator { }
+                MenuItem {
+                    objectName: "editPartItem"
+                    text: "Edit the part"
+                    visible: contextMenu.visible && view.code.currentIsPart()
+                    height: visible ? implicitHeight : 0
+                    onTriggered: view.code.editPart()
+                }
+                MenuItem {
+                    objectName: "editColorItem"
+                    text: "Edit color…\tCtrl+click"
+                    visible: contextMenu.offers.color
+                    height: visible ? implicitHeight : 0
+                    onTriggered: view.editor.editColorAt(contextMenu.offers.x, contextMenu.offers.y)
+                }
+                MenuItem { text: "Format document\tCtrl+Alt+L"; enabled: view.editor.editable; onTriggered: view.editor.formatDocument() }
+                MenuItem { text: "Rename id…\tShift+F6"; enabled: view.editor.editable; onTriggered: view.code.renameCurrent() }
+                MenuItem { text: "Fold\tCtrl+-"; enabled: view.editor.editable; onTriggered: view.editor.foldAtCursor() }
+                MenuItem { text: "Unfold\tCtrl+="; enabled: view.editor.editable; onTriggered: view.editor.unfoldAtCursor() }
+                MenuItem { text: "Fold all"; enabled: view.editor.editable; onTriggered: view.editor.foldAll() }
+                MenuItem { text: "Unfold all"; enabled: view.editor.editable; onTriggered: view.editor.unfoldAll() }
+                // the focus goes back to the text, unless an entry opened the color picker
+                onClosed: if (!colorPicker.item || !colorPicker.item.visible) edit.forceActiveFocus()
+            }
         }
-        MenuItem {
-            objectName: "editColorItem"
-            text: "Edit color…\tCtrl+click"
-            visible: contextMenu.offers.color
-            height: visible ? implicitHeight : 0
-            onTriggered: view.editor.editColorAt(contextMenu.offers.x, contextMenu.offers.y)
-        }
-        MenuItem { text: "Format document\tCtrl+Alt+L"; enabled: view.editor.editable; onTriggered: view.editor.formatDocument() }
-        MenuItem { text: "Rename id…\tShift+F6"; enabled: view.editor.editable; onTriggered: view.code.renameCurrent() }
-        MenuItem { text: "Fold\tCtrl+-"; enabled: view.editor.editable; onTriggered: view.editor.foldAtCursor() }
-        MenuItem { text: "Unfold\tCtrl+="; enabled: view.editor.editable; onTriggered: view.editor.unfoldAtCursor() }
-        MenuItem { text: "Fold all"; enabled: view.editor.editable; onTriggered: view.editor.foldAll() }
-        MenuItem { text: "Unfold all"; enabled: view.editor.editable; onTriggered: view.editor.unfoldAll() }
-        // the focus goes back to the text, unless an entry opened the color picker
-        onClosed: if (!colorPicker.item || !colorPicker.item.visible) edit.forceActiveFocus()
     }
 }

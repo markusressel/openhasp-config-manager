@@ -33,10 +33,9 @@ FloatingBar {
             title: "Problems on this page"
             preferredWidth: Theme.size.menuTextWidth + Theme.space.xl
 
-            ListView {
+            content: ListView {
                 objectName: "problemsRows"
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, Theme.size.actionMenuHeight / 2)
+                implicitHeight: Math.min(contentHeight, Theme.size.actionMenuHeight / 2)
                 clip: true
                 model: panel.preview.problems
                 delegate: ItemDelegate {

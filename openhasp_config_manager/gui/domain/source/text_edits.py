@@ -168,3 +168,20 @@ def replacement(old: str, new: str, cursor: int) -> Optional[TextEdit]:
     line = min(line, len(lines) - 1)
     position = sum(len(text) + 1 for text in lines[:line]) + min(column, len(lines[line]))
     return TextEdit(same, len(old) - same - tail, new[same : len(new) - tail], position, position)
+
+
+def move_selection(text: str, anchor: int, cursor: int, to: int, copy: bool = False) -> Optional[TextEdit]:
+    """
+    Text dragged with the mouse and dropped at `to` (a position of the text before the move): the selection moves there,
+    or a copy of it goes there (`copy`, Ctrl held when it is dropped), as in the widget editor. The moved text is selected
+    after it. None if there is no selection or it is dropped into itself.
+    """
+    start, end = sorted((anchor, cursor))
+    if start == end or not 0 <= to <= len(text) or start < to < end or (not copy and to in (start, end)):
+        return None
+    moved = text[start:end]
+    if copy:
+        return TextEdit(to, 0, moved, to + len(moved), to)
+    if to < start:
+        return TextEdit(to, end - to, moved + text[to:start], to + len(moved), to)
+    return TextEdit(start, to - start, text[end:to] + moved, to, to - len(moved))

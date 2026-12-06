@@ -29,8 +29,8 @@ Item {
 
         BannerReveal {
             Layout.fillWidth: true
-            Layout.margins: shown ? Theme.space.s : 0
-            Layout.bottomMargin: 0
+            margins: Theme.space.s
+            bottomMargin: 0
             bannerName: "diskChangesBanner"
             shown: center.tabs.diskChanges.shown
             tone: "warn"
@@ -52,8 +52,8 @@ Item {
 
         BannerReveal {
             Layout.fillWidth: true
-            Layout.margins: shown ? Theme.space.s : 0
-            Layout.bottomMargin: 0
+            margins: Theme.space.s
+            bottomMargin: 0
             bannerName: "editorErrorBanner"
             shown: center.editor.error.text !== ""
             tone: "bad"

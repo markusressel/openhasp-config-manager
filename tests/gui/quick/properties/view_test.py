@@ -126,6 +126,70 @@ def test_typing_changes_the_object_and_keeps_the_field(open_ui):
     assert ui.item("field_x").property("value") == 10
 
 
+def test_a_number_applies_as_it_is_typed_esc_goes_back(open_ui):
+    ui = open_ui()
+    select(ui, 1)
+    editor = ui.app.tabs.editor
+
+    # WHEN: a number is typed, without Enter
+    ui.click("field_x")
+    ui.key(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    ui.type("2")
+    assert page_object(editor, 1)["x"] == 2
+    ui.type("5")
+
+    # THEN: each keystroke applied (Live preview sends it), as one undo step
+    assert page_object(editor, 1)["x"] == 25
+    assert editor.undoAction["text"] == "Undo Change x of p9b1"
+    assert ui.item("field_x").hasActiveFocus()
+
+    # Esc goes back to the number from before the typing, and leaves nothing to undo of it
+    ui.key(Qt.Key.Key_Escape)
+    assert page_object(editor, 1)["x"] == 10
+    assert ui.item("field_x").property("value") == 10
+    assert editor.undoAction["text"] != "Undo Change x of p9b1"
+
+    # typed again and left: it stays
+    ui.type("7")
+    ui.key(Qt.Key.Key_Tab)
+    assert page_object(editor, 1)["x"] == 107
+
+
+def test_an_empty_number_field_writes_nothing_and_esc_goes_back_to_the_number_after_an_undo(open_ui):
+    ui = open_ui()
+    select(ui, 1)
+    editor = ui.app.tabs.editor
+
+    # WHEN: the number is deleted while typing
+    ui.click("field_x")
+    ui.key(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    ui.key(Qt.Key.Key_Backspace)
+
+    # THEN: the empty field is no 0 (nor sent to the plate as one)
+    assert page_object(editor, 1)["x"] == 10
+    assert ui.item("field_x").property("displayText") == ""
+
+    # leaving it shows the number again
+    ui.key(Qt.Key.Key_Tab)
+    assert ui.item("field_x").property("displayText") == "10"
+
+    # GIVEN: a number typed, undone while the field keeps the focus
+    ui.click("field_x")
+    ui.key(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    ui.type("25")
+    editor.undo()
+    ui.settle()
+    assert page_object(editor, 1)["x"] == 10
+
+    # WHEN: typed again, then Esc
+    ui.key(Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    ui.type("44")
+    ui.key(Qt.Key.Key_Escape)
+
+    # THEN: back to the number before this typing, not the one before the undo
+    assert page_object(editor, 1)["x"] == 10
+
+
 def test_a_template_with_the_variables_it_can_use(open_ui):
     ui = open_ui()
     select(ui, 1)
@@ -247,7 +311,7 @@ def test_the_name_of_a_property_explains_it(open_ui):
 
     card = popup(ui, "helpCard")
     ui.wait_until(lambda: card.property("opened"))
-    assert ui.text("helpCard_name") == "text"
+    assert ui.text("helpName") == "text"
     shot(ui, "properties_help")
 
     # the card goes with the object
@@ -266,7 +330,7 @@ def test_shift_f1_in_a_field_explains_its_property_and_esc_goes_back_to_the_fiel
 
     # THEN: the card of the property, with the focus
     ui.wait_until(lambda: card.property("opened"))
-    assert ui.text("helpCard_name") == "text"
+    assert ui.text("helpName") == "text"
     assert card.property("activeFocus")
 
     # WHEN

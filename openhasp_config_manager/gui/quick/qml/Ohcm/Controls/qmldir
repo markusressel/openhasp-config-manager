@@ -14,6 +14,7 @@ FadeInTransition 1.0 FadeInTransition.qml
 FadeOutTransition 1.0 FadeOutTransition.qml
 FadeText 1.0 FadeText.qml
 GrowTransition 1.0 GrowTransition.qml
+HelpCard 1.0 HelpCard.qml
 HoverTip 1.0 HoverTip.qml
 Icon 1.0 Icon.qml
 IconButton 1.0 IconButton.qml
@@ -25,6 +26,7 @@ Popover 1.0 Popover.qml
 PopupEnter 1.0 PopupEnter.qml
 ResizeAnimation 1.0 ResizeAnimation.qml
 Reveal 1.0 Reveal.qml
+SelectableText 1.0 SelectableText.qml
 SectionHeader 1.0 SectionHeader.qml
 SegmentButton 1.0 SegmentButton.qml
 SegmentGroup 1.0 SegmentGroup.qml

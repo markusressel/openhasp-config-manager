@@ -36,7 +36,7 @@ Chrome {
                 objectName: "toolAction_" + modelData.id
                 implicitWidth: Theme.size.pillHeight
                 implicitHeight: Theme.size.pillHeight
-                iconName: modelData.icon
+                iconName: checked ? modelData.checkedIcon : modelData.icon
                 tip: modelData.tip
                 checkable: false
                 checked: commands.checkedMap[modelData.id] === true

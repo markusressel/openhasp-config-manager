@@ -1,95 +1,100 @@
-// The explanation of a property, value, placeholder or command (`help` of the backend: `name`, `kind`, `summary` with
-// `code`, `details`, `url`) and, above it, the problems of a line (`issues`). A card of the hover and the one next to the
-// completion list; `interactive` adds the link to the docs.
+// The explanation of a property, value, placeholder or command and, above it, the problems of what it is about: the
+// card of the hover and of the completion list in the code editor, and of a name in the properties. `help` is
+// complete (`shown`, `name`, `kind`, `summary` with `code`, `details` of `{label, text}`, `url`), `issues` are
+// `{severity, text}`. `interactive` adds the link to the docs; `selectable` lets the mouse select its text (a card the
+// mouse can enter).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Ohcm
-import Ohcm.Controls
 
 Card {
     id: card
     property var help: ({shown: false, name: "", kind: "", summary: "", details: [], url: ""})
     property var issues: []
     property bool interactive: true
-    property string monoFamily: "monospace"
-    readonly property int bodyWidth: Theme.size.menuTextWidth
+    property bool selectable: true
+    property string monoFamily: Theme.codeFont
 
-    width: bodyWidth + 2 * padding
+    width: Theme.size.menuTextWidth + 2 * padding
     spacing: Theme.space.s
+
+    // a text of the card: rich text (`code`, links) that the mouse can select while the card is `selectable`
+    component CardText: SelectableText {
+        selectByMouse: card.selectable
+        activeFocusOnPress: card.selectable
+        textFormat: TextEdit.RichText
+    }
 
     Repeater {
         model: card.issues
         RowLayout {
             required property var modelData
-            width: card.bodyWidth
+            width: parent.width
             spacing: Theme.space.s
             Dot {
                 Layout.alignment: Qt.AlignTop
                 Layout.topMargin: Theme.space.xs
                 size: Theme.dot.small
-                hue: modelData.severity === "error" ? Theme.colors.error : Theme.colors.warning
+                hue: modelData.severity === "error" ? Theme.colors.error
+                    : modelData.severity === "warning" ? Theme.colors.warning : Theme.colors.text_muted
             }
-            Label {
-                objectName: "cardIssue"
+            CardText {
+                objectName: "helpIssue"
                 Layout.fillWidth: true
                 text: Theme.tip(modelData.text)
-                textFormat: Text.RichText
-                wrapMode: Text.Wrap
             }
         }
     }
     RowLayout {
-        visible: card.help.shown
-        width: card.bodyWidth
+        visible: card.help.shown && card.help.name !== ""
+        width: parent.width
         spacing: Theme.space.s
-        Label {
-            objectName: "cardName"
+        CardText {
+            objectName: "helpName"
             Layout.fillWidth: true
+            textFormat: TextEdit.PlainText
+            wrapMode: TextEdit.NoWrap
             text: card.help.name
             font.family: card.monoFamily
             font.bold: true
             color: Theme.colors.accent
-            elide: Text.ElideRight
         }
-        Pill {
+        Chip {
             visible: card.help.kind !== ""
             text: card.help.kind
+            hue: Theme.colors.tone_neutral
         }
     }
-    Label {
-        objectName: "cardSummary"
-        visible: card.help.shown
-        width: card.bodyWidth
+    CardText {
+        objectName: "helpSummary"
+        visible: card.help.shown && card.help.summary !== ""
+        width: parent.width
         text: Theme.tip(card.help.summary)
-        textFormat: Text.RichText
-        wrapMode: Text.Wrap
     }
     Repeater {
         model: card.help.shown ? card.help.details : []
         RowLayout {
             required property var modelData
-            width: card.bodyWidth
+            width: parent.width
             spacing: Theme.space.s
             Label {
                 Layout.alignment: Qt.AlignTop
                 text: modelData.label
                 color: Theme.colors.text_muted
             }
-            Label {
+            CardText {
                 Layout.fillWidth: true
                 text: Theme.tip(modelData.text)
-                textFormat: Text.RichText
-                wrapMode: Text.Wrap
             }
         }
     }
     Divider {
         visible: card.interactive && card.help.shown && card.help.url !== ""
-        width: card.bodyWidth
+        width: parent.width
     }
     Label {
-        objectName: "cardLink"
+        objectName: "helpLink"
         visible: card.interactive && card.help.shown && card.help.url !== ""
         text: Theme.rich('<a href="' + card.help.url + '">View in the openHASP docs</a>')
         textFormat: Text.RichText

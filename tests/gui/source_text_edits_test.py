@@ -6,6 +6,7 @@ from openhasp_config_manager.gui.domain.source.text_edits import (
     delete_pair,
     duplicate_lines,
     indent,
+    move_selection,
     new_line,
     replacement,
     selected_lines,
@@ -109,3 +110,25 @@ class TestReplacement:
 
     def test_the_same_text_is_no_edit(self):
         assert replacement("abc", "abc", 1) is None
+
+
+class TestMoveSelection:
+    def test_the_selection_moves_before_or_after_itself_and_stays_selected(self):
+        text = "one two three"
+        back = move_selection(text, 4, 8, 0)
+        assert back.apply(text) == "two one three"
+        assert back.apply(text)[back.anchor : back.cursor] == "two "
+        ahead = move_selection(text, 0, 4, len(text))
+        assert ahead.apply(text) == "two threeone "
+        assert ahead.apply(text)[ahead.anchor : ahead.cursor] == "one "
+
+    def test_a_copy_leaves_the_selection(self):
+        text = "ab cd"
+        edit = move_selection(text, 3, 5, 0, copy=True)
+        assert edit.apply(text) == "cdab cd" and (edit.anchor, edit.cursor) == (0, 2)
+
+    def test_no_selection_or_a_drop_into_itself_is_no_edit(self):
+        assert move_selection("abc", 1, 1, 0) is None
+        assert move_selection("abcdef", 1, 4, 2) is None
+        assert move_selection("abcdef", 1, 4, 4) is None
+        assert move_selection("abcdef", 1, 4, 1, copy=True) is not None

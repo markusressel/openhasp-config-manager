@@ -253,5 +253,6 @@ class PreviewBackend(PartBackend):
         self._follow.stop()
         self.app.tabs.activeChanged.disconnect(self._on_active_changed)
         self.app.tabs.tabClosed.disconnect(self._on_tab_closed)
+        self.app.plates.screenStateChanged.disconnect(self._on_screen_changed)
         for view in self._views.values():
             view.stop()

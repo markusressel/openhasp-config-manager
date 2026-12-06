@@ -253,6 +253,24 @@ class TestModes:
 
 
 class TestSync:
+    def test_the_views_follow_only_the_draft_the_page_editor_shows(self, ui, page):
+        _open(ui, page, mode="split")
+        assert '"text":"Hello"' in ui.app.code.rendered["text"]
+
+        # WHEN: the tab has another draft than its page editor shows (the device is loaded again)
+        tab = ui.app.tabs.active
+        drafts = ui.app.tabs.drafts.sessions
+        shown = drafts[tab.session_key]
+        drafts[tab.session_key] = object()
+        try:
+            ui.app.code.sync.update_file_view()
+            # THEN: the rendered view doesn't show the objects of the old one
+            assert ui.app.code.rendered["text"] == ""
+        finally:
+            drafts[tab.session_key] = shown
+        ui.app.code.sync.update_file_view()
+        assert '"text":"Hello"' in ui.app.code.rendered["text"]
+
     def test_selecting_an_object_shows_its_line(self, ui, page):
         ui.app.code.setMode("source")
         ui.app.tabs.editor.set_edit_mode(True)
@@ -328,6 +346,75 @@ class TestOverlays:
         assert not ui.shows("completionList")
         assert editor.text.split("\n")[3] == '{"bg_color": ""}'
 
+    def test_the_completion_list_follows_a_backspace_and_closes_without_a_prefix(self, ui, page):
+        editor = _open(ui, page, 4)
+        _type(ui, '{"bg_c')
+        ui.wait_until(lambda: ui.shows("completionList"))
+        assert editor.completion["words"] == ["bg_color"]
+
+        ui.key(Qt.Key.Key_Backspace)
+        ui.settle()
+        assert editor.completion["shown"] and len(editor.completion["words"]) > 1
+
+        for _ in range(3):
+            ui.key(Qt.Key.Key_Backspace)
+        ui.settle()
+        assert not editor.completion["shown"]
+
+    def test_shift_tab_with_the_list_open_does_not_indent(self, ui, page):
+        editor = _open(ui, page, 4)
+        _type(ui, '{"bg_c')
+        ui.wait_until(lambda: ui.shows("completionList"))
+        line = editor.text.split("\n")[3]
+
+        ui.key(Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+        ui.settle()
+
+        assert editor.text.split("\n")[3] == line
+        assert not editor.completion["shown"]
+
+    def test_dragging_the_selection_moves_it(self, ui, page):
+        editor = _open(ui, page, 1)
+        first = editor.text.split("\n")[0]
+        assert first == '{"page": 1, "id": 0}'
+        editor.set_selection(2, 6)
+        ui.settle()
+        edit = ui.item("textEdit")
+
+        def point(position: int, dx: float):
+            rect = editor.view.rectangle(position)
+            return edit.mapToScene(QPointF(rect.left() + dx, rect.center().y())).toPoint()
+
+        # WHEN: the selection is dragged to the end of the line
+        ui.drag(point(3, 2), point(len(first), 2))
+
+        # THEN: it moved there, selected, as one step of the undo
+        assert editor.text.split("\n")[0] == '{"": 1, "id": 0}page'
+        assert editor.selected_text() == "page"
+        editor.undo()
+        assert editor.text.split("\n")[0] == first
+
+        # a click on the selection without dragging places the cursor
+        editor.set_selection(2, 6)
+        ui.settle()
+        ui.click(edit, at=edit.mapFromScene(QPointF(point(4, 0))))
+        assert editor.selection == (4, 4)
+
+    def test_dragging_the_selection_out_of_the_text_moves_nothing(self, ui, page):
+        editor = _open(ui, page, 1)
+        editor.set_selection(2, 6)
+        ui.settle()
+        edit = ui.item("textEdit")
+        rect = editor.view.rectangle(3)
+        start = edit.mapToScene(QPointF(rect.left() + 2, rect.center().y())).toPoint()
+
+        # WHEN: it is dropped on the left edge of the window (another view), and below the text (the bar of the window)
+        ui.drag(start, QPoint(2, start.y()))
+        ui.drag(start, QPoint(start.x(), ui.window.height() - 2))
+
+        # THEN: the text stays as it was
+        assert editor.text == PAGE
+
     def test_the_card_of_the_hover_shows_above_the_property(self, ui, page):
         from PyQt6.QtCore import QPointF
         from PyQt6.QtTest import QTest
@@ -342,8 +429,14 @@ class TestOverlays:
 
         card = ui.item("hoverCard")
         assert card.mapToScene(QPointF(0, card.height())).y() <= point.y()
-        assert ui.text("cardName") == "page"
+        assert ui.text("helpName") == "page"
         _shot(ui, "hover")
+
+        # its text can be selected (to copy it)
+        summary = ui.item("helpSummary")
+        top_left = summary.mapToScene(QPointF(2, 4)).toPoint()
+        ui.drag(top_left, top_left + QPoint(round(summary.width() / 2), 0))
+        assert ui.shows("hoverCard") and summary.property("selectedText")
 
     def test_several_usages_are_listed_to_choose_from(self, ui, page, cfg_root):
         from openhasp_config_manager.gui.domain.variables.usages import Usage
@@ -370,6 +463,30 @@ class TestOverlays:
         ui.key(Qt.Key.Key_Escape)
         assert not ui.app.code.usages["shown"]
         ui.wait_until(lambda: ui.item("textEdit").hasActiveFocus())
+
+    def test_usages_are_grouped_by_file_and_the_keys_skip_the_files(self, ui, page, cfg_root):
+        from openhasp_config_manager.gui.domain.variables.usages import Usage
+
+        _open(ui, page, 2)
+        other = page.parent / "other.jsonl"
+        ui.app.code.usages_of = lambda path, name: [Usage(page, 1, 1, 4), Usage(other, 2, 1, 4), Usage(page, 3, 1, 4)]
+        ui.app.code._show_usages(page, "x", 10, 10)
+        ui.settle()
+        ui.grab()
+
+        rows = ui.app.code.usages["items"]
+        assert [row["header"] for row in rows] == [True, False, False, True, False]
+        assert rows[0]["text"].endswith("(2)") and rows[3]["text"].endswith("other.jsonl  (1)")
+        # the code of a usage and its preview are in the colors of the syntax, the lines numbered from `firstLine`
+        assert "<span" in rows[1]["code"] and rows[1]["firstLine"] == 1
+        assert len(ui.items("usageFile_0")) == 1 and len(ui.items("usageFile_3")) == 1
+
+        ui.key(Qt.Key.Key_Down)
+        ui.key(Qt.Key.Key_Down)
+        assert ui.item("usagesList").property("currentIndex") == 4
+        ui.key(Qt.Key.Key_Up)
+        ui.key(Qt.Key.Key_Return)
+        assert ui.app.code.current_editor.cursor_line_column[0] == 3
 
 
 class TestFileOperations:
@@ -401,6 +518,11 @@ class TestFoldingInTheWindow:
         _shot(ui, "folded")
         ui.click("foldMarker_1")
         assert not editor.is_folded(1)
+
+        # the number of the line folds it too: the whole row of the gutter
+        row = ui.item("gutterLine_1")
+        ui.click(row, at=QPointF(row.width() / 2, row.height() / 2))
+        assert editor.is_folded(1)
 
     def test_a_click_on_the_placeholder_unfolds_it(self, ui, cfg_root):
         path = cfg_root / DEVICE_DIR / "multi.jsonl"
@@ -455,8 +577,8 @@ class TestPreviewTabsAndJumps:
         assert ui.app.code.current_file == boot.resolve()
         assert ui.app.code.location.line == 2
 
-        # WHEN: forward
-        ui.click(_shown_text(ui), button=Qt.MouseButton.ForwardButton)
+        # WHEN: forward, over the bar of the view (anywhere over the view)
+        ui.click(ui.item("codeMode"), button=Qt.MouseButton.ForwardButton)
 
         # THEN
         assert ui.app.code.current_file == page

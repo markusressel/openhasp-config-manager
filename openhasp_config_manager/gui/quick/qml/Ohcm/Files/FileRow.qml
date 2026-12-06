@@ -12,8 +12,8 @@ Item {
     required property var row
     property bool selected: false
     property bool hovered: false
-    // the chevron of a folder was clicked
-    signal toggled()
+    // where the chevron ends: a click left of it opens or closes the folder
+    readonly property int chevronEnd: chevron.x + chevron.width
 
     readonly property int indent: row.depth * Theme.space.l
     readonly property int gap: Theme.space.s
@@ -50,10 +50,6 @@ Item {
             color: Theme.colors.text_muted
             rotation: fileRow.row.expanded ? 90 : 0
             Behavior on rotation { ResizeAnimation {} }
-        }
-        TapHandler {
-            enabled: fileRow.row.folder
-            onTapped: fileRow.toggled()
         }
     }
     Icon {

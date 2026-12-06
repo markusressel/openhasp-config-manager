@@ -105,10 +105,38 @@ Item {
                 to: field.row.maximum
                 enabled: field.row.enabled
                 problem: field.row.error !== ""
-                onNumberChanged: if (value !== number) value = number
+                // what is typed applies at once, as in the widget window (Live preview shows it on the plate while
+                // typing); the keystrokes of a field are one undo step (the inspector's `merge_key`)
+                live: true
+                // the number before the typing started, which Esc goes back to
+                property int before: 0
+                property bool typing: false
+                // a number of the draft that comes from elsewhere (undo, another object) ends the typing
+                onNumberChanged: if (value !== number) { typing = false; value = number }
                 Component.onCompleted: value = number
-                onValueModified: field.inspector.setValue(field.row.name, value)
+                onActiveFocusChanged: if (!activeFocus) typing = false
+                // a text that is no number yet (an empty field) keeps the value, so it isn't applied as 0
+                valueFromText: (text, locale) => contentItem.acceptableInput ? Number.fromLocaleString(locale, text) : value
+                function apply() {
+                    if (value === number) return
+                    if (!typing) {
+                        typing = true
+                        before = number
+                    }
+                    field.inspector.setValue(field.row.name, value)
+                }
+                // the buttons, the arrow keys, the wheel
+                onValueModified: apply()
+                // typing (`live` changes the value, without `valueModified`)
+                onValueChanged: if (contentItem.activeFocus) apply()
                 Keys.onEscapePressed: event => {
+                    if (typing && before !== number) {
+                        typing = false
+                        // the value follows the number of the draft
+                        field.inspector.setValue(field.row.name, before)
+                        return
+                    }
+                    typing = false
                     if (value === number) { event.accepted = false; return }
                     value = number
                     field.inspector.revertField(field.row.name)
@@ -181,7 +209,7 @@ Item {
                     radius: Theme.radius.medium
                     // the swatch shows the value, not a color of the theme
                     color: field.row.swatch !== "" ? field.row.swatch : "transparent"
-                    border.width: swatch.visualFocus ? Theme.focusWidth : 1
+                    border.width: swatch.visualFocus ? Theme.focusWidth : Theme.borderWidth
                     border.color: swatch.visualFocus ? Theme.colors.focus : Theme.colors.control_border
                     Icon {
                         anchors.centerIn: parent

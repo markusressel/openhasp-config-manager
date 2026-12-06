@@ -1,6 +1,8 @@
 // The places a variable is used (`app.code.usages`, after a Ctrl+click on its key), to choose one: a card of the window
-// at the click, with the file, the line and the code of each place, and the lines around the highlighted one beside the
-// list. Up/Down move, Enter opens, Esc closes; a click opens one, a press outside closes.
+// at the click, with the places grouped by file (a row of each file above its places: the line and the code, the usage
+// marked), and the lines around the current one beside the list, numbered and in the syntax colors. Up/Down move (over the
+// rows of the files), Enter opens, Esc closes; a click opens one, a press outside closes. The card is made the first time
+// it shows, and kept.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -14,12 +16,13 @@ Item {
     property Item textItem: null
     readonly property var state: code.usages
     readonly property Item stage: Overlay.overlay
+    property bool built: false
 
     parent: stage
     anchors.fill: parent
     z: 10
     visible: state.shown
-    onVisibleChanged: if (visible) { list.currentIndex = 0; list.forceActiveFocus() }
+    onVisibleChanged: if (visible) built = true
 
     readonly property point where: {
         void state.x; void state.y
@@ -33,95 +36,128 @@ Item {
 
     FontMetrics { id: metrics; font.family: root.code.fontFamily; font.pointSize: root.code.fontSize }
 
-    Card {
-        id: card
-        objectName: "usagesPopover"
-        readonly property int rowHeight: Math.ceil(2 * metrics.height + Theme.space.xs)
-        width: Math.min(2 * Theme.size.menuTextWidth + 3 * padding, root.width - 2 * Theme.space.s)
-        x: Math.round(Math.max(Theme.space.s, Math.min(root.where.x, root.width - width - Theme.space.s)))
-        y: Math.round(root.where.y + metrics.height + height + Theme.space.xs <= root.height
-                      ? root.where.y + metrics.height + Theme.space.xs : Math.max(Theme.space.s, root.where.y - height - Theme.space.xs))
+    Loader {
+        active: root.built
+        sourceComponent: Card {
+            id: card
+            objectName: "usagesPopover"
+            readonly property int rowHeight: Math.ceil(metrics.height + Theme.space.s)
+            width: Math.min(2 * Theme.size.menuTextWidth + 3 * padding, root.width - 2 * Theme.space.s)
+            x: Math.round(Math.max(Theme.space.s, Math.min(root.where.x, root.width - width - Theme.space.s)))
+            y: Math.round(root.where.y + metrics.height + height + Theme.space.xs <= root.height
+                          ? root.where.y + metrics.height + Theme.space.xs : Math.max(Theme.space.s, root.where.y - height - Theme.space.xs))
 
-        Label {
-            text: root.state.title
-            font.bold: true
-        }
-        RowLayout {
-            width: card.width - 2 * card.padding
-            spacing: Theme.space.s
-            ListView {
-                id: list
-                objectName: "usagesList"
-                Layout.preferredWidth: Math.round((card.width - 2 * card.padding) / 2)
-                Layout.preferredHeight: Math.min(count, 8) * card.rowHeight
-                clip: true
-                model: root.state.items
-                highlightMoveDuration: 0
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { }
-                Keys.onReturnPressed: root.code.chooseUsage(currentIndex)
-                Keys.onEnterPressed: root.code.chooseUsage(currentIndex)
-                Keys.onEscapePressed: root.code.closeUsages()
-                delegate: Rectangle {
-                    id: usage
-                    required property var modelData
-                    required property int index
-                    objectName: "usage_" + index
-                    width: list.width
-                    height: card.rowHeight
-                    radius: Theme.radius.small
-                    color: index === list.currentIndex ? Theme.colors.accent_tint
-                         : usageMouse.containsMouse ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
-                    Column {
-                        x: Theme.space.s
-                        width: parent.width - 2 * Theme.space.s
-                        anchors.verticalCenter: parent.verticalCenter
+            // the first row of a usage from `from` on in the direction (1 down, -1 up), or -1
+            function usageRow(from, direction) {
+                const items = root.state.items
+                for (let row = from; row >= 0 && row < items.length; row += direction)
+                    if (!items[row].header)
+                        return row
+                return -1
+            }
+            function step(direction) {
+                const row = usageRow(list.currentIndex + direction, direction)
+                if (row >= 0)
+                    list.currentIndex = row
+            }
+            function focusList() {
+                list.currentIndex = usageRow(0, 1)
+                list.forceActiveFocus()
+            }
+            Component.onCompleted: focusList()
+            Connections {
+                target: root
+                function onVisibleChanged() { if (root.visible) card.focusList() }
+            }
+
+            Label {
+                text: root.state.title
+                font.bold: true
+            }
+            RowLayout {
+                width: card.width - 2 * card.padding
+                spacing: Theme.space.s
+                ListView {
+                    id: list
+                    objectName: "usagesList"
+                    Layout.preferredWidth: Math.round((card.width - 2 * card.padding) / 2)
+                    Layout.preferredHeight: Math.min(count, 12) * card.rowHeight
+                    Layout.alignment: Qt.AlignTop
+                    clip: true
+                    model: root.state.items
+                    highlightMoveDuration: 0
+                    boundsBehavior: Flickable.StopAtBounds
+                    keyNavigationEnabled: false
+                    ScrollBar.vertical: ScrollBar { }
+                    Keys.onUpPressed: card.step(-1)
+                    Keys.onDownPressed: card.step(1)
+                    Keys.onReturnPressed: root.code.chooseUsage(root.state.items[currentIndex].index)
+                    Keys.onEnterPressed: root.code.chooseUsage(root.state.items[currentIndex].index)
+                    Keys.onEscapePressed: root.code.closeUsages()
+                    delegate: Rectangle {
+                        id: usage
+                        required property var modelData
+                        required property int index
+                        readonly property bool header: modelData.header
+                        objectName: header ? "usageFile_" + index : "usage_" + modelData.index
+                        width: list.width
+                        height: card.rowHeight
+                        radius: Theme.radius.small
+                        color: header ? "transparent"
+                             : index === list.currentIndex ? Theme.colors.accent_tint
+                             : usageMouse.containsMouse ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
                         Label {
-                            width: parent.width
-                            text: usage.modelData.file + ":" + usage.modelData.position
+                            visible: usage.header
+                            x: Theme.space.xs
+                            width: parent.width - 2 * Theme.space.xs
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: usage.modelData.text
                             color: Theme.colors.text_muted
                             font.pointSize: Theme.fontSize.caption
+                            font.bold: true
                             elide: Text.ElideMiddle
                         }
                         Text {
-                            width: parent.width
+                            visible: !usage.header
+                            x: Theme.space.m
+                            width: parent.width - Theme.space.m - Theme.space.xs
+                            anchors.verticalCenter: parent.verticalCenter
                             text: usage.modelData.code
+                            textFormat: Text.RichText
                             font: metrics.font
                             color: Theme.colors.text
-                            elide: Text.ElideRight
+                            clip: true
+                        }
+                        MouseArea {
+                            id: usageMouse
+                            anchors.fill: parent
+                            enabled: !usage.header
+                            hoverEnabled: true
+                            onEntered: list.currentIndex = usage.index
+                            onClicked: root.code.chooseUsage(usage.modelData.index)
                         }
                     }
-                    MouseArea {
-                        id: usageMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onEntered: list.currentIndex = usage.index
-                        onClicked: root.code.chooseUsage(usage.index)
-                    }
                 }
-            }
-            Rectangle {
-                id: preview
-                objectName: "usagePreview"
-                readonly property var item: root.state.items[list.currentIndex]
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                color: Theme.colors.sunken
-                radius: Theme.radius.small
-                clip: true
                 Rectangle {
-                    visible: preview.item !== undefined
-                    y: Math.round(Theme.space.xs + (preview.item ? preview.item.previewLine : 0) * metrics.lineSpacing)
-                    width: parent.width
-                    height: Math.ceil(metrics.lineSpacing)
-                    color: Theme.tint(Theme.colors.accent, Theme.wash.hover)
-                }
-                Text {
-                    x: Theme.space.s
-                    y: Theme.space.xs
-                    text: preview.item ? preview.item.preview : ""
-                    font: metrics.font
-                    color: Theme.colors.text
+                    id: preview
+                    objectName: "usagePreview"
+                    readonly property var item: list.currentIndex >= 0 ? root.state.items[list.currentIndex] : undefined
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: Theme.colors.sunken
+                    radius: Theme.radius.small
+                    clip: true
+                    Text {
+                        objectName: "usagePreviewText"
+                        y: Theme.space.xs
+                        width: parent.width
+                        leftPadding: Theme.space.s
+                        // the lines start at `firstLine`: their numbers are part of the text
+                        text: preview.item ? preview.item.preview : ""
+                        textFormat: Text.RichText
+                        font: metrics.font
+                        color: Theme.colors.text
+                    }
                 }
             }
         }
