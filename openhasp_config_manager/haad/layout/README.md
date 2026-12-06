@@ -859,7 +859,7 @@ plates depend on its exact behaviour. The API may change (§3, 4.4: `entity=`, `
 
 - [x] **Test environment**: these tests need haad, and with it Python 3.14. They run in haad's uv environment (which already has
       openhasp-config-manager as an editable dependency, and `pytest-cov`): `just test-haad`, see `tests/haad/README.md`. Without haad
-      (the poetry environment), `tests/conftest.py` skips them. (QUESTIONS.md 1)
+      (this project's own environment), `tests/conftest.py` skips them. (QUESTIONS.md 1)
 - [x] **A fake `OpenHaspClient` at the transport boundary**: a subclass with `_mqtt_client` and `_webservice_client` replaced by recorders,
       so `OpenHaspClient`'s own topic and payload formatting is part of what the tests pin. It also delivers `LWT`, `state/idle` and
       `state/p<N>b<M>` messages to subscribers.

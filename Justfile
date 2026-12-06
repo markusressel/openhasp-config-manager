@@ -1,23 +1,21 @@
 default:
     @just --list
 
-# install Python 3.13 with pyenv and the project with Poetry
+# install the project with the GUI and the dev tools into .venv (uv installs the Python of .python-version, with Tk)
 setup:
-    pyenv install 3.13
-    pyenv local 3.13
-    poetry install
+    uv sync --extra gui
 
 # format the code
 format:
-    poetry run ruff format .
+    uv run ruff format .
 
 # check style and fix what can be fixed (CI runs `ruff check .`)
 lint:
-    poetry run ruff check . --fix
+    uv run ruff check . --fix
 
 # run the tests: template_rendering.py is the one place that renders templates, nearly all of it is tested
 test *ARGS:
-    cd tests && poetry run pytest --cov=openhasp_config_manager.processing.template_rendering --cov-branch --cov-report=term-missing --cov-fail-under=90 {{ARGS}}
+    cd tests && uv run pytest --cov=openhasp_config_manager.processing.template_rendering --cov-branch --cov-report=term-missing --cov-fail-under=90 {{ARGS}}
 
 # the tests of the haad integration (tests/haad) need haad and Python 3.14: they run in haad's environment
 test-haad:

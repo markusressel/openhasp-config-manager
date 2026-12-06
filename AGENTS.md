@@ -22,15 +22,16 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 
 ## Setup
 
-- Python: 3.13 for this repository (`.python-version`), `>=3.12,<3.16` supported. The haad integration needs Python 3.14 (see Testing).
-- Dependencies: `poetry install --extras gui` (the `gui` extra is optional; AppDaemon and haad are not extras, see Testing). A `.venv` in the repository root is used by the commands below.
+- Python: 3.14 for this repository (`.python-version`; uv installs it, with Tk for the splash screen), `>=3.12,<3.16` supported.
+- Dependencies: uv. `just setup` (= `uv sync --extra gui`) installs the project, the `gui` extra and the `dev` group into `.venv` in
+  the repository root, which the commands below use (AppDaemon and haad are not extras, see Testing). `uv.lock` is the lock file.
 - Run the CLI: `.venv/bin/openhasp-config-manager --help`, e.g. `gui -c ./openhasp-configs`.
 
 ## Commands
 
 | Task                         | Command                                                     |
 |------------------------------|-------------------------------------------------------------|
-| Tests                        | `just test` (= `cd tests && poetry run pytest`, 90 % coverage of `processing/template_rendering.py` required) |
+| Tests                        | `just test` (= `cd tests && uv run pytest`, 90 % coverage of `processing/template_rendering.py` required) |
 | Single test                  | `cd tests && ../.venv/bin/pytest manager_analyze_test.py -k <name>` |
 | haad integration tests       | `just test-haad` (runs in `../haad`'s uv environment, 90 % coverage required) |
 | Lint (CI runs `ruff check .`) | `just lint`                                                |
@@ -347,7 +348,7 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
 - **Secrets**: never print or copy plate credentials, `secrets.yaml` or MQTT passwords from config directories.
 - **Config directories**: `openhasp-configs/` is the user's real configuration. Read it only for analysis (structure, counts, without
   printing values); run anything that writes on a copy in a temporary directory.
-- **Lock files**: this is a Poetry project; don't commit a `uv.lock` (`uv run` creates one).
+- **Lock files**: `uv.lock` is the lock file. Change dependencies in `pyproject.toml` and run `uv lock`; commit both.
 - **Real plates**: commands that deploy, clear pages or reboot affect physical devices. Do not run them against real plates unless
   the user asks for it. When the user allows measurements on a plate, never send `clearfont`, and restore the plate afterwards
   (*Restore plate* or a reboot). The `config.json` of a plate holds the WiFi and MQTT passwords: read only the keys you need

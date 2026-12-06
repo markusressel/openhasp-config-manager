@@ -49,20 +49,24 @@ homepage = "https://github.com/markusressel/openhasp-config-manager"
 repository = "https://github.com/markusressel/openhasp-config-manager"
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.poetry]
-# every file of the package goes into the wheel, also the QML of the GUI (gui/quick/qml: *.qml, qmldir) and its pictures
-packages = [
-    { include = "openhasp_config_manager" },
+# every file of the package goes into the wheel, also the QML of the GUI (gui/quick/qml: *.qml, qmldir), its pictures and fonts
+[tool.hatch.build.targets.wheel]
+packages = ["openhasp_config_manager"]
+
+# the sdist has the package, README.md, LICENSE and pyproject.toml (hatchling adds .gitignore), like the one Poetry built
+[tool.hatch.build.targets.sdist]
+only-include = ["openhasp_config_manager", "README.md", "LICENSE"]
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "pytest",
+    "pytest_asyncio",
+    "pytest-cov>=7.1.0,<8",
 ]
-
-[tool.poetry.group.dev.dependencies]
-ruff = "*"
-pytest = "*"
-pytest_asyncio = "*"
-pytest-cov = "^7.1.0"
 
 [tool.ruff]
 # Same as Black.
