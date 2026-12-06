@@ -15,6 +15,8 @@ QtObject {
     readonly property var radius: backend.radius
     readonly property int controlHeight: backend.controlHeight
     readonly property var size: backend.size
+    // the size the window opens with: not scaled
+    readonly property var windowSize: backend.windowSize
     readonly property var iconSize: backend.iconSize
     readonly property var dot: backend.dot
     readonly property int focusWidth: backend.focusWidth
@@ -26,6 +28,9 @@ QtObject {
     readonly property int tipDelay: backend.tipDelay
     readonly property int tipDelayLong: backend.tipDelayLong
     readonly property var fontSize: backend.fontSize
+    // the scale of the window: a factor (1.0 at 100 %) and in percent; every size above is scaled already
+    readonly property real scale: backend.scale
+    readonly property int scalePercent: backend.scalePercent
     readonly property bool motion: backend.motion
     readonly property int fade: backend.fade
     readonly property int resize: backend.resize

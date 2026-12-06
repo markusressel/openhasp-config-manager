@@ -52,6 +52,9 @@ from openhasp_config_manager.gui.quick.window.menus import (
     SNAP,
     THEME_DARK,
     THEME_LIGHT,
+    UI_ZOOM_IN,
+    UI_ZOOM_OUT,
+    UI_ZOOM_RESET,
     ZOOM_FIT,
     ZOOM_IN,
     ZOOM_OUT,
@@ -305,7 +308,18 @@ class Shell(QObject):
                 enabled=lambda: self.theme is not None,
                 checked=lambda mode=mode: self.theme is not None and self.theme.mode == str(mode),
             )
+        add(UI_ZOOM_IN, lambda: self._zoom_ui(1), enabled=lambda: self.theme is not None)
+        add(UI_ZOOM_OUT, lambda: self._zoom_ui(-1), enabled=lambda: self.theme is not None)
+        add(UI_ZOOM_RESET, lambda: self._zoom_ui(0), enabled=lambda: self.theme is not None)
         add(KEYS, self.keysRequested.emit)
+
+    def _zoom_ui(self, steps: int):
+        """The scale of the window `steps` steps larger or smaller, 0: back to 100 %. The status bar says the new scale."""
+        if steps:
+            self.theme.zoomBy(steps)
+        else:
+            self.theme.resetScale()
+        self.app.status.succeeded.emit(f"UI zoom {self.theme.scalePercent} %")
 
     def _focused_part(self) -> Optional[PartBackend]:
         return self.parts.get(self._focus)

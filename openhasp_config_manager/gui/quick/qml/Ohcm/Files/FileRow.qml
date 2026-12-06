@@ -71,6 +71,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: fileRow.row.name
             elide: Text.ElideRight
+            font.pointSize: Theme.fontSize.body
             font.bold: fileRow.row.bold
             font.italic: fileRow.row.italic
             color: fileRow.colorOf(fileRow.row.tone)

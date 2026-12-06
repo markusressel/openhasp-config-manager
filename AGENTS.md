@@ -266,6 +266,8 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
   `Theme.size.*`, `Theme.fontSize.*`, `Theme.controlHeight` (`import Ohcm`; the numbers are in `gui/domain/tokens.py`, a
   new text color gets its pairs in `TEXT_ON`, which a test checks for WCAG AA). Motion through `Theme.fade` (150 ms) and
   `Theme.resize` (200 ms), written as `ColorFade {}`, `NumberFade {}`, `ResizeAnimation {}`; they are 0 in tests.
+  The tokens are scaled by the UI scale (*View > Zoom UI*, `Theme.scale`, 80 to 200 %) and rounded to whole pixels, so a
+  size that isn't a token doesn't scale; a plain `Text` sets `font.pointSize: Theme.fontSize.*` (it doesn't inherit the window's font).
 - **Our controls only.** `import QtQuick.Controls` gives our style (`qml/OhcmStyle`); a control beyond Qt's goes into
   `Ohcm.Controls` (`qml/Ohcm/Controls`), so every part uses the same one. Icons: `Icon { name: "content-save" }` or
   `image://icon/<name>` (QtAwesome mdi6).

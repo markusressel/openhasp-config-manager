@@ -181,6 +181,36 @@ class TypeScale:
     SECTION = 1.3
 
 
+class UiScale:
+    """
+    The scale of the whole window, in percent: every size token (spacing, radii, controls, icons, fonts) is multiplied by
+    it and rounded to whole pixels (`scaled`). The preview of the plate has its own zoom.
+    """
+
+    MINIMUM = 80
+    MAXIMUM = 200
+    STEP = 10
+    DEFAULT = 100
+
+    @classmethod
+    def clamp(cls, percent: int) -> int:
+        """`percent` on the steps between the minimum and the maximum."""
+        stepped = round(percent / cls.STEP) * cls.STEP
+        return max(cls.MINIMUM, min(cls.MAXIMUM, stepped))
+
+    @classmethod
+    def step(cls, percent: int, steps: int) -> int:
+        """`steps` steps larger (or smaller, below 0) than `percent`, within the limits."""
+        return cls.clamp(percent + steps * cls.STEP)
+
+
+def scaled(value: int, percent: int) -> int:
+    """A size of the tokens at a scale (`UiScale`), in whole pixels; a size above 0 stays at least 1 px."""
+    if value == 0:
+        return 0
+    return max(1, round(value * percent / 100))
+
+
 # -- colors ------------------------------------------------------------------------------------------------------
 
 

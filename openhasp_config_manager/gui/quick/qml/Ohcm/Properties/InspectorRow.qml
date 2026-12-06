@@ -161,7 +161,7 @@ Item {
                 color: Theme.colors.text
                 selectionColor: Theme.colors.accent
                 selectedTextColor: Theme.colors.on_accent
-                font: Qt.application.font
+                font.pointSize: Theme.fontSize.body
                 text: line.row.text
                 HoverTip { text: line.row.tip }
             }

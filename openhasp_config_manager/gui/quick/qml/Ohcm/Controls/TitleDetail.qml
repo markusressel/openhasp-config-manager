@@ -18,6 +18,7 @@ ColumnLayout {
     spacing: 0
     Text {
         id: titleText
+        font.pointSize: Theme.fontSize.body
         font.bold: true
         color: Theme.colors.text
         Layout.fillWidth: true

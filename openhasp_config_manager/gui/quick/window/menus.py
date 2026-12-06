@@ -150,6 +150,7 @@ CUT, COPY, PASTE, DUPLICATE, REMOVE = "cut", "copy", "paste", "duplicate", "remo
 PAGE_PREVIOUS, PAGE_NEXT = "page.previous", "page.next"
 PLATE_LIVE, PLATE_RESTORE, PLATE_CLEAR = "plate.live", "plate.restore", "plate.clear"
 ZOOM_IN, ZOOM_OUT, ZOOM_FIT = "zoom.in", "zoom.out", "zoom.fit"
+UI_ZOOM_IN, UI_ZOOM_OUT, UI_ZOOM_RESET = "ui_zoom.in", "ui_zoom.out", "ui_zoom.reset"
 THEME_DARK, THEME_LIGHT = "theme.dark", "theme.light"
 KEYS = "keys"
 
@@ -276,6 +277,10 @@ def view_menu(views: Sequence[tuple[str, str]]) -> Entry:
                 description="Keep the whole plate in view as the window changes its size",
                 checkable=True,
             ),
+            SEPARATOR,
+            entry(UI_ZOOM_IN, "Zoom &UI in", "Ctrl+Shift++", "Ctrl+Shift+=", description="Make the whole window larger"),
+            entry(UI_ZOOM_OUT, "Zoo&m UI out", "Ctrl+Shift+-", description="Make the whole window smaller"),
+            entry(UI_ZOOM_RESET, "Reset UI &zoom", "Ctrl+Shift+0", description="Show the window at 100 %"),
             SEPARATOR,
             *tool_window_entries(views),
             SEPARATOR,

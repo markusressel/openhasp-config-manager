@@ -1,6 +1,7 @@
 // The Page JSONL view: the objects of the page as they are rendered, a line each (`app.properties.pageJsonl`, see
 // properties/page_jsonl.py), highlighted. The lines of the selected objects are marked and scrolled to, those of other
-// files dimmed. A line can be selected and copied; the button in the header copies all of them.
+// files dimmed. A line can be selected and copied; the button in the header copies all of them. Its font is that of
+// the code views: Ctrl+wheel zooms it.
 import QtQuick
 import QtQuick.Controls
 import Ohcm
@@ -25,6 +26,7 @@ PartScope {
     FontMetrics {
         id: metrics
         font.family: Theme.codeFont
+        font.pointSize: root.app.codeFont.size * Theme.scale
     }
 
     Label {
@@ -47,6 +49,11 @@ PartScope {
         contentWidth: Math.ceil(root.jsonl.columns * metrics.averageCharacterWidth) + 2 * Theme.space.s
         ScrollBar.vertical: ScrollBar { }
         ScrollBar.horizontal: ScrollBar { }
+        // Ctrl+wheel zooms the text, with the code views (`app.codeFont`)
+        WheelHandler {
+            acceptedModifiers: Qt.ControlModifier
+            onWheel: event => root.app.codeFont.zoom(event.angleDelta.y > 0 ? 1 : -1)
+        }
 
         // the first selected line comes into view
         Connections {
@@ -72,6 +79,7 @@ PartScope {
                 selectByMouse: true
                 textFormat: TextEdit.RichText
                 font.family: Theme.codeFont
+                font.pointSize: root.app.codeFont.size * Theme.scale
                 color: Theme.colors.text
                 selectionColor: Theme.colors.accent
                 selectedTextColor: Theme.colors.on_accent

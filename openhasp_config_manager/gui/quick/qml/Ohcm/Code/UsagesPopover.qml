@@ -36,7 +36,7 @@ Item {
         onPressed: mouse => { root.code.closeUsages(); mouse.accepted = false }
     }
 
-    FontMetrics { id: metrics; font.family: root.code.fontFamily; font.pointSize: root.code.fontSize }
+    FontMetrics { id: metrics; font.family: root.code.fontFamily; font.pointSize: root.code.fontSize * Theme.scale }
 
     Loader {
         active: root.built

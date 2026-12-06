@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import QApplication
 from openhasp_config_manager.gui.qtcore.operations import OperationStatus
 from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
 from openhasp_config_manager.gui.quick.engine import make_engine
+from openhasp_config_manager.gui.quick.shared.code_font import CodeFont
 from openhasp_config_manager.gui.quick.shared.config import Background, ConfigDirectory, in_thread
 from openhasp_config_manager.gui.quick.shared.drafts import Drafts
 from openhasp_config_manager.gui.quick.shared.plates import Plates
@@ -102,6 +103,7 @@ class App(QObject):
         self._plates = Plates(self._status, self.asker, lambda: self._config.deviceNames, parent=self)
         self._config.devicesChanged.connect(self._plates.rowsChanged)
         self._tabs = Tabs(self._config, self.drafts, self._plates, self._status, self.asker, self.ui_session, parent=self)
+        self._code_font = CodeFont(parent=self)
         self._commands = Commands(self)
         self._tool_windows = ToolWindows(parent=self)
         self._tool_windows.register_commands(self._commands)
@@ -153,6 +155,11 @@ class App(QObject):
     @pyqtProperty(QObject, constant=True)
     def tabs(self) -> Tabs:
         return self._tabs
+
+    @pyqtProperty(QObject, constant=True)
+    def codeFont(self) -> CodeFont:
+        """The size of the font of the code views, shared by them."""
+        return self._code_font
 
     @pyqtProperty(QObject, constant=True)
     def plates(self) -> Plates:

@@ -191,6 +191,8 @@ PartScope {
                     Layout.fillWidth: true
                     text: modelData.text
                     display: fileButtons.compact ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
+                    // without labels the padding is small, so the icon keeps its size in a narrow side (or a large UI scale)
+                    horizontalPadding: fileButtons.compact ? Theme.space.xs : Theme.space.m
                     icon.source: "image://icon/" + modelData.icon
                     enabled: view.app.commands.enabledMap[modelData.id] === true
                     onClicked: view.app.commands.trigger(modelData.id)
