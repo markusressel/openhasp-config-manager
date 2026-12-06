@@ -389,3 +389,12 @@ states, fields and popups in the style; Markus looks at it.
   window (`DialogHost`, `CenterArea`, `TabsBar`, `CenterMessage`, `StatusBar`, `PartScope`, `KeysPopover`), buttons in the
   header of a view through data, the part stubs with their placeholder modules, and the start: `OHCM_GUI=quick` runs
   the whole window, SIGINT and SIGTERM close it discarding drafts. Phase 1 is done with it.
+- 2026-12-06: Phase 2, part 4, the Files view (branch `qt-quick/part-files`): `FilesBackend` (`gui/quick/files/backend.py`)
+  with the tree as rows of a `KeyedListModel` (a row per file or folder that shows, keyed by its path; folders open and
+  close row by row), what each row says decided Qt-free in `gui/domain/files_view.py` (`FileTree`, the context menu, the
+  legend, `blocked_reason`), `FileActions` (`files/file_actions.py`, questions through `app.asker`, the plan made again
+  after each answer), and the QML `FilesView`, `FileRow`, `FilesLegend` (`Ohcm.Files`): the legend and *Show all files*
+  as buttons in the header (`files.legend`, `files.show_all`), a context menu with the reason under each entry that is
+  off, keys (arrows, Enter, F2, Delete, Menu/Shift+F10, type-ahead), Save / Revert / Deploy below the tree through
+  `app.commands`. A file operation refuses also for unsaved changes of the draft of another device
+  (`ConfigDraft.dirty_paths`). Not ported: drag and drop (the widget tree has none either, TODO.md).
