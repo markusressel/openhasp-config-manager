@@ -15,7 +15,7 @@ Item {
     readonly property bool open: firstHost.shown !== "" || secondHost.shown !== ""
     // the host that keeps its view while the side shrinks: the one that closed last
     readonly property Item closingHost: !open && extent > 0 ? (firstHost.hiddenAt > secondHost.hiddenAt ? firstHost : secondHost) : null
-    // the place whose size the side takes: the first that is open, as the widgets do
+    // the place whose size the side takes: the first that is open
     readonly property QtObject sizePlace: firstHost.shown !== "" ? firstHost.place : secondHost.place
     // its size across while it is open
     readonly property int full: vertical ? sizePlace.width : sizePlace.height
@@ -41,7 +41,7 @@ Item {
     // the room of both places along the side, without the handle between them
     readonly property int along: (vertical ? height : width) - split.handleThickness
     // The first place's length along the side, while both show a view: in the ratio of their sizes once both have one
-    // (as the widgets share the room), else what a compact view asks for (up to half), else half.
+    // (so each keeps its share), else what a compact view asks for (up to half), else half.
     readonly property int firstLength: {
         const first = firstHost.place, second = secondHost.place
         const half = Math.round(along / 2)

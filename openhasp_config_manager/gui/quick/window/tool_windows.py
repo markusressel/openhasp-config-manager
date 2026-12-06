@@ -1,7 +1,7 @@
 """
 The tool windows of the Qt Quick window, like those of IntelliJ: the views around the center (the preview), with a rail of
-buttons at the left, right and bottom edge (`gui/domain/tool_window_rails.py` has the model, `ToolWindowLayout`, shared
-with the widget window, and the words: a place is a `Slot`). `ToolWindows` holds the arrangement for QML
+buttons at the left, right and bottom edge (`gui/domain/tool_window_rails.py` has the model, `ToolWindowLayout`, and
+the words: a place is a `Slot`). `ToolWindows` holds the arrangement for QML
 (`qml/Ohcm/Window/ToolWindowArea.qml`) and does what the user does to it: open and close a view, move it, resize a place.
 
 - `views`: a row per view (key: its name) with `title`, `icon`, `slot`, `label` (of its place), `side` (of its
@@ -15,8 +15,8 @@ A view floats (`setFloating`, `floatAt` for one dragged out of the window): it s
 (`ToolFloatingWindow`), keeps its place, and leaves that open for another view; closing its window closes it. Where its
 window is (`windowGeometry`, `setWindowGeometry`) is remembered with the arrangement.
 
-The views of the window are `VIEWS`: the names are those of the docks of the widget window, so both read the same
-remembered arrangement (`LAYOUT_KEY`) during the move. A part shows its own view with `provide(name, source)` (the URL of
+The views of the window are `VIEWS`: their names are the keys of the remembered arrangement (`LAYOUT_KEY`), so
+renaming one forgets where the user put it. A part shows its own view with `provide(name, source)` (the URL of
 a QML file whose root has `required property QtObject app`), so it needs to edit nothing here; buttons in the header of
 its view with `provide_actions(name, [HeaderAction(...)])` (each runs a command of `app.commands`). The preview shows
 itself in the center the same way (`provide_center(source)`, `centerSource`). Parts that work only while
@@ -69,7 +69,7 @@ class ToolView:
 
 
 VIEWS: tuple[ToolView, ...] = (
-    # in the order of the View menu (Alt+1, ...), as the widget window has them
+    # in the order of the View menu (Alt+1, ...)
     ToolView("devices_dock", "Devices", "devices", Slot.LEFT_TOP, is_open=True, compact=True),
     ToolView("files_dock", "Files", "file-tree-outline", Slot.LEFT_BOTTOM, is_open=True),
     ToolView("properties_dock", "Properties", "tune-vertical", Slot.RIGHT_TOP),

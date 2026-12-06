@@ -1,6 +1,6 @@
 """
-The tool windows of the Qt Quick window (`window/tool_windows.py`, `ToolWindowArea.qml`): what the widget rails do
-(`tests/gui/tool_window_rails_test.py`), driven with the mouse and the keys.
+The tool windows of the Qt Quick window (`window/tool_windows.py`, `ToolWindowArea.qml`): the rails, the places and
+the views, driven with the mouse and the keys.
 """
 
 import json

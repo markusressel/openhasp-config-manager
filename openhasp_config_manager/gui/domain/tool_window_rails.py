@@ -1,6 +1,6 @@
 """
 The tool windows of the main window, like those of IntelliJ: the views (docks) around the preview, with a strip of buttons
-(a rail) at the left, right and bottom edge of the window. Qt-free: the widgets are in `gui/qt/window/tool_window_rails.py`.
+(a rail) at the left, right and bottom edge of the window. Qt-free: the window is `gui/quick/window/tool_windows.py`.
 
 Each rail has two groups of buttons, at its start and at its end. Each group is a place next to the preview (a `Slot`): the
 left and the right side have a top and a bottom place, the bottom has a left and a right one. A place shows one view at a
@@ -67,8 +67,7 @@ class Slot(StrEnum):
 
 LAYOUT_VERSION = 2
 """
-The version of the remembered arrangement (`ToolWindowLayout.to_json`), shared by the widget and the Qt Quick window. It
-goes up when the views change in a way that an older arrangement would put them in a bad place (2: the Files tree got a
+The version of the remembered arrangement (`ToolWindowLayout.to_json`). It goes up when the views change in a way that an older arrangement would put them in a bad place (2: the Files tree got a
 view of its own, the Plates view went into the Devices view).
 """
 LAYOUT_KEY = f"window/tool_windows_v{LAYOUT_VERSION}"

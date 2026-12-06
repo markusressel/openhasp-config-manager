@@ -29,8 +29,8 @@ Item {
 
     objectName: "toolWindowArea"
 
-    // The smallest size that fits the rails, the center and the open sides at their minimum (the window's minimum, as
-    // the widget window has it): in a smaller window the sides would cover the rails.
+    // The smallest size that fits the rails, the center and the open sides at their minimum (the window's minimum):
+    // in a smaller window the sides would cover the rails.
     readonly property int minimumWidth: {
         const handle = Theme.space.xs, side = Theme.size.toolMinimum + handle
         const middle = Math.max(Theme.size.centerMinimum, bottomSide.open ? 2 * Theme.size.toolMinimum + handle : 0)
@@ -239,7 +239,7 @@ Item {
         model: root.tools.views
         delegate: ToolView { area: root }
     }
-    // the window of each view, made when it first floats and kept after (its view moves out before it hides)
+    // the window of each view, made when it first floats while open and kept after (its view moves out before it hides)
     Instantiator {
         model: root.tools.views
         delegate: Instantiator {
@@ -249,8 +249,8 @@ Item {
             // kept once made: no binding to `row.floating`
             property bool made: false
             active: made
-            onRowChanged: if (row.floating) made = true
-            Component.onCompleted: if (row.floating) made = true
+            onRowChanged: if (row.floating && row.open) made = true
+            Component.onCompleted: if (row.floating && row.open) made = true
             delegate: ToolFloatingWindow { area: root; name: maker.key; row: maker.row; main: root.Window.window }
         }
     }

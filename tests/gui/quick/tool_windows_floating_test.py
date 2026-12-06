@@ -1,8 +1,8 @@
 """
 Floating tool windows of the Qt Quick window (`ToolFloatingWindow.qml`, `ToolWindows.setFloating`): a view in a window of
 its own keeps its place open for another view, docks back into it, and is remembered; what is in it keeps working (the
-focus and the Edit menu, the keys, its popups, `viewVisible`). The widget window's test of the place is
-`tests/gui/tool_window_rails_test.py::test_a_floating_view_keeps_its_place_open`. Screenshots with `OHCM_SHOTS`.
+focus and the Edit menu, the keys, its popups, `viewVisible`). Screenshots with
+`OHCM_SHOTS`.
 """
 
 import json
@@ -420,3 +420,49 @@ def test_a_view_floating_at_a_place_off_the_screens_shows_on_one(make_ui):
     floating = _floating(ui, "logs_dock")
     screen = QGuiApplication.primaryScreen().availableGeometry()
     assert screen.contains(floating.window.geometry().topLeft())
+
+
+def test_float_and_dock_with_the_keyboard_keeps_the_focus(make_ui):
+    ui = make_ui()
+    tools = ui.app.toolWindows
+
+    # WHEN: Space on *Float* in the header of the Files
+    ui.focus("toolFloat_files_dock")
+    ui.key(Qt.Key.Key_Space)
+
+    # THEN: its window has the focus, on the same button
+    floating = _floating(ui, "files_dock")
+    floating.wait_until(lambda: QGuiApplication.focusWindow() is floating.window)
+    assert floating.item("toolFloat_files_dock").hasActiveFocus()
+
+    # WHEN: Space again (*Dock*)
+    floating.key(Qt.Key.Key_Space)
+    ui.settle()
+
+    # THEN: docked, the main window has the focus again, on that button
+    assert not tools.isFloating("files_dock")
+    ui.wait_until(lambda: QGuiApplication.focusWindow() is ui.window)
+    assert ui.item("toolFloat_files_dock").hasActiveFocus()
+
+
+def _windows_of(name: str) -> list[QQuickWindow]:
+    return [window for window in QGuiApplication.allWindows() if window.objectName() == f"toolWindow_{name}"]
+
+
+def test_a_closed_floating_view_gets_no_window_until_it_opens(make_ui):
+    ui = make_ui()
+    tools = ui.app.toolWindows
+    tools.setFloating("logs_dock", True)
+    tools.close("logs_dock")
+    ui.window.close()
+    ui.settle()
+    before = len(_windows_of("logs_dock"))
+
+    # WHEN: the app starts again
+    again = make_ui()
+
+    # THEN: no window is made for the closed view, until it opens
+    assert len(_windows_of("logs_dock")) == before
+    again.app.toolWindows.open("logs_dock")
+    again.wait_until(lambda: any(window.isExposed() for window in _windows_of("logs_dock")))
+    assert len(_windows_of("logs_dock")) == before + 1

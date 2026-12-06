@@ -1,8 +1,6 @@
 """
-The tool windows (`window/tool_windows.py`) without a window: what `tests/gui/tool_window_rails_test.py`
-(`test_a_dock_added_later_gets_a_button`) checked and `tool_windows_test.py` doesn't. The widget window could add a dock
-at any time; in the window in Qt Quick every view is a `ToolView`, so "later" is a view that a remembered arrangement
-doesn't know yet (a new version of the app).
+The tool windows (`window/tool_windows.py`) without a window: a view that a remembered arrangement doesn't know yet (a
+new version of the app) gets a button in its first place.
 """
 
 from openhasp_config_manager.gui.domain.tool_window_rails import Slot
