@@ -6,6 +6,7 @@ the preview and the buttons below the Files tree give way to their icons instead
 import pytest
 from PyQt6.QtCore import QPointF
 
+from openhasp_config_manager.gui.domain.tool_window_rails import Slot
 from tests.gui.quick.flows.conftest import shot
 from tests.gui.quick.flows.tabs_parity_test import font_scale  # noqa: F401 (a fixture)
 from tests.helpers import TEST_DEVICE
@@ -51,7 +52,11 @@ def test_the_buttons_below_the_files_are_never_elided(small_window, font_scale):
 
 
 def test_a_wide_window_shows_the_labels(make_window):
+    # a window and a left side wide enough for any font the machine has (CI's fonts are wider than ours)
     ui = make_window()
+    ui.window.resize(2400, 1400)
+    left_bottom = ui.app.toolWindows.layout.size(Slot.LEFT_BOTTOM)
+    ui.app.toolWindows.setSizes({Slot.LEFT_BOTTOM.value: [600, left_bottom[1]]})
     ui.settle()
 
     assert ui.item("tabsBar").property("compact") is False
