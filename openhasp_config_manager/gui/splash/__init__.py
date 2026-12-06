@@ -146,9 +146,31 @@ class StartTimes:
         self._last = now
 
     def summary(self) -> str:
+        """
+        The parts of the start as a timeline, a line each: when it began, how long it took and a bar of that, e.g.
+
+            The window showed after 1.50 s:
+              0.00 s  0.50 s  Python            ██████████
+              0.50 s  0.25 s  the command line            █████
+        """
         total = sum(seconds for _, seconds in self.parts)
-        parts = ", ".join(f"{part} {seconds:.2f} s" for part, seconds in self.parts)
-        return f"The window showed after {total:.2f} s: {parts}"
+        width = max((len(part) for part, _ in self.parts), default=0)
+        lines = [f"The window showed after {total:.2f} s:"]
+        start = 0.0
+        for part, seconds in self.parts:
+            offset, length = _bar(start, total), _bar(start + seconds, total) - _bar(start, total)
+            lines.append(f"  {start:5.2f} s  {seconds:5.2f} s  {part:<{width}}  {' ' * offset}{'█' * length}".rstrip())
+            start += seconds
+        return "\n".join(lines)
+
+
+BAR_WIDTH = 30
+"""The characters of the bar of the whole start in `StartTimes.summary`."""
+
+
+def _bar(seconds: float, total: float) -> int:
+    """The characters of a bar up to `seconds` of `total`."""
+    return round(BAR_WIDTH * seconds / total) if total > 0 else 0
 
 
 class Start:

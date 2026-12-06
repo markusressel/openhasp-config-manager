@@ -21,7 +21,13 @@ def test_the_times_of_the_start_add_up_to_when_the_window_showed():
     times.mark("the window")
 
     assert times.parts == [("Python", 0.5), ("the command line", 0.25), ("the window", 0.75)]
-    assert times.summary() == "The window showed after 1.50 s: Python 0.50 s, the command line 0.25 s, the window 0.75 s"
+    # a line per part: when it began, how long it took, and a bar of 30 characters for the whole start
+    assert times.summary().split("\n") == [
+        "The window showed after 1.50 s:",
+        "   0.00 s   0.50 s  Python            ██████████",
+        "   0.50 s   0.25 s  the command line            █████",
+        "   0.75 s   0.75 s  the window                       ███████████████",
+    ]
 
 
 def test_this_process_started_a_moment_ago():
