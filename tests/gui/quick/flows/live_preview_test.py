@@ -42,9 +42,13 @@ def test_live_preview_from_the_tabs_bar_sends_the_page_and_the_edits(ui, sent):
     ui.wait_until(lambda: ("jsonl", {"page": 1, "id": 1, "text": "TitleX"}) in sent.calls(TEST_DEVICE))
 
     # WHEN: off again from the switch (the question to restore the plate: no)
+    sent.clear()
     ui.click("livePreview")
     assert not ui.app.plates.is_live(TEST_DEVICE)
     assert not ui.item("livePreview").property("checked")
+    # asked whether to restore the plate; no: nothing more is sent
+    assert ui.app.asker.titles == ["Live preview off"]
+    assert sent.calls(TEST_DEVICE) == []
 
 
 def test_live_preview_from_devices_and_refused_beyond_the_limit(make_window, sent, monkeypatch):

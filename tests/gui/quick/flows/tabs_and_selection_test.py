@@ -29,6 +29,7 @@ def test_devices_open_tabs_and_the_views_follow_the_active_one(make_window):
     # WHEN: a click on a device in the Devices view
     ui.click(f"device_{TEST_DEVICE}")
     ui.wait_until(lambda: ui.app.tabs.editor.session is not None)
+    first = ui.app.tabs.editor
 
     # THEN: its tab, its files, its row
     assert ui.app.tabs.activeId == f"dev:{TEST_DEVICE}"
@@ -48,10 +49,13 @@ def test_devices_open_tabs_and_the_views_follow_the_active_one(make_window):
     assert ui.app.preview.view.editor is ui.app.tabs.editor
 
     # WHEN: a click on the tab of the first one
+    loaded = []
+    ui.app.tabs.deviceLoaded.connect(lambda name, _device: loaded.append(name))
     ui.click(f"tab_dev:{TEST_DEVICE}")
 
     # THEN: back, without loading again
     assert ui.app.tabs.activeId == f"dev:{TEST_DEVICE}"
+    assert ui.app.tabs.editor is first and loaded == []
     assert "other.jsonl" in _file_rows(ui)
     assert ui.app.preview.view.editor is ui.app.tabs.editor
     ui.grab(shot("two_tabs"))

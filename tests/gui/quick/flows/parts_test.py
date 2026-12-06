@@ -57,8 +57,7 @@ def _check_the_part_tab_works(ui, tile):
     assert {obj["id"]: obj["w"] for obj in editor.page_objects if obj.get("obj") == "btn"} == {20: 60, 30: 60}
 
     # WHEN: Done in the bar of the part
-    editor.partDone()
-    ui.settle()
+    ui.click("partModeBar_done")
     assert tabs.activeId == f"dev:{TEST_DEVICE}"
 
 
