@@ -12,7 +12,8 @@ Item {
     required property Item textItem
     required property Item area
     readonly property var state: editor.hover
-    readonly property Item stage: Overlay.overlay
+    // the overlay of the text's window: an item made where no window is yet (a view opened again) gets it once the text has one
+    readonly property Item stage: textItem ? textItem.Overlay.overlay : null
 
     parent: stage
     anchors.fill: parent
