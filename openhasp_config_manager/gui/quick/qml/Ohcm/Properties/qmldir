@@ -5,5 +5,4 @@ InspectorRow 1.0 InspectorRow.qml
 PropertyField 1.0 PropertyField.qml
 TemplateField 1.0 TemplateField.qml
 HelpCard 1.0 HelpCard.qml
-ColorPicker 1.0 ColorPicker.qml
 IconPicker 1.0 IconPicker.qml

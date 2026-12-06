@@ -195,7 +195,7 @@ Item {
                     active: false
                     sourceComponent: ColorPicker {
                         anchor: swatch
-                        inspector: field.inspector
+                        colors: field.inspector
                         value: field.row.text
                         onPicked: text => {
                             colorText.text = text

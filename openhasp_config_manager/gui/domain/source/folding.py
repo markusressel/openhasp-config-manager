@@ -1,5 +1,5 @@
 """
-Folding as a projection of a file (Spike 2): the editor shows a *view text* in which every folded range of the file is replaced
+Folding as a projection of a file (Spike 2 of the move to Qt Quick, `docs/qt-quick-migration.md`): the editor shows a *view text* in which every folded range of the file is replaced
 by a placeholder, and converts positions, lines and edits between the view and the file. The file's text is the truth; the
 view is computed from it. Undo and redo work on the file's text, because folding changes the view's text and the undo of the
 text widget can't tell a fold from an edit. Qt-free.
@@ -11,7 +11,7 @@ widget can replace only that range instead of setting the whole text.
 """
 
 from dataclasses import dataclass, replace
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 PLACEHOLDER = " … "
 
@@ -165,6 +165,26 @@ class FoldedText:
             hidden += fold.hidden
         return None
 
+    def placeholder_of_char(self, position: int) -> Optional[Fold]:
+        """:return: the fold whose placeholder has the character at a view position (from `position` to `position + 1`)"""
+        hidden = 0
+        for fold in self._folds:
+            start = fold.start - hidden
+            if position < start:
+                return None
+            if position < start + len(fold.placeholder):
+                return fold
+            hidden += fold.hidden
+        return None
+
+    def fold_at_line(self, line: int) -> Optional[Fold]:
+        """:return: the fold that starts on a file line (from 0), None if none does"""
+        return next((fold for fold in self._folds if fold.line == line), None)
+
+    def folds_over(self, start: int, end: int) -> List[Fold]:
+        """:return: the folds that hide a part of a file range (an empty range: the folds it is inside of)"""
+        return [fold for fold in self._folds if (fold.start < end and start < fold.end) or fold.start < start < fold.end]
+
     def view_start(self, fold: Fold) -> int:
         return fold.start - sum(other.hidden for other in self._folds if other.start < fold.start)
 
@@ -229,6 +249,16 @@ class FoldedText:
         self._folds.remove(fold)
         return change
 
+    def unfold_stale(self, ranges: Iterable[Tuple[int, int]]) -> List[Change]:
+        """
+        Unfold the folds that are none of `ranges` anymore (the ranges of the objects that can be folded now): an edit
+        outside of a fold can still change what it folds, e.g. deleting the `{` of its object.
+        :return: the changes of the view, last first (see `fold_all`)
+        """
+        valid = set(ranges)
+        stale = [fold for fold in self._folds if (fold.start, fold.end) not in valid]
+        return [self.unfold(fold) for fold in reversed(stale)]
+
     def unfold_all(self) -> List[Change]:
         """:return: the changes of the view, last first (see `fold_all`)"""
         changes = []
@@ -271,10 +301,13 @@ class FoldedText:
         self._merge = False
         return Change(span_start, span_end - span_start + len(added) - removed, text)
 
-    def edit_file(self, position: int, removed: int, added: str, record: bool = True) -> Change:
+    def edit_file(self, position: int, removed: int, added: str, record: bool = True, amend: bool = False) -> Change:
         """
         Change the file's text (an edit of the view mapped to the file, an undo, a change from outside). Folds after it move,
-        folds it touches open. :return: the change of the view, in the coordinates of the view before the edit
+        folds it touches open.
+        :param amend: change what the last step of the history added (it must be the replaced range), instead of a step of
+            its own (the changes of a color picker while it is open); a step that ends up changing nothing goes
+        :return: the change of the view, in the coordinates of the view before the edit
         """
         end = position + removed
         touched = [
@@ -293,7 +326,14 @@ class FoldedText:
             for fold in self._folds
             if fold not in touched
         ]
-        if record:
+        last = self._undo[-1] if self._undo else None
+        if record and amend and last is not None and last.position == position and len(last.added) == removed:
+            last.added = added
+            self._redo = []
+            self._merge = False
+            if last.added == last.removed:
+                self._undo.pop()
+        elif record:
             self._record(_Step(position, old, added))
         return Change(view_start, view_end - view_start, self._text[span_start : span_end + delta])
 
@@ -336,6 +376,40 @@ class FoldedText:
             return
         self._undo.append(step)
         self._merge = True
+
+
+def line_starts(text: str) -> List[int]:
+    """:return: the position of the start of every line of a text"""
+    starts, position = [0], -1
+    while (position := text.find("\n", position + 1)) >= 0:
+        starts.append(position + 1)
+    return starts
+
+
+def fold_range(text: str, starts: Sequence[int], first: int, last: int) -> Optional[Tuple[int, int]]:
+    """
+    The file range a fold of the lines `first`..`last` (from 1, as `TextStructure.foldable` gives them) covers: from the
+    end of the first line to the first character of the last one, so the view shows `{ … }`. None if they are not
+    lines of the text.
+    """
+    if not 1 <= first < last <= len(starts):
+        return None
+    start = starts[first] - 1
+    end_of_last = starts[last] - 1 if last < len(starts) else len(text)
+    line = text[starts[last - 1] : end_of_last]
+    end = starts[last - 1] + len(line) - len(line.lstrip())
+    return (start, end) if start < end else None
+
+
+def fold_ranges(text: str, foldable: Iterable[Tuple[int, int]]) -> Dict[int, Tuple[int, int]]:
+    """:return: the first line (from 1) of every foldable object -> its fold range in the text (see `fold_range`)"""
+    starts = line_starts(text)
+    result = {}
+    for first, last in foldable:
+        found = fold_range(text, starts, first, last)
+        if found is not None:
+            result[first] = found
+    return result
 
 
 def apply(text: str, changes: Sequence[Change]) -> str:

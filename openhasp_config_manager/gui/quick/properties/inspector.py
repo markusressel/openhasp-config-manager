@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Dict, Hashable, Iterator, List, Optional,
 from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor
 
-from openhasp_config_manager.gui.domain.colors import Argb, parse_color
+from openhasp_config_manager.gui.quick.colors import color_channels, color_text
 from openhasp_config_manager.gui.domain.draft.session import PlateSession
 from openhasp_config_manager.gui.domain.file_tree import relative_config_path
 from openhasp_config_manager.gui.domain.fuzzy import filter_template_suggestions, template_variable
@@ -988,21 +988,13 @@ class Inspector(QObject):
 
     @pyqtSlot(str, result="QVariantMap")
     def parseColor(self, text: str) -> Dict[str, Any]:
-        """
-        The channels (0..255) of the color of a text (`#RRGGBB`, a name), white if it is none (`valid` False): what the
-        color picker starts with.
-        """
-        valid = QColor.isValidColorName(text)
-        color = QColor(text) if valid else QColor(255, 255, 255)
-        return {"valid": valid, "red": color.red(), "green": color.green(), "blue": color.blue(), "alpha": color.alpha()}
+        """The `colors` of the color picker (`gui/quick/colors.py`): the channels of a color text."""
+        return color_channels(text)
 
     @pyqtSlot(str, int, int, int, int, result=str)
     def colorText(self, before: str, red: int, green: int, blue: int, alpha: int) -> str:
-        """A color picked, written like the color before it (its case, and with an alpha if it had one): `#RRGGBB`."""
-        written = parse_color(before.strip())
-        upper = True if written is None else written.upper
-        has_alpha = written is not None and written.has_alpha
-        return Argb(red, green, blue, alpha, upper, has_alpha).hex()
+        """A color picked, written like the color before it."""
+        return color_text(before, red, green, blue, alpha)
 
     @pyqtSlot(str, result="QVariantList")
     def icons(self, query: str) -> List[Dict[str, str]]:

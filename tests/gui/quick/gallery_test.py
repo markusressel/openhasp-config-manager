@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtCore import QMetaObject, QPointF, Qt
 
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick.engine import QML
@@ -194,6 +194,15 @@ ApplicationWindow {
                 title: "A popover"
                 Label { text: "Inside" }
             }
+            ColorPicker {
+                objectName: "colorPicker"
+                anchor: window.contentItem
+                value: "#FF0000"
+                colors: QtObject {
+                    function parseColor(text) { return { valid: true, red: 255, green: 0, blue: 0, alpha: 255 } }
+                    function colorText(before, red, green, blue, alpha) { return before }
+                }
+            }
             Popup {
                 objectName: "entering"
                 enter: PopupEnter {}
@@ -269,3 +278,11 @@ def test_popups_open_inside_the_window(make_qml):
     ui.wait_until(lambda: ui.object("action_menu").property("opened"))
     ui.grab(Path(SHOTS) / "gallery_popups.png" if SHOTS else None)
     ui.key(Qt.Key.Key_Escape)
+
+    # the color picker: the keys go to it, Esc closes it
+    picker = ui.object("colorPicker")
+    QMetaObject.invokeMethod(picker, "open")
+    ui.wait_until(lambda: picker.property("opened"))
+    assert ui.item("colorPicker_square").hasActiveFocus()
+    ui.key(Qt.Key.Key_Escape)
+    ui.wait_until(lambda: not picker.property("visible"))

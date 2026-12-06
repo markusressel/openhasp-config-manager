@@ -17,30 +17,13 @@ from PyQt6.QtGui import QGuiApplication
 
 from openhasp_config_manager.gui.domain.inspector import sorted_page_objects
 from openhasp_config_manager.gui.domain.source.syntax import JsonlState, TokenKind, tokenize_jsonl
+from openhasp_config_manager.gui.qtcore.highlighter import syntax_color
 from openhasp_config_manager.gui.quick.models import KeyedListModel
 from openhasp_config_manager.gui.quick.shared.editor_state import EditorState
 from openhasp_config_manager.gui.quick.shared.follow import ActiveEditor
 
 if TYPE_CHECKING:
     from openhasp_config_manager.gui.quick.app import App
-
-# The colors of the syntax, (dark theme, light theme): those of the widget window's text editor
-# (`code_editor/highlighter.py`). They belong into the tokens once the code editor of Qt Quick has them.
-_SYNTAX_COLORS = {
-    TokenKind.SYMBOL: ("#FFD700", "#795E26"),
-    TokenKind.KEY: ("#9CDCFE", "#0451A5"),
-    TokenKind.STRING: ("#CE9178", "#A31515"),
-    TokenKind.NUMBER: ("#B5CEA8", "#098658"),
-    TokenKind.CONSTANT: ("#569CD6", "#0000FF"),
-    TokenKind.COMMENT: ("#6A9955", "#008000"),
-    TokenKind.TEMPLATE: ("#C586C0", "#AF00DB"),
-    TokenKind.PLACEHOLDER: ("#4EC9B0", "#267F99"),
-    TokenKind.COMMAND: ("#569CD6", "#0000FF"),
-    TokenKind.ARGUMENT: ("#CE9178", "#A31515"),
-    TokenKind.DIRECTIVE: ("#4EC9B0", "#267F99"),
-    TokenKind.COLOR: ("#CE9178", "#A31515"),
-}
-
 
 def highlighted(lines: List[str], dark: bool) -> List[str]:
     """The lines as rich text, each part in the color of its kind of syntax."""
@@ -52,7 +35,8 @@ def highlighted(lines: List[str], dark: bool) -> List[str]:
         out = []
         for token in tokens:
             out.append(html.escape(line[at : token.start]))
-            color = _SYNTAX_COLORS[token.kind][0 if dark else 1]
+            # a color string in the color of a string: the text editor's background of its color would need rich text
+            color = syntax_color(TokenKind.STRING if token.kind == TokenKind.COLOR else token.kind, dark).name()
             out.append(f'<span style="color: {color};">{html.escape(token.text(line))}</span>')
             at = token.end
         out.append(html.escape(line[at:]))

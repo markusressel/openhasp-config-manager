@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent)]
 
-from projection import Change, FoldedText  # noqa: E402
+from openhasp_config_manager.gui.domain.source.folding import Change, FoldedText  # noqa: E402
 
 from openhasp_config_manager.gui.domain.source.structure import TextStructure  # noqa: E402
 from openhasp_config_manager.gui.domain.source.syntax import Language  # noqa: E402

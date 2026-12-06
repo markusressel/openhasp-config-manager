@@ -416,3 +416,23 @@ states, fields and popups in the style; Markus looks at it.
   the widgets: the color picker has a hue bar instead of a ring (with the channels A, R, G, B and the text, all by
   keyboard); the pickers are made when they first open. The syntax colors of the Page JSONL are copied from the widget
   highlighter until they are tokens (the code editor part needs the same: to be solved in the integration).
+- 2026-12-06: Phase 2, part 1, the preview (branch `qt-quick/part-preview`): `PlateObjects` (the plate items without a
+  view, shared with the widget preview), `PlateCanvas` (a `QQuickPaintedItem`) painting the scene of a `PlateHost`, a
+  `PlateView` per tab (zoom, fit, touches, drag, rubber band, snapping, nudging, messages), the bars, the part bar, the
+  widget picker, the problems panel and `render_png` in QML/Python; `gui/domain/preview_zoom.py`. The `preview` command
+  stays on the widget renderer until Phase 4. `tests/gui/quick/preview/probe_preview.py`: page switch 4.0/5.0 ms,
+  resize 4.2/10.7 ms (test config); 12.4/20.9 ms and 6.1/10.9 ms (copy of a real config, 5 pages).
+- 2026-12-06: Phase 2, part 3, the code editor (branch `qt-quick/part-code`): `gui/quick/code/` (`CodeBackend`, a
+  `FileEditor` per open file, `CodeSync` the port of `SourceEditorSync`, `views.py`) and `Ohcm.Code` (`CodeView` with
+  Source / Split / Rendered, `SourcePane`, `FileTabs`, `FindBar`, `FileEditorView`, `RenderedPane`, `CompletionList`,
+  `HoverCard`, `HelpCard`, `UsagesPopover`). Folding is Spike 2's projection; edits, search, completion, the card of the
+  hover and folding are Qt-free in `gui/domain/source/` (`text_edits.py`, `search.py`, `completion_session.py`,
+  `hover.py`, `folding.py`); Python works out the gutter and the marks from the layout of the document, QML draws them.
+  `SourceHighlighter` moved to `gui/qtcore/highlighter.py`. Found on the way: the text must go into a `TextEdit` through
+  its `text` property (after `QTextDocument.setPlainText` it makes the nodes of the whole text at every change, 30 ms a
+  keystroke for 5,000 lines instead of 2), and a `TextEdit` without wrapping must not take its `implicitWidth`.
+  5,000 lines (`tests/gui/quick/code/measure.py`): load 390 ms (600 ms while the check for problems ran in its thread
+  during the load: the GIL slowed every call of QML into Python; it now starts after the first frame of the text), fold /
+  unfold 8.5 / 8.4 ms, fold all 65-70 ms, unfold all 230-240 ms, keystroke 9.8 / 13.1 / 15.4 ms (mean / p95 / max), undo /
+  redo 6-8 / 6-8 ms. In the review: the color picker moved to `Ohcm.Controls` and opens on Ctrl+click on a color in the
+  text too (and from the context menu), and the Page JSONL takes its colors from `syntax_color` of the highlighter.
