@@ -92,6 +92,38 @@ def test_a_dragged_object_snaps_to_the_others_unless_alt_is_held(ui, editing):
     assert _by_text(editor, "Button")["y"] == 50
 
 
+def test_an_object_dragged_with_a_locked_one_does_not_snap(ui, editing):
+    editor, view = editing
+    button, templated = _by_text(editor, "Button"), _by_text(editor, "T")
+    editor.set_snap(True)
+    view.set_zoom(2)
+    editor.select([button, templated])
+
+    # only the button moves (the other one's x is a template); as one of two selected, it doesn't snap (to 64)
+    _drag(view, middle(button), (middle(button)[0], middle(button)[1] + 13))
+
+    assert _by_text(editor, "Button")["y"] == 63
+
+
+def test_the_mouse_on_a_floating_bar_is_not_over_the_plate(ui, editing):
+    from PyQt6.QtCore import QPointF
+    from PyQt6.QtTest import QTest
+
+    editor, view = editing
+    view.set_zoom(4)
+    ui.settle()
+    canvas = ui.item("plateCanvas")
+    middle_of_canvas = canvas.mapToScene(QPointF(canvas.width() / 2, canvas.height() / 2)).toPoint()
+    QTest.mouseMove(ui.window, middle_of_canvas)
+    ui.settle()
+    assert view.cursor_plate_position() is not None
+
+    bar = ui.item("previewZoomBar")
+    QTest.mouseMove(ui.window, bar.mapToScene(QPointF(2, 2)).toPoint())
+    ui.settle()
+    assert view.cursor_plate_position() is None
+
+
 def test_zoom_ends_fitting_and_fit_brings_it_back(ui):
     view = ui.app.preview.view
     fitted = view.zoom

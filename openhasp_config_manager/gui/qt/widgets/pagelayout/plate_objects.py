@@ -54,6 +54,13 @@ class PlateObjects:
         self._indev = Indev(self._touch_target)
         # all objects of the plate, for the groups that reach over pages (the objects of the page by default)
         self._group_objects: Callable[[], List[Dict]] = lambda: self.objects
+        # the commands of `action`s that run after the mouse event; the timer belongs to the preview (`self` is a
+        # QObject), so a preview that is gone runs none
+        self._commands: List[str] = []
+        self._command_timer = QtCore.QTimer(self)
+        self._command_timer.setSingleShot(True)
+        self._command_timer.setInterval(0)
+        self._command_timer.timeout.connect(self._run_commands)
 
     @property
     def is_editing(self) -> bool:
@@ -139,7 +146,13 @@ class PlateObjects:
 
     def run_command(self, command: str):
         """Run a command of an `action`. After the mouse event: a command can change the page, which clears the scene."""
-        QtCore.QTimer.singleShot(0, lambda: self._run_command(command))
+        self._commands.append(command)
+        self._command_timer.start()
+
+    def _run_commands(self):
+        commands, self._commands = self._commands, []
+        for command in commands:
+            self._run_command(command)
 
     def _run_command(self, command: str):
         """A command that sets a property of an object (`p1b2.val 1`) changes it like a touch does, on any page."""

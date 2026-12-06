@@ -20,6 +20,11 @@ Rectangle {
     border.color: Theme.colors.border
     Behavior on color { ColorFade {} }
 
+    // the mouse on the bar is not over the plate below it (where Paste puts the objects)
+    HoverHandler { blocking: true }
+    // a press on the bar between its buttons doesn't reach the plate either
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+
     Row {
         id: row
         x: Theme.space.xs
