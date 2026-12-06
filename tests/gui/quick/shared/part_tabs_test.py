@@ -302,6 +302,23 @@ class TestPartTabs(TestBase):
         assert tab not in tabs.tabs
         assert [tab.title for tab in tabs.tabs] == [TEST_DEVICE]
 
+    def test_a_page_built_again_says_the_selection_and_the_dimming_after_its_objects(self, app, tile):
+        # GIVEN: an included object selected
+        editor = app.tabs.editor
+        editor.set_edit_mode(True)
+        editor.select([find_object(editor.session, 20)])
+        said = []
+        editor.objectsChanged.connect(lambda how: said.append(how))
+        for name in ("selectionChanged", "dimmingChanged", "selectedComponentChanged"):
+            getattr(editor, name).connect(lambda *_, name=name: said.append(name))
+
+        # WHEN: its include gets another loop: the objects of its instances are new, the page is built again
+        editor.session.set_directive_value(find_object(editor.session, 20), "for", {"id": [40]})
+
+        # THEN: what is said about the selection and the dimming comes after the objects of the new page
+        assert "reload" in said and "dimmingChanged" in said and "selectionChanged" in said
+        assert said.index("reload") < said.index("dimmingChanged") and said.index("reload") < said.index("selectionChanged")
+
     def test_after_a_revert_the_dimming_is_said_only_once_the_page_has_the_objects_of_the_new_draft(self, app, tile):
         # GIVEN: a part tab, and a listener like the preview, which asks about the objects of the page it built last
         tabs = app.tabs

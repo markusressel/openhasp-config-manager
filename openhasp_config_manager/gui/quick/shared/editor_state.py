@@ -113,6 +113,9 @@ class EditorState(QObject):
         self.show_page = False
         self.pages_data: Optional[OpenHaspDevicePagesData] = None
         self.current_index = 1
+        # while `set_page` builds a page: the signals about the selection and the dimming, sent after `objectsChanged`
+        # (see `_say`)
+        self._held: Optional[List[Tuple[Any, Tuple[Any, ...]]]] = None
         self.page_objects: List[Dict] = []
         # the selected objects (draft dicts, by identity), in the order of the page
         self.selected: List[Dict] = []
@@ -439,12 +442,20 @@ class EditorState(QObject):
         self.current_index = index
         self.page_objects = get_page_objects(self.working_objects, index=index)
         # the problems first, then the selection, then the signals: whatever a listener reads (`stateChanged`) must neither
-        # name removed objects (problems) nor objects of the draft before it was loaded again (selection)
-        self._find_problems()
-        self._set_selection([])
+        # name removed objects (problems) nor objects of the draft before it was loaded again (selection). What is said
+        # about the selection and the dimming comes after `objectsChanged`: a listener that shows the objects (the preview)
+        # asks about the objects it has, which are those of the new page only once it was told so.
+        self._held = []
+        try:
+            self._find_problems()
+            self._set_selection([])
+        finally:
+            held, self._held = self._held, None
         self.problemsChanged.emit()
-        self.stateChanged.emit()
         self.objectsChanged.emit(RELOAD)
+        for signal, args in held:
+            signal.emit(*args)
+        self.stateChanged.emit()
         self.pageChanged.emit()
         self.fileStateChanged.emit()
         self.plate.update_actions()
@@ -575,8 +586,8 @@ class EditorState(QObject):
         if self.session is not None:
             # e.g. typing into the same property of another object is another step
             self.session.end_merging()
-        self.selectionChanged.emit()
-        self.stateChanged.emit()
+        self._say(self.selectionChanged)
+        self._say(self.stateChanged)
         # the file of a single selected object is selected in the file tree (see `selectedComponentChanged`)
         key = self.session.component_of(objects[0]).key if len(objects) == 1 else None
         self.selected_component = key
@@ -585,7 +596,14 @@ class EditorState(QObject):
             self.highlight_component(None)
         else:
             self._update_jsonl_dimming()
-        self.selectedComponentChanged.emit(key)
+        self._say(self.selectedComponentChanged, key)
+
+    def _say(self, signal, *args):
+        """Emit a signal about the selection or the dimming, or hold it back while `set_page` builds the page (once)."""
+        if self._held is None:
+            signal.emit(*args)
+        elif not any(held is signal and held_args == args for held, held_args in self._held):
+            self._held.append((signal, args))
 
     def is_movable(self, obj: Dict) -> bool:
         """Whether an object can be dragged in Edit mode (see `ObjectActions.is_movable`)."""
@@ -676,7 +694,7 @@ class EditorState(QObject):
         """Dim all objects that are not in the given component, or none (None). In part mode the objects of the part stay."""
         self.highlighted_component = key
         self._update_jsonl_dimming()
-        self.dimmingChanged.emit()
+        self._say(self.dimmingChanged)
 
     def _update_jsonl_dimming(self):
         """
@@ -686,7 +704,7 @@ class EditorState(QObject):
         key = self.highlighted_component or self.selected_component
         if key != self.jsonl_dimmed_component:
             self.jsonl_dimmed_component = key
-            self.dimmingChanged.emit()
+            self._say(self.dimmingChanged)
 
     def _outside_of(self, key: Optional[str], obj: Dict) -> bool:
         """:return: whether an object is not in the component (False for all objects if None)"""
