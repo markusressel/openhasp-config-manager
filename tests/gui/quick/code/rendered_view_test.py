@@ -3,7 +3,8 @@ The rendered view of the Code view in the window: it follows the current tab (em
 without objects in the draft), and is up to date again once the text is saved and the draft loaded from it.
 """
 
-from PyQt6.QtCore import Qt
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 
 from tests.gui.quick.code.conftest import PAGE
 from tests.gui.quick.shared.helpers import find_object
@@ -61,3 +62,21 @@ def test_the_rendered_view_is_up_to_date_again_after_saving(ui, page):
     ui.wait_until(lambda: not ui.shows("renderedOutOfDate"))
     assert find_object(ui.app.tabs.session, 1)["x"] == 150
     assert '"x":150' in ui.item("renderedText").property("text")
+
+
+def test_the_rendered_view_is_colored_again_after_it_was_hidden(ui, page):
+    # GIVEN: the rendered view was shown, then hidden (its text item and the highlighter of its document are deleted)
+    _open(ui, page)
+    ui.app.code.setMode("source")
+    ui.settle()
+    ui.wait_until(lambda: ui.find("renderedText") is None)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+    assert sip.isdeleted(ui.app.code._rendered_highlighter)
+
+    # WHEN: shown again
+    ui.app.code.setMode("split")
+    ui.settle()
+
+    # THEN: its text is colored
+    document = ui.item("renderedText").property("textDocument").textDocument()
+    assert any(document.findBlockByNumber(n).layout().formats() for n in range(document.blockCount()))

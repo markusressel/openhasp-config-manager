@@ -14,6 +14,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set
 
+from PyQt6 import sip
 from PyQt6.QtCore import QObject, QSettings, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor
 
@@ -797,7 +798,8 @@ class CodeBackend(PartBackend):
     @pyqtSlot(QObject)
     def highlightRendered(self, edit: QObject):
         """QML: colors the `TextEdit` of the rendered view as JSONL; called before it gets its text (Spike 1)."""
-        if self._rendered_highlighter is not None:
+        # the highlighter is a child of the document: a hidden rendered view took it along
+        if self._rendered_highlighter is not None and not sip.isdeleted(self._rendered_highlighter):
             self._rendered_highlighter.setDocument(None)
         document = edit.property("textDocument").textDocument()
         self._rendered_highlighter = SourceHighlighter(document, Language.JSONL, self._dark)
