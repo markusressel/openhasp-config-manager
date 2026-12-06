@@ -1,6 +1,6 @@
 pkgbase = openhasp-config-manager
 	pkgdesc = Design, check and deploy the pages of all your openHASP plates from one config directory
-	pkgver = 0.10.0
+	pkgver = 0.12.0
 	pkgrel = 1
 	url = https://github.com/markusressel/openhasp-config-manager
 	arch = any
@@ -33,7 +33,7 @@ pkgbase = openhasp-config-manager
 	noextract = py_range_parse-1.0.6-py3-none-any.whl
 	noextract = telnetlib3-5.0.3-py3-none-any.whl
 	noextract = segno-1.6.6-py3-none-any.whl
-	source = openhasp-config-manager-0.10.0.tar.gz::https://github.com/markusressel/openhasp-config-manager/archive/refs/tags/0.10.0.tar.gz
+	source = openhasp-config-manager-0.12.0.tar.gz::https://github.com/markusressel/openhasp-config-manager/archive/refs/tags/0.12.0.tar.gz
 	source = https://files.pythonhosted.org/packages/py3/a/aiomqtt/aiomqtt-2.5.1-py3-none-any.whl
 	source = https://files.pythonhosted.org/packages/py3/p/py-range-parse/py_range_parse-1.0.6-py3-none-any.whl
 	source = https://files.pythonhosted.org/packages/py3/t/telnetlib3/telnetlib3-5.0.3-py3-none-any.whl
@@ -57,7 +57,7 @@ pkgname = openhasp-config-manager-gui
 	pkgdesc = The GUI of openhasp-config-manager: a page editor with a preview of the plates
 	license = AGPL-3.0-or-later
 	license = BSD-3-Clause
-	depends = openhasp-config-manager>=0.10.0
+	depends = openhasp-config-manager>=0.12.0
 	depends = python>=3.14
 	depends = python<3.15
 	depends = python-pyqt6

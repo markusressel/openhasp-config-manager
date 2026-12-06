@@ -9,7 +9,7 @@
 # that sees the system's site-packages), so they can't conflict with other packages.
 pkgbase=openhasp-config-manager
 pkgname=('openhasp-config-manager' 'openhasp-config-manager-gui')
-pkgver=0.10.0
+pkgver=0.12.0
 pkgrel=1
 pkgdesc="Design, check and deploy the pages of all your openHASP plates from one config directory"
 arch=('any')
