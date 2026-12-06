@@ -132,6 +132,8 @@ package_openhasp-config-manager() {
 		"${srcdir}/py_range_parse-${_py_range_parse}-py3-none-any.whl" \
 		"${srcdir}/telnetlib3-${_telnetlib3}-py3-none-any.whl"
 	_install_licenses aiomqtt py_range_parse telnetlib3 temppathlib
+	# py_range_parse's wheel has its tests as a top-level package "tests"
+	rm -r "${pkgdir}${_env}/lib/python${_python}/site-packages/tests"
 	# installer writes the commands for /usr/bin/python, which doesn't see the environment: ours for its Python
 	# instead, and none of telnetlib3's; also not the venv's link "pi-thon" (with a Greek letter, which bsdtar can't
 	# store in the C locale)
