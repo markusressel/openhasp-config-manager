@@ -34,7 +34,10 @@ ApplicationWindow {
     Connections {
         target: window.shell
         function onCloseRequested() { window.close() }
-        function onKeysRequested() { keysPopover.open() }
+        function onKeysRequested() {
+            keysLoader.active = true
+            keysLoader.item.open()
+        }
     }
 
     // the keys of the menus, wherever the focus is in the application (not while a question waits)
@@ -50,8 +53,13 @@ ApplicationWindow {
         }
     }
 
-    // opened by a key or Help, under the menus; a press on the menu bar closes it too
-    KeysPopover { id: keysPopover; anchor: appMenuBar; shell: window.shell }
+    // opened by a key or Help, under the menus; a press on the menu bar closes it too. Made when it first opens: it
+    // holds a label for every key of the window
+    Loader {
+        id: keysLoader
+        active: false
+        sourceComponent: KeysPopover { anchor: appMenuBar; shell: window.shell }
+    }
     DialogHost { dialogs: window.app.dialogs }
 
     ToolWindowArea {
