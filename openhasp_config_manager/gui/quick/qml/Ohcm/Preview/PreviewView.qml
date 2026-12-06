@@ -72,6 +72,8 @@ PartScope {
                 clip: true
 
                 readonly property int margin: Theme.space.s
+                // the buttons of the edit bar show their text where the stage has room for it
+                readonly property bool roomy: width >= Theme.size.dialogWidth * 3 / 4
                 // the top of the lowest row of bars at the bottom (the page bar goes above the zoom bar without room)
                 readonly property real bottomRowTop: Math.min(zoomBar.y, problems.shown ? problems.y : height, pageBar.y)
 
@@ -118,7 +120,7 @@ PartScope {
                         visible: !root.editor.editMode
                         iconName: "restore"
                         text: "Reset"
-                        showText: true
+                        showText: stage.roomy
                         tip: "Put the objects back as the files say: what touching them changed (toggles, values, open lists, closed message boxes) is forgotten"
                     }
                     CommandButton {
@@ -126,7 +128,7 @@ PartScope {
                         command: "edit_mode"
                         iconName: "pencil"
                         text: "Edit"
-                        showText: true
+                        showText: stage.roomy
                         tip: "On: select, move and change objects. Off: interact with the page like on the plate (Ctrl+E)"
                     }
                     CommandButton {
@@ -134,7 +136,7 @@ PartScope {
                         command: "snap"
                         iconName: "grid"
                         text: "Snap"
-                        showText: true
+                        showText: stage.roomy
                         tip: "Snap to the grid and to other objects (hold Alt to move freely) (Ctrl+G)"
                     }
                     Divider { vertical: true; height: Theme.controlHeight }

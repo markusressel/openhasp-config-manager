@@ -29,7 +29,10 @@ def _movable_button(editor):
 @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])
 def test_the_preview_shows_the_plate_and_its_bars(make_window, mode):
     ui = make_window(mode=mode)
+    ui.window.resize(1600, 1000)
     editor = ui.app.tabs.editor
+    editor.goToPage(2)
+    ui.settle()
 
     assert ui.shows("plateCanvas") and ui.shows("previewEditBar") and ui.shows("previewPageBar")
     assert ui.app.preview.view.editor is editor

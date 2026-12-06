@@ -13,7 +13,17 @@ Item {
     property bool compact: false
 
     objectName: "widgetPicker"
-    implicitWidth: Math.ceil(column.implicitWidth + 2 * Theme.space.s)
+    // the widest button (the buttons take the width of the column, so its own implicit width can't say it)
+    readonly property real widest: {
+        let widest = heading.implicitWidth
+        for (let i = 0; i < types.count; i++) {
+            const button = types.itemAt(i)
+            if (button)
+                widest = Math.max(widest, button.implicitWidth)
+        }
+        return widest
+    }
+    implicitWidth: Math.ceil(widest + 2 * Theme.space.s)
 
     Label {
         id: heading
@@ -40,6 +50,7 @@ Item {
             spacing: Theme.space.xxs
 
             Repeater {
+                id: types
                 model: picker.preview.widgetTypes
                 delegate: ToolButton {
                     id: typeButton

@@ -18,5 +18,7 @@ def problems_summary(problems: Sequence[Problem]) -> Tuple[str, Severity]:
     """:return: e.g. "2 errors, 1 warning", and the worst severity among them (a warning if there are none)"""
     errors = sum(problem.severity == Severity.ERROR for problem in problems)
     warnings = len(problems) - errors
-    parts = [f"{count} {name}{'' if count == 1 else 's'}" for count, name in ((errors, "error"), (warnings, "warning")) if count]
+    parts = [
+        f"{count} {name}{'' if count == 1 else 's'}" for count, name in ((errors, "error"), (warnings, "warning")) if count
+    ]
     return ", ".join(parts), Severity.ERROR if errors else Severity.WARNING

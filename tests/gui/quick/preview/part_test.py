@@ -1,0 +1,79 @@
+"""The preview of a part tab: only the objects of the instance (the page dimmed with "Show the page"), and a view per tab."""
+
+from pathlib import Path
+
+import pytest
+
+from openhasp_config_manager.gui.domain.preview_zoom import fit_plate
+from tests.helpers import DEVICE_DIR, copy_test_config
+
+TILE_JSONL = (
+    '{"page": 1, "id": "{{ id }}", "obj": "btn", "x": "{{ id * 4 }}", "y": 120, "w": 60, "h": 60, "text": "{{ id }}"}\n'
+    '{"page": 1, "id": "{{ id + 1 }}", "obj": "label", "x": "{{ id * 4 }}", "y": 190, "text": "-"}\n'
+)
+PAGE_JSONL = (
+    '{"page": 1, "id": 1, "obj": "label", "x": 10, "y": 10, "text": "Title"}\n'
+    '{"!include": "common/parts/tile.jsonl", "for": {"id": [20, 30]}}\n'
+)
+
+
+@pytest.fixture
+def cfg_root(tmp_path) -> Path:
+    return copy_test_config(
+        tmp_path,
+        {
+            "common/parts/tile.jsonl": TILE_JSONL,
+            f"{DEVICE_DIR}/page.jsonl": PAGE_JSONL,
+            f"{DEVICE_DIR}/boot.cmd": "run L:/page.jsonl\n",
+        },
+    )
+
+
+@pytest.fixture
+def part_tab(ui, cfg_root):
+    tabs = ui.app.tabs
+    pages = tabs.active
+    tabs.edit_part((cfg_root / "common" / "parts" / "tile.jsonl").resolve())
+    ui.settle()
+    return pages, tabs.active
+
+
+def _shown(view):
+    return sorted(item.obj_data.get("id") for item in view.host.editable_items() if item.isVisible())
+
+
+def test_a_part_tab_shows_its_instance_and_the_page_dimmed_on_request(ui, part_tab):
+    _, tab = part_tab
+    view = ui.app.preview.view
+    editor = tab.editor
+    assert view.editor is editor
+
+    # only the objects of the instance, fitted to them
+    assert _shown(view) == [20, 21]
+    assert view.zoom > fit_plate(480, 320, view._viewport).zoom and ui.shows("partModeBar_showPage")
+
+    # "Show the page": all objects, the others dimmed
+    editor.set_show_page(True)
+    ui.settle()
+    assert _shown(view) == [1, 20, 21, 30, 31]
+    dimmed = sorted(item.obj_data.get("id") for item in view.host.editable_items() if item._dimmed)
+    assert dimmed == [1, 30, 31]
+
+
+def test_each_tab_keeps_its_zoom_and_a_closed_tab_its_view_goes(ui, part_tab):
+    pages, tab = part_tab
+    tabs, preview = ui.app.tabs, ui.app.preview
+    part_view = preview.view
+    part_view.set_zoom(3)
+
+    tabs.activate(pages.id)
+    ui.settle()
+    assert preview.view is not part_view and preview.view.fits
+
+    tabs.activate(tab.id)
+    ui.settle()
+    assert preview.view is part_view and part_view.zoom == 3
+
+    tabs.close(tab.id)
+    ui.settle()
+    assert preview.view_of(tab.editor) is None and preview.view.editor is pages.editor

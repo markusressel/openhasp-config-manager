@@ -216,8 +216,6 @@ class PlateView(QObject):
             self.host.refresh_items()
             self._restyle()
         self.hide_message()
-        if self._fits:
-            self.fit()
         self.changed.emit()
 
     def _on_mode_changed(self):
@@ -236,6 +234,9 @@ class PlateView(QObject):
         self.host.set_dimmed_predicate(self.editor.is_dimmed)
         self.host.refresh_flags()
         self._apply_focus()
+        if self._fits:
+            # e.g. the objects of an instance of a part, or the page around them
+            self.fit()
         self.changed.emit()
 
     def _apply_focus(self):
@@ -326,7 +327,9 @@ class PlateView(QObject):
 
     def scroll(self, dx: float, dy: float):
         """Move the plate in the view (a zoomed one, as far as it reaches)."""
-        transform = ViewTransform(self.transform.zoom, round(self.transform.offset_x + dx), round(self.transform.offset_y + dy))
+        transform = ViewTransform(
+            self.transform.zoom, round(self.transform.offset_x + dx), round(self.transform.offset_y + dy)
+        )
         self._set_transform(clamp_offset(transform, *self._plate_rect()[2:], self._viewport))
 
     def to_plate(self, x: float, y: float) -> QPointF:
@@ -482,8 +485,10 @@ class PlateView(QObject):
         path.addRect(drag.band)
         touched = []
         for item in self.host.editable_items():
-            if item.isVisible() and self.editor.is_selectable(item.obj_data) and item.collidesWithPath(
-                item.mapFromScene(path), Qt.ItemSelectionMode.IntersectsItemShape
+            if (
+                item.isVisible()
+                and self.editor.is_selectable(item.obj_data)
+                and item.collidesWithPath(item.mapFromScene(path), Qt.ItemSelectionMode.IntersectsItemShape)
             ):
                 touched.append(item.obj_data)
         wanted = [*drag.band_base, *[obj for obj in touched if not any(obj is other for other in drag.band_base)]]
@@ -502,9 +507,7 @@ class PlateView(QObject):
         if drag is None:
             return
         if drag.moving:
-            moves = [
-                (item.obj_data, item.pos().x(), item.pos().y()) for item, start in drag.items if item.pos() != start
-            ]
+            moves = [(item.obj_data, item.pos().x(), item.pos().y()) for item, start in drag.items if item.pos() != start]
             if moves:
                 self.editor.objects.move(moves)
             # refused or unchanged: the items go back to the draft
@@ -701,4 +704,3 @@ class PlateView(QObject):
 
 def _rect(rect: QRectF) -> Tuple[float, float, float, float]:
     return rect.x(), rect.y(), rect.width(), rect.height()
-
