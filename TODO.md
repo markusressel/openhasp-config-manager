@@ -10,6 +10,9 @@ Open work and known issues. Done items are removed; the git history has them.
     times. Make it incremental like `TextStructure`, or run it off the UI thread.
   - opening the file (`set_text`) takes about 20 s, most of it in highlighting and the issue check.
 
+- [ ] Qt Quick status bar: a long error (e.g. of a failed deployment, two lines) draws over the page, device and connection at
+  its right.
+
 ## 2. Editor
 
 - [ ] Move the GUI to Qt Quick: `docs/qt-quick-migration.md` (its table "Where we are" says what is next).
