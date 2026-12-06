@@ -102,6 +102,43 @@ class TestProperties(TestBase):
         assert rows(inspector)["x"]["error"] == ""
         assert editor.session.source_of(obj)["x"] == "10%"
 
+    def test_pixels_typed_into_the_field_of_a_percentage_keep_the_field(self, editor, inspector):
+        # GIVEN: x is a percentage, a text field
+        obj = select(editor, inspector, 1)
+        inspector.setValue("x", "10%")
+        key = next(key for key, row in inspector.rows.rows if row["name"] == "x")
+
+        # WHEN: typing pixels
+        inspector.setValue("x", "1")
+        inspector.setValue("x", "12")
+
+        # THEN: the field stays the text field that is typed into (the number field would take its place and the focus)
+        assert editor.session.source_of(obj)["x"] == 12
+        assert (rows(inspector)["x"]["field"], rows(inspector)["x"]["text"]) == ("text", "12")
+        assert next(key for key, row in inspector.rows.rows if row["name"] == "x") == key
+
+        # WHEN: an undo goes back to the value from before the typing
+        editor.undo()
+        settle()
+
+        # THEN: it shows the value of the draft in its own field
+        assert (rows(inspector)["x"]["field"], rows(inspector)["x"]["number"]) == ("number", 10)
+
+    def test_the_problem_of_what_was_typed_goes_with_an_undo(self, editor, inspector):
+        # GIVEN
+        select(editor, inspector, 1)
+        inspector.setValue("text", "B")
+        inspector.setValue("id", 2)
+        assert rows(inspector)["id"]["error"] == "Id 2 is already used on page 9."
+
+        # WHEN
+        editor.undo()
+        settle()
+
+        # THEN: the field shows the value of the draft, without a problem
+        assert page_object(editor, 1)["text"] == "A"
+        assert rows(inspector)["id"]["error"] == ""
+
     def test_an_id_that_another_object_has_is_refused(self, editor, inspector):
         select(editor, inspector, 1)
 
@@ -499,6 +536,13 @@ class TestIncludedObjects(TestBase):
         # the field keeps the focus where it was, also if it was made again
         assert inspector.takeFocus(next(key for key in keys if key.endswith("/directive/for/id"))) == 12
 
+        # WHEN: JSON written another way
+        inspector.setDirective("for", "id", "[20,21,22]", 10)
+        settle()
+
+        # THEN: the field keeps what was typed, it means the same
+        assert directive_rows(inspector)["for.id"]["text"] == "[20,21,22]"
+
     def test_an_invalid_value_is_shown_and_not_applied(self, editor, inspector):
         # GIVEN
         select(editor, inspector, 21)
@@ -702,6 +746,37 @@ class TestSharedInclude(TestBase):
         select(editor, inspector, 1)
 
         assert inspector.view["badge"] == "shared"
+
+
+class TestPartMode(TestBase):
+    @pytest.fixture
+    def editor_files(self):
+        return {
+            "common/parts/dot.jsonl": DOT_JSONL,
+            "devices/test_device/editor.jsonl": EDITOR_JSONL + DOT_INCLUDE,
+        }
+
+    def test_in_part_mode_the_object_of_the_instance_is_edited_and_every_instance_follows(self, app, editor, inspector):
+        # GIVEN: "Edit the part" of p9b21: its part tab is the active one
+        select(editor, inspector, 21)
+        inspector.editPart()
+        editor = app.tabs.editor
+        assert editor.part_focus is not None
+
+        # WHEN
+        select(editor, inspector, 21)
+
+        # THEN: its properties can be changed, the template as written; the !include is not the part's
+        assert inspector.view["readOnly"]["shown"] is False
+        assert (rows(inspector)["text"]["field"], rows(inspector)["text"]["text"]) == ("template", "{{ prefix }}{{ id }}")
+        assert directive_rows(inspector) == {}
+
+        # WHEN
+        inspector.setTemplate("text", "-{{ id }}")
+
+        # THEN
+        assert (page_object(editor, 20)["text"], page_object(editor, 21)["text"]) == ("-20", "-21")
+        assert editor.undoAction["text"] == "Undo Change text of p9b21"
 
 
 class TestEditMenu(TestBase):

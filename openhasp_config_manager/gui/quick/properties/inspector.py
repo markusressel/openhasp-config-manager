@@ -16,6 +16,11 @@ that selects nothing and then the object again (objects were added) keeps the fi
 Every edit goes through `editor.editing` (the part mode, or the draft) or the draft's `!include` methods, in one step of
 the undo history; typing into a field is one step per object and property (`merge_key`) until another object is selected
 (`EditorState.select` ends the merging).
+
+A field that is typed into keeps what was typed while it means the value of the draft (`_typed`): a pixel value typed into
+the text field of `15%` stays in the text field, and `[1,2]` isn't written again as `[1, 2]` under the cursor. A change of
+the draft that the inspector didn't make (an undo, a move in the preview, a reload) shows the new values, and the problems
+of what was typed before go.
 """
 
 import copy
@@ -38,6 +43,7 @@ from openhasp_config_manager.gui.domain.inspector import (
     NUMBER,
     SWITCH,
     TEMPLATE_CURSOR,
+    TEXT,
     choice_texts,
     directive_name_error,
     directive_text,
@@ -192,16 +198,18 @@ class Inspector(QObject):
         self._errors: Dict[str, str] = {}
         # the field that takes the focus when its row is made (row key, cursor position), see `takeFocus`
         self._focus: Optional[Tuple[str, int]] = None
+        # row key -> (the value applied, the text typed for it): the field shows the text while the draft has the value
+        self._typed: Dict[str, Tuple[Any, str]] = {}
+        # an edit of the inspector runs: the change of the draft is its own (see `_on_objects_changed`)
+        self._applying = False
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
         self._timer.timeout.connect(self.refresh)
         self._follow = ActiveEditor(
             app.tabs,
-            [
-                (signal, self._schedule)
-                for signal in ("selectionChanged", "objectsChanged", "modeChanged", "partChanged", "dimmingChanged")
-            ],
+            [(signal, self._schedule) for signal in ("selectionChanged", "modeChanged", "partChanged", "dimmingChanged")]
+            + [("objectsChanged", self._on_objects_changed)],
             parent=self,
         )
 
@@ -227,6 +235,13 @@ class Inspector(QObject):
     def _schedule(self, *_):
         self._timer.start()
 
+    def _on_objects_changed(self, *_):
+        if not self._applying:
+            # an undo, a move in the preview, a reload: the problems of what was typed are about values that are gone
+            self._errors = {}
+            self._typed = {}
+        self._schedule()
+
     @pyqtSlot()
     def refresh(self):
         """Show the selection of the active editor as it is now (a turn of the event loop after a change, or at once)."""
@@ -240,6 +255,7 @@ class Inspector(QObject):
             self._pending_templates = {}
             self._pending_directive_templates = {}
             self._errors = {}
+            self._typed = {}
         self._show()
 
     def _show(self):
@@ -400,6 +416,10 @@ class Inspector(QObject):
         # the value as written in the file (e.g. "15%"), a theme default as rendered
         value = source.get(key, obj[key])
         kind = field_kind(obj.get("obj"), key, value)
+        typed = self._typed_text(row_key, value)
+        if typed is not None and kind == NUMBER:
+            # a number typed into a text field (`15%` -> `120`): the field stays, the focus in it
+            kind = TEXT
         values["field"] = kind
         if kind == CHOICE:
             texts, _values, index = choice_texts(obj.get("obj"), key, value)
@@ -410,9 +430,11 @@ class Inspector(QObject):
             maximum = int(obj["h"] / 2) if key == "radius" and isinstance(obj.get("h"), (int, float)) else SPIN_LIMIT
             values.update(number=value, text=str(value), maximum=maximum)
         elif kind == COLOR:
-            values.update(text=str(value), swatch=color_of(str(value)), placeholder="#RRGGBB or a color name")
+            values.update(
+                text=str(value) if typed is None else typed, swatch=color_of(str(value)), placeholder="#RRGGBB or a color name"
+            )
         else:
-            values.update(text=str(value), insertIcon=key == "text")
+            values.update(text=str(value) if typed is None else typed, insertIcon=key == "text")
         if key in PIXEL_PROPERTIES and isinstance(value, int):
             values["suffix"] = "px"
         return row_key, _row(**values)
@@ -513,7 +535,8 @@ class Inspector(QObject):
                 " and the for variables" if key == VARS else ""
             )
         else:
-            text = directive_text(value, as_text)
+            typed = self._typed_text(row_key, value)
+            text = directive_text(value, as_text) if typed is None else typed
             tip = (
                 "The values of the loop variable, a JSON list: the part is included once for each"
                 if key == FOR
@@ -537,6 +560,13 @@ class Inspector(QObject):
             valueHint=hint,
             error=self._errors.get(row_key, ""),
         )
+
+    def _typed_text(self, row_key: str, value: Any) -> Optional[str]:
+        """:return: the text typed into the field of a row, while the draft has the value it was applied as"""
+        typed = self._typed.get(row_key)
+        if typed is None or type(typed[0]) is not type(value) or typed[0] != value:
+            return None
+        return typed[1]
 
     # --- the hover help ---
 
@@ -562,8 +592,12 @@ class Inspector(QObject):
 
     @contextmanager
     def _edit(self, description: str, merge_key: Optional[Hashable] = None) -> Iterator[None]:
-        with self.session.edit(description, merge_key=merge_key):
-            yield
+        self._applying = True
+        try:
+            with self.session.edit(description, merge_key=merge_key):
+                yield
+        finally:
+            self._applying = False
 
     def _object(self) -> Optional[Dict]:
         """The object that is edited: the only one shown (None if not exactly one)."""
@@ -591,9 +625,14 @@ class Inspector(QObject):
     @pyqtSlot(str, "QVariant")
     def setValue(self, key: str, value: Any):
         """A literal value typed or chosen in the field of a property: applied if it is valid, else its problem shows."""
+        self._apply_value(key, value, typed=isinstance(value, str))
+
+    def _apply_value(self, key: str, value: Any, typed: bool):
+        """:param typed: the value is the text of a field, which keeps it (see `_typed`)"""
         obj = self._object()
         if obj is None:
             return
+        text = value
         if key in DIMENSION_PROPERTIES and isinstance(value, str) and value.strip().isdigit():
             value = int(value)
         if isinstance(value, float) and value.is_integer():
@@ -603,6 +642,10 @@ class Inspector(QObject):
         error = self._validate(obj, key, value)
         self._set_error(row_key, error)
         if error is None:
+            if typed:
+                self._typed[row_key] = (value, text)
+            else:
+                self._typed.pop(row_key, None)
             self._set_source_value(obj, key, value)
         self.refresh()
 
@@ -615,7 +658,7 @@ class Inspector(QObject):
         source = self.session.source_of(obj)
         _texts, values, _current = choice_texts(obj.get("obj"), key, source.get(key, obj[key]))
         if 0 <= index < len(values):
-            self.setValue(key, values[index])
+            self._apply_value(key, values[index], typed=False)
 
     def _set_source_value(self, obj: Dict, key: str, value: Any):
         # typing into the field is one step
@@ -634,6 +677,7 @@ class Inspector(QObject):
             return
         row_key = self._key(obj, "property", key)
         self._errors.pop(row_key, None)
+        self._typed.pop(row_key, None)
         if enabled:
             self._pending_templates[key] = EMPTY_TEMPLATE
             self._focus = (row_key, TEMPLATE_CURSOR)
@@ -669,6 +713,7 @@ class Inspector(QObject):
         if obj is None:
             return
         self._errors.pop(self._key(obj, "property", key), None)
+        self._typed.pop(self._key(obj, "property", key), None)
         self._pending_templates.pop(key, None)
         self.refresh()
 
@@ -692,6 +737,7 @@ class Inspector(QObject):
             self._restore_value(obj, key)
         self._pending_templates.pop(key, None)
         self._errors.pop(self._key(obj, "property", key), None)
+        self._typed.pop(self._key(obj, "property", key), None)
         self.refresh()
 
     @pyqtSlot()
@@ -711,6 +757,7 @@ class Inspector(QObject):
                 self._restore_value(obj, key)
         self._pending_templates.clear()
         self._errors.clear()
+        self._typed.clear()
         self.refresh()
 
     def _restore_value(self, obj: Dict, key: str):
@@ -793,6 +840,8 @@ class Inspector(QObject):
         if template_mode and error is not None:
             # kept while the object is selected
             self._pending_directive_templates[(key, name)] = text
+        if error is None and not template_mode:
+            self._typed[row_key] = (new_value, text)
         if error is None and mapping != current:
             self._pending_directive_templates.pop((key, name), None)
             # the edit may make the field again (it adds or removes objects): it takes the focus back
