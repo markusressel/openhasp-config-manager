@@ -16,7 +16,9 @@ Rectangle {
     visible: opacity > 0
     opacity: message.shown ? 1 : 0
     Behavior on opacity { NumberFade {} }
-    width: Math.ceil(Math.min(text.implicitWidth + 2 * Theme.space.s, Theme.size.dialogWidth - Theme.space.xxl * 3))
+    // never wider than the preview: it wraps instead
+    width: Math.ceil(Math.min(text.implicitWidth + 2 * Theme.space.s, Theme.size.dialogWidth - Theme.space.xxl * 3,
+                              area.width - 2 * Theme.space.xs))
     height: Math.ceil(text.implicitHeight + 2 * Theme.space.xs)
     x: Math.round(Math.max(Theme.space.xs, Math.min(message.x, area.width - width - Theme.space.xs)))
     y: Math.round(Math.max(Theme.space.xs,

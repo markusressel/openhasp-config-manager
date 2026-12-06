@@ -34,7 +34,9 @@ Rectangle {
         Label {
             id: title
             objectName: "partModeBar_title"
-            Layout.fillWidth: instances.visible ? false : true
+            // shrinks (elided) before anything else, as the widget window's bar
+            Layout.fillWidth: true
+            Layout.minimumWidth: Theme.space.l
             Layout.maximumWidth: Math.ceil(implicitWidth)
             text: bar.part.path.split("/").pop()
             elide: Text.ElideRight
@@ -49,6 +51,7 @@ Rectangle {
             objectName: "partModeBar_instances"
             visible: bar.preview.partInstances.length > 1
             Layout.fillWidth: true
+            Layout.minimumWidth: Theme.size.buttonMinimum
             Layout.maximumWidth: Theme.size.menuTextWidth
             model: bar.preview.partInstances
             textRole: "short"
@@ -71,6 +74,9 @@ Rectangle {
         }
         Button {
             objectName: "partModeBar_showPage"
+            // only the icon in a narrow view: as wide as high
+            Layout.preferredWidth: bar.compact ? implicitHeight : -1
+            horizontalPadding: bar.compact ? Theme.space.xs : Theme.space.m
             text: bar.compact ? "" : "Show the page"
             icon.source: "image://icon/eye-outline"
             checkable: true
@@ -81,6 +87,9 @@ Rectangle {
         }
         Button {
             objectName: "partModeBar_done"
+            // only the icon in a narrow view: as wide as high
+            Layout.preferredWidth: bar.compact ? implicitHeight : -1
+            horizontalPadding: bar.compact ? Theme.space.xs : Theme.space.m
             text: bar.compact ? "" : "Done"
             icon.source: "image://icon/check"
             onClicked: bar.editor.partDone()

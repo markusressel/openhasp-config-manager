@@ -113,7 +113,9 @@ def test_the_mouse_on_a_floating_bar_is_not_over_the_plate(ui, editing):
     view.set_zoom(4)
     ui.settle()
     canvas = ui.item("plateCanvas")
-    middle_of_canvas = canvas.mapToScene(QPointF(canvas.width() / 2, canvas.height() / 2)).toPoint()
+    # the middle of the canvas between the bars (in a narrow window they take up more than half of it)
+    free_middle = (canvas.property("topMargin") + canvas.height() - canvas.property("bottomMargin")) / 2
+    middle_of_canvas = canvas.mapToScene(QPointF(canvas.width() / 2, free_middle)).toPoint()
     QTest.mouseMove(ui.window, middle_of_canvas)
     ui.settle()
     assert view.cursor_plate_position() is not None

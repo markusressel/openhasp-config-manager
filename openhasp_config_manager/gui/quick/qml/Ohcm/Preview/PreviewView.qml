@@ -172,7 +172,9 @@ PartScope {
                     readonly property bool shown: root.hasSession && root.preview.problems.count > 0
                     preview: root.preview
                     x: stage.margin
-                    y: stage.height - height - stage.margin
+                    // above the zoom bar where the stage has no room for both in a row (the zoom bar would cover it)
+                    y: x + width + stage.margin > zoomBar.x ? zoomBar.y - height - stage.margin
+                                                            : stage.height - height - stage.margin
                     visible: opacity > 0
                     opacity: shown ? 1 : 0
                     Behavior on opacity { NumberFade {} }

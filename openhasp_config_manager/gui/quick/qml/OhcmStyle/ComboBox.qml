@@ -69,7 +69,8 @@ T.ComboBox {
     popup: T.Popup {
         popupType: T.Popup.Item
         y: control.height + Theme.space.xxs
-        width: Math.max(control.width, contentItem.implicitWidth)
+        // the list, inside of the padding, as wide as its widest entry
+        width: Math.max(control.width, Math.ceil(contentItem.implicitWidth) + leftPadding + rightPadding)
         height: Math.min(contentItem.implicitHeight + topPadding + bottomPadding,
                          control.Window.height - topMargin - bottomMargin)
         topMargin: Theme.space.s

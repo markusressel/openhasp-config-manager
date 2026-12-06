@@ -142,8 +142,9 @@ class PlateCanvas(QQuickPaintedItem):
         event.accept()
 
     def mouseDoubleClickEvent(self, event: Optional[QMouseEvent]):
-        # the second press of a fast double click arrives here instead of in mousePressEvent
-        self.mousePressEvent(event)
+        # the second press of a double click came to mousePressEvent already: this event comes after it, for the same press
+        if event is not None:
+            event.accept()
 
     def mouseMoveEvent(self, event: Optional[QMouseEvent]):
         if event is None or self._view is None:

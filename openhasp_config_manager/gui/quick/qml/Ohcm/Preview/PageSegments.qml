@@ -1,6 +1,7 @@
 // A segment per page under the page bar (the widget window's `PageIndicator`): the current one in the accent, the ones
-// with objects brighter than the empty ones, the global page 0 an outline a bit apart. A click goes to its page. With the
-// keyboard it is one stop of Tab: Left and Right go to the page before and after, Home and End to the first and last.
+// with objects brighter than the empty ones, the global page 0 an outline a bit apart. A click goes to its page, also
+// in the gap after it. With the keyboard it is one stop of Tab: Left and Right go to the page before and after, Home and
+// End to the first and last.
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
@@ -76,6 +77,8 @@ Row {
             MouseArea {
                 id: area
                 anchors.fill: parent
+                // the gap after a segment is its own: every click on the bar hits a page
+                anchors.rightMargin: cell.index < indicator.editor.pageChoices.length - 1 ? -indicator.spacing : 0
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: indicator.editor.goToPage(cell.modelData.page)
