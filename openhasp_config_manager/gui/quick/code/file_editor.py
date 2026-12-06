@@ -262,7 +262,9 @@ class FileEditor(QObject):
         self._hover_timer.timeout.connect(self._show_hover)
         self.grace_timer = QTimer(self, singleShot=True, interval=HOVER_GRACE_MS)
         self.grace_timer.timeout.connect(self.hide_hover)
-        self.update_issues()
+        # the text the problems were last looked for in: an editor looks when it first shows (`attach_view`)
+        self._issues_of: Optional[str] = None
+        self._issue_window: Optional[QQuickWindow] = None
 
     # --- the text ---
 
@@ -300,7 +302,8 @@ class FileEditor(QObject):
         self.buffer.set_text(text)
         self._load_view()
         self.go_to(line, column - 1, center=False)
-        self.update_issues()
+        if self.view is not None:
+            self.update_issues()
         self.foldableChanged.emit()
 
     @property
@@ -394,6 +397,32 @@ class FileEditor(QObject):
         self.set_show_whitespace(self._show_whitespace)
         self.set_selection(self._anchor, self._cursor, reveal=False)
         self._update_view_state()
+        if self._issues_of is not self.text:
+            self._check_issues_after_frame()
+
+    def _check_issues_after_frame(self):
+        """
+        Look for problems once the text shows: in the window a moment (`ISSUE_DELAY_MS`) after its first frame, without a
+        window at once. The check takes a quarter of a second for 5,000 lines in a thread that shares the interpreter (its
+        lock): next to the load, every call of QML into Python waited for it, and the load took 600 ms instead of 400.
+        """
+        window = self.view.edit.window() if isinstance(self.view, ItemView) else None
+        if window is None:
+            self.update_issues()
+            return
+        if self._issue_window is None:
+            self._issue_window = window
+            window.frameSwapped.connect(self._on_first_frame, Qt.ConnectionType.QueuedConnection)
+
+    def _on_first_frame(self):
+        window, self._issue_window = self._issue_window, None
+        if window is not None:
+            try:
+                window.frameSwapped.disconnect(self._on_first_frame)
+            except TypeError:
+                pass
+        if self.view is not None and self._issues_of is not self.text and not self._issue_timer.isActive():
+            self._issue_timer.start()
 
     def _load_view(self):
         """The view's text again, with a new highlighter attached before it (Spike 1: 0.2 s instead of 2.7 s)."""
@@ -911,6 +940,7 @@ class FileEditor(QObject):
         """Look at the text for problems now (otherwise a moment after the last edit)."""
         self._issue_timer.stop()
         text, language = self.text, self.language
+        self._issues_of = text
 
         def __found(issues: List[SourceIssue]):
             # a text changed meanwhile is looked at again after the edit (`_issue_timer`)

@@ -393,6 +393,30 @@ class TestFoldingInTheWindow:
         assert editor.cursor_line_column == (1, 2)
 
 
+class TestProblems:
+    def test_the_problems_are_looked_for_once_the_text_shows(self, make_window, cfg_root):
+        """Not while it loads: in a thread, the check would hold up every call of QML into Python (a third of the load)."""
+        from openhasp_config_manager.gui.quick.shared.config import at_once
+
+        checks = []
+
+        def background(work, on_success, on_error):
+            checks.append(work)
+            at_once(work, on_success, on_error)
+
+        ui = make_window(background=background)
+        path = cfg_root / DEVICE_DIR / "broken.jsonl"
+        path.write_text('{"page": 1, "id": 1,\n')
+        checks.clear()
+
+        editor = _open(ui, path)
+        assert checks == [] and editor.issues == []
+
+        ui.grab()
+        ui.wait_until(lambda: editor.issues != [])
+        assert len(checks) == 1
+
+
 class TestScrolling:
     def test_no_scroll_bar_while_the_text_fits(self, ui, page):
         # GIVEN: a narrow source pane (it scrolls sideways), and a text a little lower than it
