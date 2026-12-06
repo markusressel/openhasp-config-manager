@@ -1,6 +1,8 @@
 // A row of the inspector (`inspector.rows`, see `_row` in properties/inspector.py): a group heading, a property, a
 // read-only value of an included object, or a part of the `!include` (its title, a section `vars`/`for`, a value, a new
 // name, an `!include` inside of the part). The kind of a row never changes (it is part of its key).
+// Shift+F1 (What's This) in a row of a property shows the help card of its name, as the mouse on the name does. Not F1:
+// that is the application's shortcut of the keys, which acts before a row sees the key.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,6 +20,16 @@ Item {
     objectName: "row_" + key.substring(key.indexOf("/") + 1)
     implicitHeight: loader.item ? loader.item.height : 0
     height: implicitHeight
+
+    // the name the help card is about (a property or a value), null in rows without one
+    property Item nameLabel: null
+    function isHelpKey(event) {
+        return event.key === Qt.Key_F1 && event.modifiers === Qt.ShiftModifier && line.help !== null && line.nameLabel !== null
+    }
+    Keys.onPressed: event => {
+        if (line.isHelpKey(event))
+            event.accepted = line.help.showByKey(line.nameLabel, line.row.name, line.Window.activeFocusItem)
+    }
 
     Loader {
         id: loader
@@ -47,6 +59,7 @@ Item {
         elide: Text.ElideLeft
         color: line.row.muted ? Theme.colors.text_muted : Theme.colors.text
         text: line.row.title + ":"
+        Component.onCompleted: if (helpKey !== "") line.nameLabel = name
         HoverHandler {
             id: hover
             enabled: name.helpKey !== "" && line.help !== null

@@ -171,9 +171,52 @@ def test_the_color_picker(open_ui):
     # WHEN: Esc
     ui.key(Qt.Key.Key_Escape)
 
-    # THEN: back to the color from before
+    # THEN: back to the color from before, the focus back on the swatch
     ui.wait_until(lambda: not picker.property("visible"))
     assert editor.session.source_of(page_object(editor, 3))["bg_color"] == "#FF0000"
+    assert ui.item("swatch_bg_color").hasActiveFocus()
+
+
+def test_the_channels_of_the_color_picker_by_keyboard(open_ui):
+    ui = open_ui()
+    select(ui, 3)
+    editor = ui.app.tabs.editor
+
+    def color():
+        return editor.session.source_of(page_object(editor, 3))["bg_color"]
+
+    # GIVEN: the picker opened with the keyboard
+    ui.focus("swatch_bg_color")
+    ui.key(Qt.Key.Key_Space)
+    picker = popup(ui, "colorPicker")
+    ui.wait_until(lambda: picker.property("opened"))
+    assert [ui.text(f"colorPicker_{name}") for name in "ARGB"] == ["255", "255", "0", "0"]
+
+    # WHEN: Tab past the square and the bar to the alpha, typed
+    ui.key(Qt.Key.Key_Tab)
+    ui.key(Qt.Key.Key_Tab)
+    assert ui.item("colorPicker_A").hasActiveFocus()
+    ui.type("128")
+
+    # THEN: the color has an alpha now
+    assert color() == "#80FF0000"
+
+    # WHEN: green, stepped with the arrow keys
+    ui.key(Qt.Key.Key_Tab)
+    ui.key(Qt.Key.Key_Tab)
+    ui.key(Qt.Key.Key_Up, Qt.KeyboardModifier.ShiftModifier)
+    ui.key(Qt.Key.Key_Up)
+
+    # THEN
+    assert color() == "#80FF1100"
+    assert ui.text("colorPicker_text") == "#80FF1100"
+
+    # WHEN: Enter keeps it
+    ui.key(Qt.Key.Key_Return)
+
+    # THEN
+    ui.wait_until(lambda: not picker.property("visible"))
+    assert color() == "#80FF1100"
 
 
 def test_the_icon_picker_inserts_an_icon(open_ui):
@@ -185,7 +228,7 @@ def test_the_icon_picker_inserts_an_icon(open_ui):
     # WHEN
     button = inside(ui, "property/text", "insertIcon")
     ui.click(button)
-    picker = popup(ui, "iconPicker", [button])
+    picker = popup(ui, "iconPicker")
     ui.wait_until(lambda: picker.property("opened"))
     ui.type("arrow-down-box")
     shot(ui, "properties_icon_picker")
@@ -210,3 +253,26 @@ def test_the_name_of_a_property_explains_it(open_ui):
     # the card goes with the object
     select(ui)
     ui.wait_until(lambda: not card.property("visible"))
+
+
+def test_shift_f1_in_a_field_explains_its_property_and_esc_goes_back_to_the_field(open_ui):
+    ui = open_ui()
+    select(ui, 1)
+    ui.click("field_text")
+    card = popup(ui, "helpCard")
+
+    # WHEN
+    ui.key(Qt.Key.Key_F1, Qt.KeyboardModifier.ShiftModifier)
+
+    # THEN: the card of the property, with the focus
+    ui.wait_until(lambda: card.property("opened"))
+    assert ui.text("helpCard_name") == "text"
+    assert card.property("activeFocus")
+
+    # WHEN
+    ui.key(Qt.Key.Key_Escape)
+
+    # THEN: the field has the focus again, its value as it was
+    ui.wait_until(lambda: not card.property("visible"))
+    ui.wait_until(ui.item("field_text").hasActiveFocus)
+    assert page_object(ui.app.tabs.editor, 1)["text"] == "A"

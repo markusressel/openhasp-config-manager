@@ -2,6 +2,7 @@
 // takes, a color (with a swatch that opens the picker), or a template (with the variables it can use). An edit goes to
 // the inspector as it is typed; it applies it if it is valid, else the row says what is wrong. Esc forgets what was typed
 // and not applied. A field shows a new value of its row (an undo, a move in the preview) also while it has the focus.
+// The pickers are made when they first open: an object has many fields, and most of them are never picked for.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -68,17 +69,23 @@ Item {
                 visible: field.row.insertIcon
                 iconName: "emoticon-outline"
                 tip: "Insert an openHASP icon"
-                onClicked: iconPicker.toggle()
-                IconPicker {
+                onClicked: {
+                    iconPicker.active = true
+                    iconPicker.item.toggle()
+                }
+                Loader {
                     id: iconPicker
-                    anchor: insertButton
-                    inspector: field.inspector
-                    onChosen: char => {
-                        const at = textEdit.cursorPosition
-                        textEdit.insert(at, char)
-                        field.inspector.setValue(field.row.name, textEdit.text)
-                        textEdit.forceActiveFocus()
-                        textEdit.cursorPosition = at + char.length
+                    active: false
+                    sourceComponent: IconPicker {
+                        anchor: insertButton
+                        inspector: field.inspector
+                        onChosen: char => {
+                            const at = textEdit.cursorPosition
+                            textEdit.insert(at, char)
+                            field.inspector.setValue(field.row.name, textEdit.text)
+                            textEdit.forceActiveFocus()
+                            textEdit.cursorPosition = at + char.length
+                        }
                     }
                 }
             }
@@ -163,9 +170,13 @@ Item {
                 ToolTip.visible: hovered
                 ToolTip.text: "Pick a color"
                 hoverEnabled: true
-                onClicked: picker.toggle()
-                Keys.onReturnPressed: picker.toggle()
-                Keys.onEnterPressed: picker.toggle()
+                function toggle() {
+                    picker.active = true
+                    picker.item.toggle()
+                }
+                onClicked: toggle()
+                Keys.onReturnPressed: toggle()
+                Keys.onEnterPressed: toggle()
                 background: Rectangle {
                     radius: Theme.radius.medium
                     // the swatch shows the value, not a color of the theme
@@ -179,14 +190,17 @@ Item {
                         color: Theme.colors.text_muted
                     }
                 }
-                ColorPicker {
+                Loader {
                     id: picker
-                    anchor: swatch
-                    inspector: field.inspector
-                    value: field.row.text
-                    onPicked: text => {
-                        colorText.text = text
-                        field.inspector.setValue(field.row.name, text)
+                    active: false
+                    sourceComponent: ColorPicker {
+                        anchor: swatch
+                        inspector: field.inspector
+                        value: field.row.text
+                        onPicked: text => {
+                            colorText.text = text
+                            field.inspector.setValue(field.row.name, text)
+                        }
                     }
                 }
             }
