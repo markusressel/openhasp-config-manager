@@ -181,6 +181,7 @@ PartScope {
     HelpPopup {
         id: helpCard
         inspector: root.inspector
+        view: root
     }
 
     // the header of one object: its name, its type, the file it is written in

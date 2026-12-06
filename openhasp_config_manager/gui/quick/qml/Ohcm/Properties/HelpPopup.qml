@@ -12,6 +12,8 @@ import Ohcm.Controls
 Popup {
     id: card
     required property QtObject inspector
+    // an item of the view: the card goes into the overlay of its window (the main window, or that of the floating view)
+    required property Item view
     property var content: ({ shown: false, issues: [], name: "", kind: "", summary: "", details: [], url: "" })
     // the name the mouse is on, and the one waiting to show
     property Item label: null
@@ -21,7 +23,7 @@ Popup {
     property Item returnTo: null
 
     objectName: "helpCard"
-    parent: Overlay.overlay
+    parent: view.Overlay.overlay
     focus: false
     modal: false
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside

@@ -12,6 +12,10 @@
 //
 // A button is dragged to another group or rail (a picture of it follows the mouse, the rail marks where it goes), or
 // moved with its context menu (*Move to*). The sizes go back to the backend when a handle is let go.
+//
+// A view floats (*Float* in its header or menu, or its title dragged out of the window): it moves into a window of its
+// own (`ToolFloatingWindow`, one per view, made when it first floats), and its place shows another view. The title of a
+// docked view dragged onto a rail moves it there, like its button.
 import QtQuick
 import QtQuick.Controls
 import Ohcm
@@ -56,13 +60,24 @@ Item {
         Qt.callLater(arrange)
     }
 
-    // Puts every view where it is now: into the host that shows it, else into parking.
+    // the window of each view that floated (filled by the windows themselves)
+    property var floatWindows: ({})
+
+    function registerWindow(name, window) {
+        floatWindows = Object.assign({}, floatWindows, {[name]: window})
+    }
+
+    // Puts every view where it is now: into its window while it floats, into the host that shows it, else into parking.
     function arrange() {
         const targets = {}
         for (const slot in hosts) {
             const host = hosts[slot]
             if (host.displayed !== "" && (targets[host.displayed] === undefined || host.shown !== ""))
                 targets[host.displayed] = host.body
+        }
+        for (const name in floatWindows) {
+            if (floatWindows[name].wanted)
+                targets[name] = floatWindows[name].contentItem
         }
         for (const name in viewItems) {
             const target = targets[name] ?? parking
@@ -140,7 +155,76 @@ Item {
             tools.move(name, target.slot, target.index)
     }
 
-    // --- the context menu of a view: open or close it, move it ---
+    // Floats a view (*Float*): where its window was last, else where the view is now, as large (if it shows).
+    function floatView(name) {
+        const view = viewItems[name]
+        if (!view.visible || view.width <= 0 || view.height <= 0) {
+            tools.setFloating(name, true)
+            return
+        }
+        const at = view.mapToGlobal(0, 0)
+        tools.floatFrom(name, Math.round(at.x), Math.round(at.y), Math.round(view.width), Math.round(view.height))
+    }
+
+    // *Float* or *Dock*, as the view is
+    function toggleFloating(name) {
+        if (viewItems[name].row.floating)
+            tools.setFloating(name, false)
+        else
+            floatView(name)
+    }
+
+    // --- dragging the title of a docked view: onto a rail, or out of the window ---
+
+    // the view whose title is dragged, "" for none
+    property string viewDragName: ""
+    // where it would go: "rail" (`dropTarget` says where), "window" (a window of its own) or "" (it stays)
+    property string viewDrop: ""
+
+    // whether `at` (a point of the window) is outside the main window
+    function outside(at) {
+        const window = root.Window.window
+        return at.x < 0 || at.y < 0 || at.x > window.width || at.y > window.height
+    }
+
+    function viewDragStarted(name, at) {
+        const view = viewItems[name]
+        const grip = view.mapFromItem(null, at)
+        viewGhost.grip = Qt.point(grip.x / Math.max(1, view.width), grip.y / Math.max(1, view.height))
+        viewGhost.aspect = view.height / Math.max(1, view.width)
+        viewGhost.size = Qt.size(view.width, view.height)
+        viewGhost.at = root.mapFromItem(null, at)
+        viewGhost.source = ""
+        view.grabToImage(result => viewGhost.source = result.url)
+        viewDragName = name
+        viewDrop = ""
+        dropTarget = null
+    }
+
+    function viewDragMoved(at) {
+        viewGhost.at = root.mapFromItem(null, at)
+        dropTarget = outside(at) ? null : targetAt(at)
+        viewDrop = outside(at) ? "window" : dropTarget !== null ? "rail" : ""
+    }
+
+    function viewDropped(at) {
+        const name = viewDragName
+        const target = outside(at) ? null : targetAt(at)
+        viewDragName = ""
+        viewDrop = ""
+        dropTarget = null
+        viewGhost.source = ""
+        if (target !== null) {
+            tools.move(name, target.slot, target.index)
+        } else if (outside(at)) {
+            // the window opens where the title was let go, as large as the view was
+            const point = root.mapToGlobal(root.mapFromItem(null, at))
+            const x = Math.round(point.x - viewGhost.grip.x * viewGhost.size.width)
+            tools.floatAt(name, x, Math.round(point.y), Math.round(viewGhost.size.width), Math.round(viewGhost.size.height))
+        }
+    }
+
+    // --- the context menu of a view: open or close it, move it, float it ---
 
     function openMenu(name, button, x, y) {
         viewMenu.name = name
@@ -154,6 +238,21 @@ Item {
         parent: parking
         model: root.tools.views
         delegate: ToolView { area: root }
+    }
+    // the window of each view, made when it first floats and kept after (its view moves out before it hides)
+    Instantiator {
+        model: root.tools.views
+        delegate: Instantiator {
+            id: maker
+            required property string key
+            required property var row
+            // kept once made: no binding to `row.floating`
+            property bool made: false
+            active: made
+            onRowChanged: if (row.floating) made = true
+            Component.onCompleted: if (row.floating) made = true
+            delegate: ToolFloatingWindow { area: root; name: maker.key; row: maker.row; main: root.Window.window }
+        }
     }
 
     // Tab goes through the window in the order of these items: the left rail, the left views, the center, the views
@@ -200,7 +299,7 @@ Item {
         id: viewMenu
         objectName: "toolWindowMenu"
         property string name: ""
-        readonly property var row: name !== "" ? root.viewItems[name].row : ({title: "", open: false, slot: ""})
+        readonly property var row: name !== "" ? root.viewItems[name].row : ({title: "", open: false, slot: "", floating: false})
 
         MenuItem {
             objectName: "toolMenuToggle"
@@ -231,6 +330,48 @@ Item {
                 onObjectRemoved: (index, object) => moveMenu.removeItem(object)
             }
         }
+        MenuItem {
+            objectName: "toolMenuFloat"
+            text: viewMenu.row.floating ? "Dock" : "Float"
+            onTriggered: root.toggleFloating(viewMenu.name)
+        }
+    }
+
+    // a picture of the dragged view under the mouse, held where its title was grabbed, as large as the smallest window
+    // of a floating view
+    Image {
+        id: viewGhost
+        objectName: "toolViewGhost"
+        property point at
+        property point grip
+        property size size
+        property real aspect: 1
+        z: 10
+        visible: root.viewDragName !== "" && source != ""
+        width: root.tools.windowMinimumWidth
+        height: Math.round(width * aspect)
+        x: Math.round(at.x - grip.x * width)
+        y: Math.round(at.y - grip.y * height)
+        opacity: 0.85
+        fillMode: Image.Stretch
+        smooth: true
+        Rectangle {
+            anchors.fill: parent
+            color: "transparent"
+            border.width: Theme.focusWidth
+            border.color: Theme.colors.accent
+            radius: Theme.radius.small
+        }
+    }
+    Pill {
+        objectName: "toolFloatNote"
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Theme.space.l
+        z: 10
+        visible: root.viewDrop === "window"
+        tone: "accent"
+        text: "Let go to open " + (root.viewDragName !== "" ? root.viewItems[root.viewDragName].row.title : "")
+              + " in a window of its own"
     }
 
     // a picture of the dragged button under the mouse, held where it was grabbed

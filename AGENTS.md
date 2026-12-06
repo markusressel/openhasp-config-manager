@@ -263,7 +263,13 @@ part by part (`docs/qt-quick-migration.md`). These rules apply to every QML chan
   comes from text widths or ratios (`Math.ceil(implicitWidth)`, `Math.round(x)`); the gallery test checks the controls.
 - **Tool windows and menus.** The views around the center are `ToolWindows` (`gui/quick/window/tool_windows.py`,
   `app.toolWindows`, QML `ToolWindowArea` in `Ohcm.Window`): a part shows its view with `toolWindows.provide(name, url)`
-  (a QML file whose root has `required property QtObject app`) and listens to `viewOpened`/`viewVisible`. The menus are
+  (a QML file whose root has `required property QtObject app`) and listens to `viewOpened`/`viewVisible`. A view can
+  float (*Float* in its header or menu, or its title dragged out of the window): `ToolWindowLayout.floating` and
+  `windows` (remembered with the arrangement), shown in `ToolFloatingWindow`, an `ApplicationWindow` of its own made on
+  first need, into which the view is reparented, so it keeps its state. Its place stays open for another view, closing
+  its window closes the view, *Dock*, *Move to* and *Restore default layout* dock it. A view's QML must work in that
+  window too: a popup follows the window of its parent item, so its parent is an item of the view (or
+  `item.Overlay.overlay` of one), never `parent: Overlay.overlay` (that keeps it in the window it was made in). The menus are
   data (`gui/quick/window/menus.py`); what an entry does is registered with `app.commands.add(id, run, enabled=, checked=)`
   (`commands.py`), and the menu bar and the shortcuts of the window are built from it.
 - Never block the main thread (`run_async` of `gui/qtcore/async_bridge.py`), and keep `MainThreadGarbageCollector` on: both

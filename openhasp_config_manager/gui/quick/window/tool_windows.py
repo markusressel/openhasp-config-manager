@@ -4,12 +4,16 @@ buttons at the left, right and bottom edge (`gui/domain/tool_window_rails.py` ha
 with the widget window, and the words: a place is a `Slot`). `ToolWindows` holds the arrangement for QML
 (`qml/Ohcm/Window/ToolWindowArea.qml`) and does what the user does to it: open and close a view, move it, resize a place.
 
-- `views`: a row per view (key: its name) with `title`, `icon`, `slot`, `label` (of its place), `open`,
-  `compact`, `source` (the QML of the view, "" for a placeholder) and `actions` (the buttons of its header, see
-  `provide_actions`). Its rows are never replaced, so the views QML built
-  stay (and keep their state) when they move.
+- `views`: a row per view (key: its name) with `title`, `icon`, `slot`, `label` (of its place), `side` (of its
+  place), `open`, `floating`, `compact`, `source` (the QML of the view, "" for a placeholder) and `actions` (the buttons
+  of its header, see `provide_actions`). Its rows are never replaced, so the views QML built stay (and keep their
+  state) when they move, also into a window of their own and back.
 - `places`: a `Place` per slot (`places.left_top`, ...) with the buttons of its group of a rail (`buttons`, a
   `KeyedListModel`), the view it shows and its size.
+
+A view floats (`setFloating`, `floatAt` for one dragged out of the window): it shows in a window of its own
+(`ToolFloatingWindow`), keeps its place, and leaves that open for another view; closing its window closes it. Where its
+window is (`windowGeometry`, `setWindowGeometry`) is remembered with the arrangement.
 
 The views of the window are `VIEWS`: the names are those of the docks of the widget window, so both read the same
 remembered arrangement (`LAYOUT_KEY`) during the move. A part shows its own view with `provide(name, source)` (the URL of
@@ -27,16 +31,19 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from PyQt6.QtCore import QObject, QSettings, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QGuiApplication
 
 from openhasp_config_manager.gui.domain.tool_window_rails import (
     LAYOUT_KEY,
     SHOW_RAILS_KEY,
+    WINDOW_MINIMUM,
     RailClick,
     Side,
     Slot,
     ToolWindowLayout,
     click_action,
     drop_target,
+    place_window,
 )
 from openhasp_config_manager.gui.quick.models import KeyedListModel
 from openhasp_config_manager.gui.quick.window.commands import Commands
@@ -86,6 +93,7 @@ class HeaderAction:
 
 
 BUTTON_TIP = "Drag to another group or rail to move it, right-click for more"
+HEADER_TIP = "Drag to a rail to move it there, or out of the window into a window of its own"
 
 
 class Place(QObject):
@@ -261,6 +269,69 @@ class ToolWindows(QObject):
         slot, index = drop_target(Side(side), round(length), round(position), primary, secondary)
         return {"slot": slot.value, "index": index}
 
+    @pyqtSlot(str, bool)
+    def setFloating(self, name: str, floating: bool) -> None:
+        """
+        Floats a view in a window of its own (it opens; its window where it was last) or docks it again in its place (as
+        the open view there, if it is open).
+        """
+        self.layout.set_floating(name, floating)
+        self._changed()
+
+    @pyqtSlot(str, int, int, int, int)
+    def floatAt(self, name: str, x: int, y: int, width: int, height: int) -> None:
+        """Floats a view in a window at this place of the desktop: one dragged out of the main window, let go there."""
+        self.layout.windows[name] = (x, y, width, height)
+        self.setFloating(name, True)
+
+    @pyqtSlot(str, int, int, int, int)
+    def floatFrom(self, name: str, x: int, y: int, width: int, height: int) -> None:
+        """Floats a view where its window was last, else at this place of the desktop (where the docked view was)."""
+        self.layout.windows.setdefault(name, (x, y, width, height))
+        self.setFloating(name, True)
+
+    @pyqtSlot(str, result=bool)
+    def isFloating(self, name: str) -> bool:
+        return self.layout.is_floating(name)
+
+    @pyqtSlot(str, result="QVariantMap")
+    def windowGeometry(self, name: str) -> dict[str, int]:
+        """
+        Where the window of a floating view shows (`place_window`): `{x, y, width, height}`, where it was if that is on a
+        screen still.
+        """
+        screens = []
+        for screen in QGuiApplication.screens():
+            room = screen.availableGeometry()
+            screens.append((room.x(), room.y(), room.width(), room.height()))
+        primary = QGuiApplication.primaryScreen()
+        if primary is not None:
+            # the main screen first: a window that is nowhere goes there
+            room = primary.availableGeometry()
+            screens.insert(0, (room.x(), room.y(), room.width(), room.height()))
+        x, y, width, height = place_window(self.layout.windows.get(name), screens)
+        return {"x": x, "y": y, "width": width, "height": height}
+
+    @pyqtSlot(str, int, int, int, int)
+    def setWindowGeometry(self, name: str, x: int, y: int, width: int, height: int) -> None:
+        """The window of a floating view moved or changed its size: it shows there next time (also after a restart)."""
+        if width > 0 and height > 0 and self.layout.windows.get(name) != (x, y, width, height):
+            self.layout.windows[name] = (x, y, width, height)
+            self._save()
+
+    @pyqtProperty(int, constant=True)
+    def windowMinimumWidth(self) -> int:
+        return WINDOW_MINIMUM[0]
+
+    @pyqtProperty(int, constant=True)
+    def windowMinimumHeight(self) -> int:
+        return WINDOW_MINIMUM[1]
+
+    @pyqtProperty(str, constant=True)
+    def headerTip(self) -> str:
+        """The tooltip of the title of a docked view: it can be dragged."""
+        return HEADER_TIP
+
     @pyqtSlot("QVariantMap")
     def setSizes(self, sizes: Mapping[str, Sequence[float]]) -> None:
         """
@@ -362,7 +433,9 @@ class ToolWindows(QObject):
                         "icon": view.icon,
                         "slot": layout.slot_of(name).value,
                         "label": layout.slot_of(name).label,
+                        "side": layout.slot_of(name).side.value,
                         "open": name in layout.open,
+                        "floating": layout.is_floating(name),
                         "compact": view.compact,
                         "source": self._sources.get(name, ""),
                         "actions": self._actions.get(name, []),

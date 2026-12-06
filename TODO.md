@@ -19,8 +19,6 @@ Open work and known issues. Done items are removed; the git history has them.
 - [ ] Qt Quick, a 900 x 600 window with the Properties open and a 1.5 times larger font: the actions of the plate above
   the preview show only their icons (and "Live"), but the close button of the device tab is still cut off by about 11 px.
   An unlabeled Live preview switch would make room (`TabsBar.qml`, `flows/narrow_window_test.py`).
-- [ ] Qt Quick has no floating tool windows (deferred to Phase 5, `docs/qt-quick-phase-1b.md`): the widget window's
-  `tool_window_rails_test.py::test_a_floating_view_keeps_its_place_open` has no Quick test until they exist.
 - [ ] Flaky: `tests/gui/quick/devices/logs_test.py::TestView::test_screenshot` was seen failing in full runs (cause unknown,
   not reproduced with induced pauses of 600 ms or shuffled orders). Note the error when it fails again.
 

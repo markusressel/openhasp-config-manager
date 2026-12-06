@@ -9,6 +9,7 @@ ToolHandle 1.0 ToolHandle.qml
 ToolHost 1.0 ToolHost.qml
 ToolSide 1.0 ToolSide.qml
 ToolView 1.0 ToolView.qml
+ToolFloatingWindow 1.0 ToolFloatingWindow.qml
 ToolWindowArea 1.0 ToolWindowArea.qml
 ToolWindowHeader 1.0 ToolWindowHeader.qml
 CenterArea 1.0 CenterArea.qml
