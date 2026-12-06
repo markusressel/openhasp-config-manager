@@ -389,3 +389,12 @@ states, fields and popups in the style; Markus looks at it.
   window (`DialogHost`, `CenterArea`, `TabsBar`, `CenterMessage`, `StatusBar`, `PartScope`, `KeysPopover`), buttons in the
   header of a view through data, the part stubs with their placeholder modules, and the start: `OHCM_GUI=quick` runs
   the whole window, SIGINT and SIGTERM close it discarding drafts. Phase 1 is done with it.
+- 2026-12-06: Phase 2, part 5, the devices (branch `qt-quick/part-devices`): the Devices view (a row per device with
+  the connection as a pill, the page, problems and a Live preview button; click opens, a context menu of the data of
+  `devices.menu`), the problems of a failed deployment as a card below it (the view opens for them; a location opens
+  the file through `shell.reveal`), the Live device view (the controls of the plate, the screenshots of a
+  `ScreenshotScheduler` per open device as a `ScreenImage`, a `QQuickPaintedItem` registered as `OhcmDevicesNative`),
+  and the Logs view (a log per open device as `LogLines`, a list model that appends and drops the oldest, plain `Text`
+  per part of a line; streams only while the view is open; filter, Follow, Clear, enabling the colors). New in
+  `gui/domain`: `live_screen.interval_label`, `log_history.link_label`. `app.draftActions` is made after the parts,
+  so the Devices part follows `deployProblemsChanged` one turn of the event loop later.
