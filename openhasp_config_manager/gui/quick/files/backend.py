@@ -108,7 +108,7 @@ class FilesBackend(PartBackend):
                 HeaderAction(LEGEND, "information-outline", "What the colors and the second column mean"),
             ],
         )
-        app.tabs.activeChanged.connect(self._show_active)
+        app.tabs.activeChanged.connect(self._on_active_changed)
         app.tabs.deviceLoaded.connect(self._on_device_loaded)
         self._editor = ActiveEditor(
             app.tabs,
@@ -120,8 +120,11 @@ class FilesBackend(PartBackend):
 
     # --- what is shown ---
 
-    def _show_active(self, *_):
-        """Show the files of the device of the active tab (none while it loads or without a tab)."""
+    def _show_active(self, switched: bool = False):
+        """
+        Show the files of the device of the active tab (none while it loads or without a tab). After a switch the file
+        selected is the tab's: none if it has none (as in the widget window), not the one another tab had selected.
+        """
         tab = self.app.tabs.active
         loaded = None if tab is None else tab.loaded
         if loaded is None:
@@ -142,10 +145,13 @@ class FilesBackend(PartBackend):
         if key is not None:
             self.tree.reveal(key)
             self._set_current(key)
-        elif self._current not in self.tree.entries:
+        elif switched or self._current not in self.tree.entries:
             self._set_current("")
         self._update_rows()
         self.changed.emit()
+
+    def _on_active_changed(self, *_):
+        self._show_active(switched=True)
 
     def _on_device_loaded(self, name: str, _device):
         tab = self.app.tabs.active

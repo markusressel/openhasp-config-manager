@@ -128,3 +128,35 @@ def test_a_part_that_no_page_includes_is_shown_on_its_own(ui, cfg_root):
     assert '"cards"' in card.read_text()
     assert not editor.dirty
     ui.grab(shot("part_alone"))
+
+
+def test_the_files_tree_marks_the_file_of_the_part_tab_as_the_widget_window_does(ui, cfg_root):
+    page = str((cfg_root / DEVICE_DIR / "page.jsonl").resolve())
+    editor = ui.app.tabs.editor
+    ui.app.commands.trigger("edit_mode")
+    QTest.mouseClick(ui.window, LEFT, NONE, plate_point(ui, *middle(_object(editor, 20))))
+    ui.settle()
+    assert ui.app.files.current == page
+
+    # WHEN: the part tab opens, nothing selected in it
+    ui.click("properties_editPart")
+    part = ui.app.tabs.editor
+    assert ui.app.tabs.activeId == PART_TAB and part.selected == []
+
+    # THEN: no file is marked, not the one the tab of the pages had selected
+    assert ui.app.files.current == ""
+
+    # WHEN: an object of the instance is selected
+    QTest.mouseClick(ui.window, LEFT, NONE, plate_point(ui, *middle(_object(part, 20))))
+    ui.settle()
+    # THEN: the file it is in on the page, the one that includes the part (the widget window marks the same)
+    assert [obj.get("id") for obj in part.selected] == [20]
+    assert ui.app.files.current == page
+
+    # WHEN: back to the pages, and a file clicked there
+    ui.click(f"tab_dev:{TEST_DEVICE}")
+    assert ui.app.files.current == page
+    ui.click("fileRow_other.jsonl")
+    # THEN: the part tab shows its own file again, not the one clicked in the other tab
+    ui.click(f"tab_{PART_TAB}")
+    assert ui.app.files.current == page
