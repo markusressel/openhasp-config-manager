@@ -66,6 +66,15 @@ BUTTONS = [
 """The buttons below the tree: commands of `app.draftActions`."""
 
 
+def moved_path(plan: FilePlan, path: Path) -> Path:
+    """:return: where a file is after the plan (the same path if it doesn't move)"""
+    resolved = path.resolve()
+    for source, target in plan.moves:
+        if resolved == source or resolved.is_relative_to(source):
+            return target / resolved.relative_to(source)
+    return path
+
+
 class FilesBackend(PartBackend):
     """See the module."""
 
@@ -137,22 +146,30 @@ class FilesBackend(PartBackend):
         if tab is not None and tab.name == name:
             self._show_active()
 
-    def _rescan(self, _plan: FilePlan):
-        """A file operation changed the folders: show them at once, before the device is loaded again (if it is)."""
+    def _rescan(self, plan: FilePlan):
+        """
+        A file operation changed the folders: show them at once, before the device is loaded again (if it is). What is
+        known of the files moves with them, so a renamed file keeps its row (and stays selected) until the load is done.
+        """
         tab = self.app.tabs.active
         if tab is None or tab.loaded is None:
             return
+        loaded = tab.loaded
+
+        def moved(path: Path) -> Path:
+            return moved_path(plan, path)
+
         self.tree.set_files(
-            scan_file_tree(Path(tab.loaded.device.path)),
-            components={component.path: component.key for component in tab.loaded.components},
-            used=tab.loaded.used_files,
-            used_variables=tab.loaded.used_variable_files,
-            includers=tab.loaded.includers,
+            scan_file_tree(Path(loaded.device.path)),
+            components={moved(component.path): component.key for component in loaded.components},
+            used={moved(path): script for path, script in loaded.used_files.items()},
+            used_variables={moved(path): names for path, names in loaded.used_variable_files.items()},
+            includers={moved(part): [moved(path) for path in paths] for part, paths in loaded.includers.items()},
             common_path=Path(self.app.config.cfg_root, COMMON_FOLDER_NAME),
         )
-        if self._current not in self.tree.entries:
-            self._set_current("")
+        current = str(moved(Path(self._current))) if self._current else ""
         self._update_rows()
+        self._set_current(current if current in self.tree.entries else "")
 
     def _set_state(self):
         editor = self.app.tabs.editor

@@ -190,6 +190,22 @@ class TestOperations:
         assert [plan.moves for plan in followed] == [[(device / "editor.jsonl", device / "pages.jsonl")]]
         assert app.tabs.session.components[0].path.name == "pages.jsonl"
 
+    def test_a_renamed_file_keeps_its_row_before_the_device_is_loaded_again(self, app, cfg_root, dialogs, monkeypatch):
+        # GIVEN: the device loads in the background, after the tree was scanned again
+        device = cfg_root / DEVICE_DIR
+        monkeypatch.setattr(app.tabs, "reload_files", lambda paths: None)
+        app.files.select(str(device / "editor.jsonl"))
+        dialogs.texts = ["pages.jsonl"]
+        dialogs.answers = ["confirm"]
+
+        # WHEN
+        app.files.rename(str(device / "editor.jsonl"))
+
+        # THEN: still a page file of the draft (not hidden as "not used"), and still selected
+        rows = dict(app.files.tree.rows())
+        assert rows[str(device / "pages.jsonl")]["second"] == "p9"
+        assert app.files.current == str(device / "pages.jsonl")
+
     def test_a_new_page_file_is_run_from_boot_cmd_and_opened(self, app, cfg_root, dialogs):
         device = cfg_root / DEVICE_DIR
         dialogs.texts = ["more.jsonl"]
