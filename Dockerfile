@@ -1,30 +1,23 @@
 # dont use alpine for python builds: https://pythonspeed.com/articles/alpine-docker-python/
-FROM python:3.13-slim-bookworm
+FROM python:3.14-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
 ENV PYTHONUNBUFFERED=1
-ENV POETRY_VERSION="2.1.2"
-ENV PIP_DISABLE_PIP_VERSION_CHECK=on
-ENV VENV_HOME=/opt/poetry
+# the Python of the image, not one uv downloads; installed packages are copied, not linked to uv's cache
+ENV UV_PYTHON_DOWNLOADS=never
+ENV UV_COMPILE_BYTECODE=1
+ENV UV_LINK_MODE=copy
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
 WORKDIR /app
 
 # the dependencies first: their layer is cached until the lock file changes, not rebuilt for every change of the code
-COPY README.md poetry.lock pyproject.toml ./
-
-RUN apt-get update \
- && apt-get -y install python3-pip \
- && apt-get clean && rm -rf /var/lib/apt/lists/* \
- && python3 -m venv ${VENV_HOME} \
- && ${VENV_HOME}/bin/pip install --upgrade pip \
- && ${VENV_HOME}/bin/pip install "poetry==${POETRY_VERSION}" \
- && ${VENV_HOME}/bin/poetry check \
- && POETRY_VIRTUALENVS_CREATE=false ${VENV_HOME}/bin/poetry install --no-interaction --no-cache --without dev --no-root \
- && ${VENV_HOME}/bin/pip uninstall -y poetry
-
-# Add Poetry to PATH
-ENV PATH="${VENV_HOME}/bin:${PATH}"
+COPY README.md uv.lock pyproject.toml ./
+RUN uv sync --locked --no-dev --no-install-project --no-cache
 
 COPY openhasp_config_manager openhasp_config_manager
-RUN ${VENV_HOME}/bin/pip install .
+RUN uv sync --locked --no-dev --no-editable --no-cache
+
+ENV PATH="/opt/venv/bin:${PATH}"
 
 ENTRYPOINT [ "openhasp-config-manager" ]
-

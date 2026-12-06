@@ -97,8 +97,8 @@ install its Qt Quick modules too (on Arch Linux `qt6-declarative`; on Debian and
 
 While the GUI starts, a splash screen shows (the first start after an install or upgrade can take a few seconds). It needs
 Tk for Python (`tkinter`: on Arch Linux the package `tk`, on Debian/Ubuntu `python3-tk`); without it, or without an X
-display, the GUI starts without one, and the log says so. A Python built by pyenv has Tk only if Tk (and its headers) was
-installed when it was built: after installing it, build that Python again (`pyenv install --force <version>`). How long each part of the start took is printed when the window shows.
+display, the GUI starts without one, and the log says so. The Pythons uv installs have Tk; a Python built by pyenv has Tk only
+if Tk (and its headers) was installed when it was built: after installing it, build that Python again (`pyenv install --force <version>`). How long each part of the start took is printed when the window shows.
 
 ## Working with an LLM next to the GUI
 
@@ -218,6 +218,20 @@ rm -rf ~/venvs/openhasp-config-manager
 ```
 
 </details>
+
+### From source
+
+For development: [uv](https://docs.astral.sh/uv/) installs the Python of `.python-version` (3.14, with Tk) and the project with
+the GUI and the dev tools into `.venv` (`just setup`):
+
+```bash
+git clone https://github.com/markusressel/openhasp-config-manager
+cd openhasp-config-manager
+uv sync --extra gui
+uv run openhasp-config-manager -h
+```
+
+`just test`, `just lint` and `just format` run the tests, Ruff's checks and the formatter.
 
 
 ## Getting Started
