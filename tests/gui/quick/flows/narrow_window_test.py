@@ -52,11 +52,12 @@ def test_the_buttons_below_the_files_are_never_elided(small_window, font_scale):
 
 
 def test_a_wide_window_shows_the_labels(make_window):
-    # a window and a left side wide enough for any font the machine has (CI's fonts are wider than ours)
+    # a window and a Files view wide enough for any font the machine has (CI's fonts are wider than ours)
     ui = make_window()
     ui.window.resize(2400, 1400)
-    left_bottom = ui.app.toolWindows.layout.size(Slot.LEFT_BOTTOM)
-    ui.app.toolWindows.setSizes({Slot.LEFT_BOTTOM.value: [600, left_bottom[1]]})
+    # the Files view at the bottom, where it is as wide as the window
+    ui.app.toolWindows.move("files_dock", Slot.BOTTOM_LEFT.value, 0)
+    ui.app.toolWindows.open("files_dock")
     ui.settle()
 
     assert ui.item("tabsBar").property("compact") is False
