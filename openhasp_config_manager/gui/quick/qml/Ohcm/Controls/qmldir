@@ -14,6 +14,7 @@ FadeInTransition 1.0 FadeInTransition.qml
 FadeOutTransition 1.0 FadeOutTransition.qml
 FadeText 1.0 FadeText.qml
 GrowTransition 1.0 GrowTransition.qml
+HelpCard 1.0 HelpCard.qml
 HoverTip 1.0 HoverTip.qml
 Icon 1.0 Icon.qml
 IconButton 1.0 IconButton.qml

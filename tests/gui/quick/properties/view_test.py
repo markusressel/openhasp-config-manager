@@ -247,7 +247,7 @@ def test_the_name_of_a_property_explains_it(open_ui):
 
     card = popup(ui, "helpCard")
     ui.wait_until(lambda: card.property("opened"))
-    assert ui.text("helpCard_name") == "text"
+    assert ui.text("helpName") == "text"
     shot(ui, "properties_help")
 
     # the card goes with the object
@@ -266,7 +266,7 @@ def test_shift_f1_in_a_field_explains_its_property_and_esc_goes_back_to_the_fiel
 
     # THEN: the card of the property, with the focus
     ui.wait_until(lambda: card.property("opened"))
-    assert ui.text("helpCard_name") == "text"
+    assert ui.text("helpName") == "text"
     assert card.property("activeFocus")
 
     # WHEN

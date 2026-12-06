@@ -342,7 +342,7 @@ class TestOverlays:
 
         card = ui.item("hoverCard")
         assert card.mapToScene(QPointF(0, card.height())).y() <= point.y()
-        assert ui.text("cardName") == "page"
+        assert ui.text("helpName") == "page"
         _shot(ui, "hover")
 
     def test_several_usages_are_listed_to_choose_from(self, ui, page, cfg_root):

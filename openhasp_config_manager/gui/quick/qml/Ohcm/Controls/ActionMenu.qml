@@ -2,7 +2,8 @@
 // line under it that says what it does (rich text that names theme colors as `@error`). An entry with `children` opens
 // them under it instead of acting (`opens`); one that is not `enabled` is dimmed. `sections` is
 // `[{title, items: [{action, text, icon, detail, enabled, opens, children}]}]`, each entry complete (`menu_item`); `triggered(action)` says which one was picked,
-// and the menu closes. The page opens it from its button (`open()`) and fills `sections` in `aboutToShow`.
+// and the menu closes. The page opens it from its button (`open()`) and fills `sections` in `aboutToShow`. Its entries
+// are built when it first opens.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.impl
@@ -17,7 +18,7 @@ Popover {
 
     preferredWidth: Theme.size.actionMenuWidth
 
-    Flickable {
+    content: Flickable {
         id: scroll
         // An item that opens (the devices) stays in view. It waits for the end of the event: the item has its new height
         // only after the layout ran, and the bottom of an item that is still growing would be too high.
@@ -27,8 +28,7 @@ Popover {
                 if (bottom > contentY + height) contentY = Math.min(column.height - height, bottom - height)
             })
         }
-        Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(column.height, Theme.size.actionMenuHeight)
+        implicitHeight: Math.min(column.height, Theme.size.actionMenuHeight)
         contentHeight: column.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds

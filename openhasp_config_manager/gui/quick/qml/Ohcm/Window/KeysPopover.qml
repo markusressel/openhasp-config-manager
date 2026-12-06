@@ -14,7 +14,7 @@ Popover {
     title: "Keyboard shortcuts"
     preferredWidth: 2 * Theme.size.dialogWidth
 
-    GridLayout {
+    content: GridLayout {
         Layout.fillWidth: true
         columns: 2
         columnSpacing: Theme.space.xl

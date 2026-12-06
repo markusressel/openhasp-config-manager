@@ -4,7 +4,6 @@ CompletionList 1.0 CompletionList.qml
 FileEditorView 1.0 FileEditorView.qml
 FileTabs 1.0 FileTabs.qml
 FindBar 1.0 FindBar.qml
-HelpCard 1.0 HelpCard.qml
 HoverCard 1.0 HoverCard.qml
 RenderedPane 1.0 RenderedPane.qml
 SourcePane 1.0 SourcePane.qml

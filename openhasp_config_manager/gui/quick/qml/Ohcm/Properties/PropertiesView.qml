@@ -178,7 +178,7 @@ PartScope {
         }
     }
 
-    HelpCard {
+    HelpPopup {
         id: helpCard
         inspector: root.inspector
     }
