@@ -34,7 +34,7 @@ def c_preview(
     from openhasp_config_manager.gui.domain.draft.files import load_device
     from openhasp_config_manager.gui.domain.draft.session import PlateSession
     from openhasp_config_manager.gui.domain.gui_state import ensure_state_folder
-    from openhasp_config_manager.gui.qt.preview_image import png_bytes, render_pages
+    from openhasp_config_manager.gui.plate.image import png_bytes, render_pages
 
     # nothing is written there: the output directory is only needed by the manager
     config_manager = _create_config_manager(config_dir, Path("./nonexistent"))

@@ -1,0 +1,3 @@
+module Ohcm
+singleton Theme 1.0 Theme.qml
+singleton Building 1.0 Building.qml

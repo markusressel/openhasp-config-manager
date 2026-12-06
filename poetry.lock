@@ -1544,25 +1544,6 @@ files = [
 ]
 
 [[package]]
-name = "qt-themes"
-version = "0.4.1"
-description = "A collection of themes for Qt applications in Python."
-optional = true
-python-versions = ">=3.9"
-groups = ["main"]
-markers = "extra == \"gui\""
-files = [
-    {file = "qt_themes-0.4.1-py3-none-any.whl", hash = "sha256:5e77c8c3e7d04f9fd77b39e7434f14e72f378ec8fa1580b3021f9dcbb54e2979"},
-    {file = "qt_themes-0.4.1.tar.gz", hash = "sha256:74351059d1b5bf26a5bf71131e70a3e5ac66908c37d190b865d178215575579c"},
-]
-
-[package.extras]
-dev = ["PySide6", "pre-commit (>=4.0)", "pytest (>=8.0)", "python-semantic-release (>=9.0)", "ruff (>=0.16)", "ty (>=0.0.82)"]
-pyside2 = ["PySide2"]
-pyside6 = ["PySide6"]
-qtpy = ["qtpy (>=2.0,<3)"]
-
-[[package]]
 name = "qtawesome"
 version = "1.4.2"
 description = "FontAwesome icons in PyQt and PySide applications"
@@ -1949,9 +1930,9 @@ multidict = ">=4.0"
 propcache = ">=0.2.1"
 
 [extras]
-gui = ["PyQt6", "QtAwesome", "pfzy", "qt-themes", "segno", "watchdog"]
+gui = ["PyQt6", "QtAwesome", "pfzy", "segno", "watchdog"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.16"
-content-hash = "3e734092f3101445dc3b2783983c9f96a5e8a1f5f261eb7a225f12edf706d5f0"
+content-hash = "dda5d5e01c14584ccd14f2cc3a48f28578a618ab9c0ad453538cd1edbbb83950"

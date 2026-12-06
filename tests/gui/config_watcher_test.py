@@ -10,7 +10,7 @@ from tests.gui.helpers import wait_until
 @pytest.fixture
 def watcher(qapp, tmp_path):
     pytest.importorskip("watchdog")
-    from openhasp_config_manager.gui.qt.config_watcher import ConfigWatcher
+    from openhasp_config_manager.gui.qtcore.config_watcher import ConfigWatcher
 
     root = tmp_path / "cfg"
     (root / "devices" / "a").mkdir(parents=True)
@@ -82,6 +82,20 @@ class TestConfigWatcher(TestBase):
         # AND
         (watcher._root / "devices" / "a" / "after.jsonl").write_text("{}")
         wait_until(lambda: any(path.name == "after.jsonl" for paths in watcher.reported for path in paths))
+
+    def test_nothing_is_reported_after_stop(self, watcher):
+        """An event the observer thread queued before it stopped arrives after `stop()`: it must not report (to a closed window)."""
+        # GIVEN
+        watcher.stop()
+
+        # WHEN: the late event arrives
+        watcher._event.emit({watcher._root / "devices" / "a" / "late.jsonl"})
+        from PyQt6.QtTest import QTest
+
+        QTest.qWait(300)
+
+        # THEN
+        assert watcher.reported == []
 
     def test_temporary_files_and_the_output_are_not_reported(self, watcher):
         # GIVEN

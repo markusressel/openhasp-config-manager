@@ -6,7 +6,6 @@ CLI_AND_GUI_MODULES = (
     "click",
     "PyQt6",
     "qtawesome",
-    "qt_themes",
     "pfzy",
     "watchdog",
     "segno",

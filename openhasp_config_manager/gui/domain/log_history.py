@@ -38,6 +38,17 @@ def describe_link(state: LogLinkState, error: Optional[str] = None) -> Tuple[str
     raise ValueError(state)
 
 
+def link_label(state: LogLinkState) -> str:
+    """:return: a short text of the state of the connection, for a pill (`describe_link` says more)"""
+    return {
+        LogLinkState.NO_DEVICE: "No device",
+        LogLinkState.INACTIVE: "Not connected",
+        LogLinkState.CONNECTING: "Connecting…",
+        LogLinkState.CONNECTED: "Connected",
+        LogLinkState.RECONNECTING: "Reconnecting…",
+    }[state]
+
+
 def matches(entry: LogEntry, query: str) -> bool:
     """:return: whether the line of the entry contains the text, ignoring case. Every entry matches an empty text."""
     return query.casefold() in entry.text.casefold()

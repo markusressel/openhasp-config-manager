@@ -1,12 +1,19 @@
 import pytest
 
 from tests import TestBase
+from tests.gui.helpers import wait_until
 
 
 @pytest.mark.usefixtures("qapp")
 class TestLatestValueThrottle(TestBase):
+    """
+    The tests wait for the interval to pass by the throttle's timer, not for a fixed time: the garbage collection of the
+    tests (`MainThreadGarbageCollector`, in the main thread) can take half a second once the heap is large, and a fixed
+    wait that it lands in ends before the timer had its turn.
+    """
+
     def _throttle(self, sent):
-        from openhasp_config_manager.gui.qt.throttle import LatestValueThrottle
+        from openhasp_config_manager.gui.qtcore.throttle import LatestValueThrottle
 
         return LatestValueThrottle(sent.append, interval_ms=20)
 
@@ -14,6 +21,11 @@ class TestLatestValueThrottle(TestBase):
         from PyQt6.QtTest import QTest
 
         QTest.qWait(ms)
+
+    @staticmethod
+    def _wait_idle(throttle):
+        """Until the interval passed and nothing is pending."""
+        wait_until(lambda: not throttle._timer.isActive())
 
     def test_first_value_is_sent_right_away(self):
         # GIVEN
@@ -34,7 +46,7 @@ class TestLatestValueThrottle(TestBase):
         # WHEN
         for value in range(1, 6):
             throttle.push(value)
-        self._wait(100)
+        self._wait_idle(throttle)
 
         # THEN
         assert sent == [1, 5]
@@ -46,7 +58,8 @@ class TestLatestValueThrottle(TestBase):
         throttle.push(1)
 
         # WHEN
-        self._wait(100)
+        self._wait_idle(throttle)
+        self._wait(50)
         throttle.push(2)
 
         # THEN
