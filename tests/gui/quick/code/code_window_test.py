@@ -2,7 +2,7 @@
 The Code view in the whole window, with what the draft and the disk add to it: a file that can't be read, the own save
 that is no change on disk, changes made elsewhere, the problems and the errors of the directives marked in the text, the
 variables offered by the completion, the open tabs remembered and the state file, and a template that uses an object
-that is gone. The ports of the rest of `tests/gui/source_editor_window_test.py` that `code_view_test.py` doesn't check.
+that is gone: what `code_view_test.py` doesn't check.
 """
 
 import json

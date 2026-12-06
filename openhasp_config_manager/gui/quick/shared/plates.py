@@ -1,10 +1,8 @@
 """
 The plates of the open devices (`app.plates`): one connection and one `PlateLink` per open device, shared by its tabs
 (`PlateConnections`, opened with the first tab and closed with the last one), the limit of Live preview, what is sent per
-device, and the screen state per device (brightness, on/off) that the preview and the device controls show.
-
-What `MainWindow` did with the connections and links (`_create_link`, `_on_connection_changed`, `set_live_preview`,
-`_update_sending`, `_update_plates`) and `DeviceControlsWidget.screen_state` are here; the parts read it.
+device, and the screen state per device (brightness, on/off) that the preview and the device controls show. The parts
+read it.
 """
 
 from typing import Callable, Dict, List, Optional, Set, Tuple

@@ -1,7 +1,6 @@
 """
 The suggestions of a template field in the Properties view, as they show: the matched characters marked, the value of a
-variable as it is written (not as markup). Ported from `TestTemplateCompleter` of `tests/gui/openhasp_widgets_test.py`
-(`suggestion_html` escaped the value); choosing a variable is `inspector_test.py` and `view_test.py`.
+variable as it is written (not as markup); choosing a variable is `inspector_test.py` and `view_test.py`.
 """
 
 import pytest

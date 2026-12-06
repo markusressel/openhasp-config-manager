@@ -1,8 +1,6 @@
 """
 The find bar and the gutter of the Code view, by keyboard and mouse: Esc takes the marks of the matches away, and a
-click on a row of the gutter without a fold folds nothing. The ports of the parts of
-`tests/gui/source_editor_test.py::TestMarkersAndOptions::test_find_bar_searches_the_current_tab` and
-`tests/gui/code_editor/view_test.py::TestFolding::test_clicking_the_gutter` that `code_view_test.py` doesn't check.
+click on a row of the gutter without a fold folds nothing (what `code_view_test.py` doesn't check).
 """
 
 from PyQt6.QtCore import QPointF, Qt

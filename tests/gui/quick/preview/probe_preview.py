@@ -1,5 +1,5 @@
 """
-The preview in Qt Quick against the baseline of the widgets (`tests/gui/probe_widgets.py`, `docs/qt-quick-migration.md`):
+The preview in Qt Quick against the baseline of the earlier window ("Baseline" in `docs/qt-quick-migration.md`):
 how long switching pages and resizing the window take, offscreen, with the same config and window sizes. Not collected by
 pytest (no `_test` in the name); run it on purpose, twice, and take the second numbers:
 

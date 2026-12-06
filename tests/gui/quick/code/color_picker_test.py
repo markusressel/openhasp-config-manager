@@ -1,6 +1,5 @@
 """
-Ctrl+click on a color string of the Code view opens the color picker of `Ohcm.Controls` at it, which edits the string: the
-port of the widget window's `TestColorPicker` (`tests/gui/code_editor/colors_test.py`).
+Ctrl+click on a color string of the Code view opens the color picker of `Ohcm.Controls` at it, which edits the string.
 """
 
 from pathlib import Path

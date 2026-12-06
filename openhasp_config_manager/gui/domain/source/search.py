@@ -1,7 +1,6 @@
 """
 Search and replace in the text of a file (the find bar of the text editor): the matches of a text or a regular
-expression, the next one from a position (wrapping around), and the replacement with `\\1`..`\\9` for the groups. Qt-free;
-the port of the widget editor's `EditorSearch`, which searched the `QTextDocument`.
+expression, the next one from a position (wrapping around), and the replacement with `\\1`..`\\9` for the groups. Qt-free.
 """
 
 import re

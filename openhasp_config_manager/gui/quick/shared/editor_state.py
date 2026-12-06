@@ -1,8 +1,7 @@
 """
 The state of the editor of a tab, without a widget: the draft it shows, the page, the selection, the mode, part mode, the
-problems of the page, and what follows from a change of the draft. It replaces `PageLayoutEditorWidget` as the holder of
-that state and its logic (the widget stays for the widget window until Phase 4); the preview, the properties and the code
-part of the Qt Quick window read and drive it (`app.tabs.editor` is the one of the active tab).
+problems of the page, and what follows from a change of the draft. The preview, the properties and the code part of the
+window read and drive it (`app.tabs.editor` is the one of the active tab).
 
 Not here: zoom, fit, scrolling and the `RuntimeState` of Interact mode (the preview keeps them per tab), overlays.
 

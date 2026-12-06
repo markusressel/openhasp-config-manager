@@ -1,5 +1,5 @@
 """
-The backend of the Files view (`app.files`, port of `gui/qt/widgets/source/file_tree.py`): the folders of the config
+The backend of the Files view (`app.files`): the folders of the config
 directory that hold the files of the device of the active tab, as rows of a tree (`gui/domain/files_view.py` decides
 what each shows), the file operations of their context menu (`FileActions`), and the buttons Save, Revert and Deploy
 below them (the commands of `app.draftActions`).
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 
 VIEW = "files_dock"
 SHOW_ALL_KEY = "files/show_all"
-"""The QSettings key of *Show all files*, the same as the widget window's."""
+"""The QSettings key of *Show all files* (the one the earlier window used, so the setting carries over)."""
 SHOW_ALL, LEGEND = "files.show_all", "files.legend"
 
 BUTTONS = [
@@ -123,7 +123,7 @@ class FilesBackend(PartBackend):
     def _show_active(self, switched: bool = False):
         """
         Show the files of the device of the active tab (none while it loads or without a tab). After a switch the file
-        selected is the tab's: none if it has none (as in the widget window), not the one another tab had selected.
+        selected is the tab's: none if it has none, not the one another tab had selected.
         """
         tab = self.app.tabs.active
         loaded = None if tab is None else tab.loaded

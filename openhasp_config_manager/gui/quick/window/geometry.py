@@ -1,5 +1,5 @@
 """
-The size of the window between runs (from xtouch-daemon's `window/geometry.py`). Its own key: the widget window keeps
+The size of the window between runs (from xtouch-daemon's `window/geometry.py`). Its own key: the earlier window kept
 `window/geometry` as a blob of `QWidget.saveGeometry`, which a `QQuickWindow` can't read.
 """
 
@@ -9,7 +9,7 @@ from PyQt6.QtQuick import QQuickWindow
 SIZE_KEY = "window/quick_size"
 MAXIMIZED_KEY = "window/quick_maximized"
 MINIMUM_WINDOW = (960, 600)
-"""The smallest size the window remembers (the widget window's minimum)."""
+"""The smallest size the window remembers."""
 
 
 def restore_size(window: QQuickWindow) -> None:

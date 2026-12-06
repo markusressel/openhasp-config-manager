@@ -1,9 +1,8 @@
 """
-The shell of the window in Qt Quick (`app.shell`): what `MainWindow` of the widgets did around its parts.
+The shell of the window in Qt Quick (`app.shell`): what the window does around its parts.
 
 - The commands of the menus (`menus.py`): File, Edit, Page, Plate, View and Help are registered with `app.commands`
-  here (Save, Revert and Deploy by `DraftActions`, the tool windows by `ToolWindows`), with the keys the widget window
-  had. The page, mode, plate and undo entries act on the editor of the active tab (`app.tabs.editor`), zoom on the
+  here (Save, Revert and Deploy by `DraftActions`, the tool windows by `ToolWindows`), with their keys. The page, mode, plate and undo entries act on the editor of the active tab (`app.tabs.editor`), zoom on the
   preview (`app.preview.edit`).
 - The Edit menu goes to the part with the focus: each part's QML root is a `PartScope { part: "<name>" }`, which calls
   `setFocusPart(name)` when it gets the focus (the last part keeps it while a menu has the focus). An action of
@@ -11,7 +10,7 @@ The shell of the window in Qt Quick (`app.shell`): what `MainWindow` of the widg
   the active tab, and copy, paste, duplicate and remove to nothing. `UndoKeys` (`keys.py`) gives Undo and Redo to the
   window also while a text field has the focus.
 - The Properties view follows the edit mode of the active editor (open in Edit mode, closed in Interact mode, also when
-  another tab becomes the active one), as the widget window did; closing it doesn't leave Edit mode.
+  another tab becomes the active one); closing it doesn't leave Edit mode.
 - `reveal(path, line)`: opens the Code view and shows the line there (`app.code.reveal`).
 - Closing: `closeAllowed()` asks about unsaved drafts (and text of the code editor); with a question of the window open
   it answers that one first and closes once its code has gone on. `quit_discarding_drafts()` (SIGINT, SIGTERM) closes

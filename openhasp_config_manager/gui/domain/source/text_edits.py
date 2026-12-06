@@ -1,7 +1,7 @@
 """
 The edits of the text editor that are more than typing a character, on the text of a file and its selection: brackets and
-quotes, new lines, indentation, comments, duplicated lines (the port of the widget editor's `EditorEdits` for the editor in
-Qt Quick, which works on the file's text and shows a projection of it, see `folding.py`). Qt-free.
+quotes, new lines, indentation, comments, duplicated lines (for the editor in Qt Quick, which works on the file's text and
+shows a projection of it, see `folding.py`). Qt-free.
 
 A selection is `(anchor, cursor)`: the cursor is where it was moved to, the anchor where it started (the same position
 without a selection). Every function returns one `TextEdit` (one step of the undo history), or None if the key does what
@@ -173,7 +173,7 @@ def replacement(old: str, new: str, cursor: int) -> Optional[TextEdit]:
 def move_selection(text: str, anchor: int, cursor: int, to: int, copy: bool = False) -> Optional[TextEdit]:
     """
     Text dragged with the mouse and dropped at `to` (a position of the text before the move): the selection moves there,
-    or a copy of it goes there (`copy`, Ctrl held when it is dropped), as in the widget editor. The moved text is selected
+    or a copy of it goes there (`copy`, Ctrl held when it is dropped). The moved text is selected
     after it. None if there is no selection or it is dropped into itself.
     """
     start, end = sorted((anchor, cursor))

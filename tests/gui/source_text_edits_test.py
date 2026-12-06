@@ -1,4 +1,4 @@
-"""The edits of the text editor on the text of a file (`gui/domain/source/text_edits.py`): the cases of the widget editor."""
+"""The edits of the text editor on the text of a file (`gui/domain/source/text_edits.py`)."""
 
 from openhasp_config_manager.gui.domain.source.syntax import Language
 from openhasp_config_manager.gui.domain.source.text_edits import (

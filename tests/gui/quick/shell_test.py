@@ -1,7 +1,7 @@
 """
 The shell of the window in Qt Quick (`window/shell.py`) and its QML: the menus act on the active tab, the Edit menu
 goes to the part with the focus, the Properties view follows the edit mode, closing asks about unsaved drafts, the tabs,
-the status bar, the dialogs and the keys. Ported in part from `tests/gui/main_window_test.py` (save and close).
+the status bar, the dialogs and the keys.
 """
 
 import os

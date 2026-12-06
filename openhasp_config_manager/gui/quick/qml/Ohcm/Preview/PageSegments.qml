@@ -1,4 +1,4 @@
-// A segment per page under the page bar (the widget window's `PageIndicator`): the current one in the accent, the ones
+// A segment per page under the page bar: the current one in the accent, the ones
 // with objects brighter than the empty ones, the global page 0 an outline a bit apart. A click goes to its page, also
 // in the gap after it. With the keyboard it is one stop of Tab: Left and Right go to the page before and after, Home and
 // End to the first and last.

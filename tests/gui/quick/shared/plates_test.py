@@ -1,6 +1,5 @@
 """
 The connections and Live preview of the open devices (`Plates`): one per device, also while its tab is in the background.
-Ported from `tests/gui/plates_test.py` (what isn't about the widgets of the Devices panel or the status bar).
 """
 
 from pathlib import Path

@@ -1,6 +1,6 @@
 """
-Live preview, Clear page and Restore plate of the `PlateLink` of an `EditorState`, without a window. Ported from
-`tests/gui/page_layout_editor/live_preview_test.py`, plus the questions, which go through `Dialogs` now.
+Live preview, Clear page and Restore plate of the `PlateLink` of an `EditorState`, without a window, and the
+questions, which go through `Dialogs`.
 """
 
 import pytest

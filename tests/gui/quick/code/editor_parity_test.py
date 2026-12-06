@@ -1,6 +1,5 @@
 """
-What the widget editor's tests (`tests/gui/code_editor/`) check and `file_editor_test.py` and `links_and_hover_test.py`
-don't yet, through the `FileEditor` of the Code view on a document without a window: the syntax colors (the highlighter
+What `file_editor_test.py` and `links_and_hover_test.py` don't check, through the `FileEditor` of the Code view on a document without a window: the syntax colors (the highlighter
 of the view), the card of the hover, the completion of directives and .cmd files, and details of typing, search,
 folding and the objects at the cursor.
 """
@@ -67,7 +66,7 @@ def _card(typist: Typist, prefix: str):
 
 
 class TestSyntaxColors:
-    """Ports of `highlighter_test.py` and the colors of `links_and_docs_test.py` (the highlighter of the view)."""
+    """The syntax colors (the highlighter of the view)."""
 
     def test_vars_and_for_before_the_include_of_a_one_line_object(self, qapp):
         typist = make_editor('{"vars": {"id": 1}, "for": {"i": [1]}, "!include": "a.jsonl"}\n{"vars": 1}\n')
@@ -143,7 +142,7 @@ class TestSyntaxColors:
 
 
 class TestHoverCard:
-    """Ports of the card of the hover of `links_and_docs_test.py`."""
+    """The card of the hover."""
 
     def test_card_explains_a_placeholder(self, qapp):
         typist = make_editor('{"obj": "btn", "text": "%ip%"}')

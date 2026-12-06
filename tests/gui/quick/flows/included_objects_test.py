@@ -1,8 +1,7 @@
 """
 Flows of the whole window with the included objects of a page (the instances of `tile.jsonl` on page 1 of the test
 device), outside of part mode: the keys of the actions leave them alone and say why, and Live preview sends them and
-deletes the instances that an edit of the `for` of the `!include` removes. The widget window checks the same in
-`page_layout_editor/includes_test.py`.
+deletes the instances that an edit of the `for` of the `!include` removes.
 """
 
 from PyQt6.QtCore import Qt

@@ -1,6 +1,6 @@
 """
-Editing the objects of a page through an `EditorState` and its `ObjectActions`, without a window. Ported from
-`tests/gui/page_layout_editor/editing_test.py` (what tests logic; the preview's drawing and dragging stay there).
+Editing the objects of a page through an `EditorState` and its `ObjectActions`, without a window
+(the preview's drawing and dragging are tested in `preview/`).
 """
 
 from PyQt6.QtGui import QGuiApplication

@@ -1,7 +1,6 @@
 """
 The Code view in the Qt Quick window: tabs of files, save, closing, changes on disk, the find bar, Source / Split /
-Rendered, and what connects it with the draft (`CodeSync`). The widget window's tests of the same behavior are
-`tests/gui/source_editor_test.py` and `tests/gui/source_editor_window_test.py`.
+Rendered, and what connects it with the draft (`CodeSync`).
 """
 
 import os
@@ -541,8 +540,8 @@ class TestFoldingInTheWindow:
 
 
 class TestPreviewTabsAndJumps:
-    """Ports of `test_preview_tab_is_replaced_by_the_next_one`, `test_edited_or_opened_for_real_tabs_stay` and
-    `test_back_and_forward_buttons_follow_the_jumps` of the widget window."""
+    """A preview tab is replaced by the next one, tabs edited or opened for real stay, and the back and forward buttons
+    follow the jumps."""
 
     def test_a_preview_tab_is_replaced_by_the_next_one_unless_edited_or_opened_for_real(self, ui, cfg_root):
         folder = cfg_root / DEVICE_DIR
@@ -592,7 +591,6 @@ def _shown_text(ui):
 
 class TestSaveWithADraft:
     def test_saving_with_a_changed_draft_offers_the_reload_banner(self, ui, page):
-        """The port of the widget window's test of the same name (`tests/gui/source_editor_window_test.py`)."""
         # GIVEN: the draft has a change, and the text of its file another one
         session = ui.app.tabs.session
         session.set_source_value(find_object(session, 1), "x", 20)

@@ -17,7 +17,7 @@ PartScope {
 
     part: "code"
 
-    // the back and forward buttons of the mouse go through the jumps anywhere over the view, as in the widget window
+    // the back and forward buttons of the mouse go through the jumps anywhere over the view
     TapHandler {
         objectName: "codeBackForward"
         acceptedButtons: Qt.BackButton | Qt.ForwardButton

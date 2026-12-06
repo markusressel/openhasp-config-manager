@@ -1,7 +1,6 @@
 """
 The drop-down of the Properties view for a property that takes one of a few values, used with the mouse: its values with
-their meaning, the current one, a value the plate doesn't take, what a choice writes, and its width. Ported from
-`tests/gui/property_choice_editor_test.py` (the widget window's `_create_choice_editor`).
+their meaning, the current one, a value the plate doesn't take, what a choice writes, and its width.
 """
 
 import pytest

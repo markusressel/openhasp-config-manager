@@ -10,7 +10,7 @@ from openhasp_config_manager.gui.domain.draft.session import PlateSession
 
 class PartFocus:
     """
-    Part mode of one view of a draft (a part tab, see `MainWindow.edit_part`): the objects of one instance of a part can be changed like
+    Part mode of one view of a draft (a part tab, see `Tabs.edit_part`): the objects of one instance of a part can be changed like
     the objects of a file, every instance of the part follows, and the other objects are read-only. The draft has no part mode
     itself, so two views of it can be in different modes at once: one edits the part, the other one the pages.
 

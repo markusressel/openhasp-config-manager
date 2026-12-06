@@ -1,9 +1,7 @@
 """
-The backend of the Devices view (`app.devices`, port of `gui/qt/widgets/devices_panel.py` and the device actions of
-`MainWindow`): a row per device of the config directory, the open ones (with a tab) with their plate, the others
+The backend of the Devices view (`app.devices`): a row per device of the config directory, the open ones (with a tab) with their plate, the others
 dimmed; a click opens the tab of a device, its context menu has what can be done with it. Below the list it shows the
-problems of a deployment that failed (`app.draftActions.deployProblems`, which replaces the widget window's
-`DeployProblemsDialog`): the view opens when there are new ones.
+problems of a deployment that failed (`app.draftActions.deployProblems`): the view opens when there are new ones.
 """
 
 from pathlib import Path

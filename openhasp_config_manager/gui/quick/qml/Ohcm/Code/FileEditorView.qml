@@ -285,7 +285,7 @@ FocusScope {
                 }
             }
 
-            // Dragging the selection moves it (a copy with Ctrl held at the drop), as in the widget editor: the TextEdit
+            // Dragging the selection moves it (a copy with Ctrl held at the drop): the TextEdit
             // can't, it starts a new selection. A press anywhere else goes on to the TextEdit.
             MouseArea {
                 id: textDrag
@@ -295,7 +295,7 @@ FocusScope {
                 property point start
                 property rect caret
                 // whether the mouse is over the text that shows: a drop elsewhere (the gutter, another view, outside the
-                // window) moves nothing, as a drop of the widget editor onto no target
+                // window) moves nothing
                 property bool overText: false
                 function shows(mouse) {
                     const at = mapToItem(flick, mouse.x, mouse.y)

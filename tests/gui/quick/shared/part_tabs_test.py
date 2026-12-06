@@ -1,6 +1,6 @@
 """
-Part tabs of `Tabs`, without a window: "Edit the part" opens a tab with one instance of a part of a device. Ported from
-`tests/gui/part_tabs_test.py` (what isn't about the widgets or Save, which comes with `DraftActions`).
+Part tabs of `Tabs`, without a window: "Edit the part" opens a tab with one instance of a part of a device. Saving
+them is in `draft_actions_test.py`.
 """
 
 from pathlib import Path

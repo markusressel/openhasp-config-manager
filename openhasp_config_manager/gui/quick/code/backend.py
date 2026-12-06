@@ -1,9 +1,7 @@
 """
 The backend of the Code view (`app.code`): the files of the config directory as text, one tab per open file, like the design /
 code views of Android Studio: the source (the files as written, with their templates), the rendered JSONL of the file of
-the current tab (what its templates make of it), or both side by side. The port of the widget window's `CodeView`,
-`SourceEditorWidget`, `FindBar` and `UsagesPopup` (`gui/qt/widgets/source/`); the editor of each file is a `FileEditor`
-(`file_editor.py`), and `CodeSync` (`sync.py`) keeps it in step with the draft of the active tab.
+the current tab (what its templates make of it), or both side by side. The editor of each file is a `FileEditor` (`file_editor.py`), and `CodeSync` (`sync.py`) keeps it in step with the draft of the active tab.
 
 The contract with the window (`docs/qt-quick-migration.md`, "Contracts for Phase 2"): `reveal(path, line)` (the shell opens
 the view first), `open_file`, `dirty_files`, `open_files`, `external_changes(paths)` (also on `config.changedOnDisk` and
@@ -49,9 +47,9 @@ log = logging.getLogger(__name__)
 
 VIEW = "jsonl_dock"
 RENDERED = "rendered"
-"""The mode of the view (`source`, `split`, `rendered`), as the state file says it: the widget window's default."""
+"""The mode of the view (`source`, `split`, `rendered`), as the state file says it: the default."""
 
-# the same keys as the widget window's (`code_view.py`, `code_editor/editor.py`)
+# the keys the earlier window used, so existing settings carry over
 MODE_KEY = "code_view/mode"
 ORIENTATION_KEY = "code_view/orientation"
 WRAP_KEY = "code_view/word_wrap"
@@ -60,9 +58,9 @@ WHITESPACE_KEY = "code_view/whitespace"
 FONT_SIZE_KEY = "editor/font_size"
 DEFAULT_FONT_SIZE = 10
 USAGE_CONTEXT = 6
-"""The lines of code shown before and after a usage in its preview, as in the widget window."""
+"""The lines of code shown before and after a usage in its preview."""
 SPLIT_KEY = "code_view/quick_split"
-"""The share of the source in Split (the widget window keeps a `QSplitter` state, which QML can't read)."""
+"""The share of the source in Split (a key of its own: the earlier window kept a `QSplitter` state, which QML can't read)."""
 
 PLACEHOLDER = "Double-click a file in the Files tree to edit it here.\nChanges made outside of the app show up automatically."
 OUT_OF_DATE_TEXT = "Out of date: the editor has unsaved changes. Save the file to render them."
@@ -221,7 +219,7 @@ class CodeBackend(PartBackend):
         self.external_changes({path.resolve() for path in plan.edits})
 
     def state(self) -> Dict[str, Any]:
-        """The `editor` section of the state file (`describe_editor`), as the widget window writes it."""
+        """The `editor` section of the state file (`describe_editor`)."""
         tabs = []
         for path in self._order:
             buffer = self._buffers.get(path)
@@ -656,7 +654,7 @@ class CodeBackend(PartBackend):
 
     @pyqtProperty(int, notify=optionsChanged)
     def fontSize(self) -> int:
-        """The point size of the text (Ctrl+wheel zooms; the same setting as the widget editor's)."""
+        """The point size of the text (Ctrl+wheel zooms)."""
         return self._font_size
 
     @pyqtProperty(str, constant=True)
@@ -894,7 +892,7 @@ class CodeBackend(PartBackend):
 
     def _usage_rows(self, usages: List[Usage]) -> List[Dict[str, Any]]:
         """
-        The rows of the list of usages, grouped by file as in the widget window: a row of each file (`header`, its name
+        The rows of the list of usages, grouped by file: a row of each file (`header`, its name
         and how many usages it has) above its usages (`index`, which `chooseUsage` takes, the line with the usage marked
         and the lines around it, numbered from `firstLine`, in the syntax colors).
         """
@@ -931,7 +929,7 @@ class CodeBackend(PartBackend):
 
     @pyqtSlot(int)
     def toggleUsagesFile(self, row: int):
-        """A click on the row of a file folds its usages away, or shows them again (activating a file in the widget window)."""
+        """A click on the row of a file folds its usages away, or shows them again."""
         items = self._usages["items"]
         if not 0 <= row < len(items) or not items[row]["header"]:
             return

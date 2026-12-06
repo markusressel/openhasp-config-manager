@@ -1,7 +1,6 @@
 """
 Flows of the whole window: Save, Revert and Deploy from the buttons below the Files tree and the menus, what the state file
-says afterwards, and the problems of a failed deployment, which open the code at their line. The widget window checks
-the same in `main_window_test.py`, `deploy_problems_test.py` and `source_editor_window_test.py`.
+says afterwards, and the problems of a failed deployment, which open the code at their line.
 """
 
 import pytest

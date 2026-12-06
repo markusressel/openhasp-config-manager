@@ -1,7 +1,6 @@
 """
-The problems of a failed deployment in the Devices view: what each one says. Ported from `TestDialog` of
-`tests/gui/deploy_problems_test.py` (the dialog of the widget window); opening its location is checked in
-`devices_test.py` and `flows/save_revert_deploy_test.py`.
+The problems of a failed deployment in the Devices view: what each one says. Opening its location is checked
+in `devices_test.py` and `flows/save_revert_deploy_test.py`.
 """
 
 from openhasp_config_manager.check import Issue

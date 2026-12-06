@@ -1,6 +1,5 @@
 """
-Flows of the whole window: opening and switching tabs, and the selection of an object seen by every part. The widget
-window checks the same in `main_window_test.py`, `device_tabs_test.py` and `source_editor_window_test.py`.
+Flows of the whole window: opening and switching tabs, and the selection of an object seen by every part.
 """
 
 from PyQt6.QtCore import Qt

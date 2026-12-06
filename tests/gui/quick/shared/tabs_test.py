@@ -1,6 +1,5 @@
 """
-The tabs of the devices (`Tabs`), without a window: each with its own `EditorState`, sharing drafts and plates. Ported from
-`tests/gui/device_tabs_test.py` (what isn't about the panels of the widget window).
+The tabs of the devices (`Tabs`), without a window: each with its own `EditorState`, sharing drafts and plates.
 """
 
 import shutil

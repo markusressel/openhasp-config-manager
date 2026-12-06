@@ -1,6 +1,5 @@
 """
-The tabs of the Code view (`CodeBackend`) in the Qt Quick window: what the widget window's `SourceEditorWidget` tests
-(`tests/gui/source_editor_test.py`) check and `code_view_test.py` doesn't yet: opening, saving and closing details,
+The tabs of the Code view (`CodeBackend`) in the Qt Quick window: what `code_view_test.py` doesn't check: opening, saving and closing details,
 changes on disk, markers, the status line, the find bar, renaming ids and following references.
 """
 

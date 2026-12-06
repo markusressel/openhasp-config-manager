@@ -1,6 +1,5 @@
 """
-Part mode of an `EditorState` (the editor of a part tab), without a window. Ported from
-`tests/gui/page_layout_editor/part_mode_test.py`.
+Part mode of an `EditorState` (the editor of a part tab), without a window.
 """
 
 import pytest

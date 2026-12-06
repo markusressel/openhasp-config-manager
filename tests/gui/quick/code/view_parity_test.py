@@ -1,6 +1,5 @@
 """
-What the widget editor's tests (`tests/gui/code_editor/`, `tests/gui/source_editor_test.py`) check of what shows, in the
-Code view of the Qt Quick window: the swatches and the line of the cursor as painted, the card of the hover and the
+What shows in the Code view of the window: the swatches and the line of the cursor as painted, the card of the hover and the
 completion list where they show, the context menu, and the options of the view (wrapping, whitespace, zoom) and that
 they are remembered.
 """

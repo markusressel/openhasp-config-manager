@@ -1,7 +1,6 @@
 """
 The plate in the window in Qt Quick, with the mouse of a user: the ripple of a touch, the point of the plate under the mouse,
-and the plate fitted between the floating bars at any width. Ported from `TestPagePreviewWidget` of
-`tests/gui/openhasp_widgets_test.py`.
+and the plate fitted between the floating bars at any width.
 """
 
 import pytest
@@ -64,7 +63,7 @@ def test_no_ripple_in_edit_mode(ui):
 
 
 def test_the_mouse_dragged_in_interact_mode_is_a_finger_that_moves(ui):
-    """The touches themselves are `touch_test.py`'s (through the plate); this is the mouse that drives them."""
+    """The touches themselves are in `tests/gui/plate/touch/` (through the plate); this is the mouse that drives them."""
     editor = ui.app.tabs.editor
     editor.goToPage(2)
     ui.settle()

@@ -1,6 +1,5 @@
 """
-Flows of the tabs that `tests/gui/device_tabs_test.py` and `tests/gui/part_tabs_test.py` checked in the widget window and
-no other test of the window in Qt Quick does: Ctrl+Z undoes in the draft of the active tab, and the bar of a part tab
+Flows of the tabs that no other test of the window checks: Ctrl+Z undoes in the draft of the active tab, and the bar of a part tab
 stays one line in a small window, also with a larger font.
 """
 

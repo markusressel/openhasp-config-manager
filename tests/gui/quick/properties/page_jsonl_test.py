@@ -1,6 +1,5 @@
 """
-The Page JSONL (`app.properties.pageJsonl`), without a window. Ported from the tests of the widget window's
-`jsonl_preview.py` (`tests/gui/page_layout_editor/files_test.py`, `view_test.py`, `source_editor_window_test.py`).
+The Page JSONL (`app.properties.pageJsonl`), without a window.
 """
 
 import orjson

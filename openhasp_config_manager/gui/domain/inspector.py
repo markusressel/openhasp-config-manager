@@ -1,8 +1,6 @@
 """
 What the inspector of the selected objects (the Properties view) decides without Qt: which field a property gets, how the
 values of the `vars` and `for` of an `!include` are written and checked, and the order of the lines of the Page JSONL.
-Ported from the widget window's `property_editor.py` and `jsonl_preview.py`, which keep their own copies until Phase 4
-of the move to Qt Quick deletes them.
 """
 
 import json

@@ -1,4 +1,4 @@
-// The window in Qt Quick (`OHCM_GUI=quick`): the menus on top, the status bar at the bottom, and between them the tool
+// The window: the menus on top, the status bar at the bottom, and between them the tool
 // windows around the center (the tabs and the preview). `app` is the root of the backends (`gui/quick/app.py`); the
 // shell (`app.shell`) says what the menus do, when the window may close, and opens the popover of the keys.
 import QtQuick

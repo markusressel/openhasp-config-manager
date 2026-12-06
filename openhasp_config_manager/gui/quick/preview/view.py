@@ -445,7 +445,7 @@ class PlateView(QObject):
     def _move_items(self, drag: _Drag, point: QPointF, free: bool):
         dx, dy = round(point.x() - drag.start.x()), round(point.y() - drag.start.y())
         self._guides = ((), ())
-        # only one selected object snaps (not one of several, the others locked), as in the widget window
+        # only one selected object snaps (not one of several, the others locked)
         if len(drag.items) == 1 and len(self.editor.selected) == 1 and self.editor.snap and not free:
             item, start = drag.items[0]
             dx, dy = self._snapped_delta(item, start, dx, dy)
@@ -637,7 +637,7 @@ class PlateView(QObject):
         painter.restore()
 
     def _draw_selection(self, painter: QPainter, color: QColor):
-        """A dashed frame around each selected object (as the items of the widget window draw it)."""
+        """A dashed frame around each selected object."""
         pen = QPen(color, 2, Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)

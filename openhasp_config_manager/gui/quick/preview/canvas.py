@@ -1,7 +1,6 @@
 """
 The item of QML that paints the plate (`PlateCanvas`, `import Ohcm.PreviewItems`): a `QQuickPaintedItem` that paints its
-`view` (a `PlateView`, the one of the active tab) with the same `QPainter` code as the widget window's preview, and gives
-it the mouse, the wheel and the keys. It knows the colors of the theme (`canvasColor`, `selectionColor`) and the rows the
+`view` (a `PlateView`, the one of the active tab) with `QPainter`, and gives it the mouse, the wheel and the keys. It knows the colors of the theme (`canvasColor`, `selectionColor`) and the rows the
 floating bars take at its top and bottom (`topMargin`, `bottomMargin`), which fitting keeps free.
 
 The type is registered once for the process (`register_types()`).

@@ -1,6 +1,5 @@
 """
-What the tabs of a device do on its plate: *Live preview*, *Clear page*, *Restore plate*. A port of
-`gui/qt/widgets/pagelayout/plate_link.py` (which stays for the widget window until Phase 4): the sending is the same
+What the tabs of a device do on its plate: *Live preview*, *Clear page*, *Restore plate*. The sending goes one at a time
 (`_send_lock`, `LivePlate`), the actions are properties and slots for QML, the questions go through `Dialogs`, and the
 view is an `EditorState` (its error is `EditorState.set_error`).
 """

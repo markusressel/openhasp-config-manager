@@ -1,6 +1,6 @@
 """
 What the Files view shows, without Qt (`gui/domain/files_view.py`): the rows of the tree, what they say, their context
-menu and the legend. Ported from the tests of the widget `FileTreeWidget` (`tests/gui/file_tree_test.py`).
+menu and the legend.
 """
 
 from pathlib import Path

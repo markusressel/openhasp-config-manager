@@ -1,7 +1,6 @@
 """
 Flows of the whole window: changes on disk (an editor or an LLM writes the config directory while the window runs), and
-the file operations of the Files tree. The widget window checks the same in `disk_changes_test.py` and
-`file_actions_test.py`.
+the file operations of the Files tree.
 """
 
 from PyQt6.QtCore import Qt

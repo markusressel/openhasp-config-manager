@@ -1,6 +1,5 @@
 """
-The inspector of the selected objects (`app.properties.inspector`), without a window. Ported from the tests of the widget
-window's properties panel (`tests/gui/page_layout_editor/editing_test.py`, `includes_test.py`, `files_test.py`).
+The inspector of the selected objects (`app.properties.inspector`), without a window.
 """
 
 from pathlib import Path
@@ -431,7 +430,7 @@ class TestRemoving(TestBase):
         # GIVEN
         select(editor, inspector, 1, 2)
 
-        # WHEN (in the widget window this crashed once: the selection of removed objects was reported)
+        # WHEN (this crashed once: the selection of removed objects was reported)
         inspector.remove()
         settle()
 

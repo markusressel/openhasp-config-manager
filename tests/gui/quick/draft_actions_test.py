@@ -1,6 +1,5 @@
 """
-Save, Revert and Deploy of the window in Qt Quick (`window/draft_actions.py`), without a window. Ported from
-`tests/gui/deploy_purge_test.py`, the Save tests of `tests/gui/part_tabs_test.py` and `tests/gui/disk_changes_test.py`.
+Save, Revert and Deploy of the window in Qt Quick (`window/draft_actions.py`), without a window.
 """
 
 from pathlib import Path

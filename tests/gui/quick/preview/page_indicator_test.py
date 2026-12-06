@@ -1,7 +1,6 @@
 """
 Going through the pages in the preview in Qt Quick, with the mouse: the segments under the page bar (`PageSegments`), the
-page choice and the arrows of the bar, and the buttons of a page whose `action` changes the page. Ported from
-`tests/gui/page_layout_editor/view_test.py` (`TestPageIndicator`, `TestPageSelection`, `TestNavigationButtons`).
+page choice and the arrows of the bar, and the buttons of a page whose `action` changes the page.
 """
 
 from pathlib import Path
@@ -144,7 +143,7 @@ class TestButtonsOfThePage:
         # WHEN
         ui.click("plateCanvas", at=ui.item("plateCanvas").mapFromScene(QPointF(plate_point(ui, 340, 220))))
 
-        # THEN: the page changed; the button outlived the click that rebuilt the page (it crashed the widget window)
+        # THEN: the page changed; the button outlived the click that rebuilt the page (it crashed once)
         ui.wait_until(lambda: editor.page != 9)
         ui.settle()
         assert ui.shows("plateCanvas")

@@ -2,7 +2,7 @@
 The design tokens of the GUI in Qt Quick (spacing, radii, type scale, motion) and the colors of both themes, without Qt.
 `gui/quick/theme.py` hands them to QML as the singleton `Theme`.
 
-The colors follow the palettes of the widget window (`gui/qt/theme.py`: qt_themes' One Dark and GitHub light). Every text
+The colors follow the palettes One Dark and GitHub light of qt_themes. Every text
 color has a contrast of at least 4.5:1 (WCAG 2.2 AA) on the surfaces it is used on, and the outlines of controls at least
 3:1; `TEXT_ON` and `OUTLINE_ON` name the pairs, and a test measures them (`tests/gui/quick/tokens_test.py`).
 """
@@ -231,7 +231,7 @@ class ThemeColors:
 
 
 THEMES = {
-    # One Dark, as qt_themes' "one_dark_two" of the widget window
+    # One Dark, as qt_themes' "one_dark_two"
     ThemeMode.DARK: ThemeColors(
         surface="#282c34",
         raised="#2e333d",
@@ -261,7 +261,7 @@ THEMES = {
         log_debug="#61afef",
         log_received="#d19a66",
     ),
-    # GitHub light, as qt_themes' "github_light" of the widget window
+    # GitHub light, as qt_themes' "github_light"
     ThemeMode.LIGHT: ThemeColors(
         surface="#f6f8fa",
         raised="#ffffff",

@@ -32,7 +32,7 @@ from openhasp_config_manager.gui.domain.tokens import (
 )
 
 SETTINGS_KEY = "theme"
-"""The same key as the widget window's (`gui/qt/theme.py`), so both start in the theme chosen last."""
+"""The key the earlier window used, so the theme chosen there carries over."""
 
 
 def load_mode() -> ThemeMode:

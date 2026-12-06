@@ -1,8 +1,7 @@
 """
 The Properties of an included object in the window, by mouse and keyboard: the buttons that lead to the part and its
 `!include`, typing into a var, adding a name with Enter and removing one. The logic behind them is tested without a
-window in `inspector_test.py::TestIncludedObjects`; these are the ports of the clicks and typing of
-`tests/gui/page_layout_editor/includes_test.py::TestIncludedObjects`.
+window in `inspector_test.py::TestIncludedObjects`; these are the clicks and typing.
 """
 
 from pathlib import Path
