@@ -1268,6 +1268,19 @@ class FileEditor(QObject):
                 return start + token.start, start + token.end
         return None
 
+    @pyqtSlot(float, float, result="QVariantMap")
+    def menuAt(self, x: float, y: float) -> Dict[str, Any]:
+        """QML: what the context menu offers at a point of the text: `canUndo`, `canRedo`, `color` (a color string is there)."""
+        color = self.view is not None and self.color_at(self._file_position_at(x, y)) is not None
+        return {"canUndo": self.can_undo, "canRedo": self.can_redo, "color": color, "x": x, "y": y}
+
+    @pyqtSlot(float, float)
+    def editColorAt(self, x: float, y: float):
+        """QML: "Edit color…" of the context menu: the color picker for the color string at a point of the text."""
+        found = None if self.view is None else self.color_at(self._file_position_at(x, y))
+        if found is not None:
+            self.edit_color(*found)
+
     @pyqtProperty("QVariantMap", notify=colorEditChanged)
     def colorEdit(self) -> Dict[str, Any]:
         """The color string the picker changes: `shown`, its place (`x`, `y`, `width`, `height`, in the text), `text`."""

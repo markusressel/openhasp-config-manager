@@ -277,7 +277,10 @@ FocusScope {
             }
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                onTapped: point => contextMenu.popup(edit, point.position.x, point.position.y)
+                onTapped: point => {
+                    contextMenu.offers = view.editor.menuAt(point.position.x, point.position.y)
+                    contextMenu.popup(edit, point.position.x, point.position.y)
+                }
             }
         }
 
@@ -346,9 +349,15 @@ FocusScope {
     Menu {
         id: contextMenu
         objectName: "editorMenu"
-        MenuItem { text: "Cut"; onTriggered: view.editor.cut() }
-        MenuItem { text: "Copy"; onTriggered: view.editor.copy() }
-        MenuItem { text: "Paste"; onTriggered: view.editor.paste() }
+        // what the menu offers where it was opened (`FileEditor.menuAt`)
+        property var offers: ({canUndo: false, canRedo: false, color: false, x: 0, y: 0})
+        MenuItem { text: "Undo\tCtrl+Z"; enabled: contextMenu.offers.canUndo; onTriggered: view.editor.undo() }
+        MenuItem { text: "Redo\tCtrl+Shift+Z"; enabled: contextMenu.offers.canRedo; onTriggered: view.editor.redo() }
+        MenuSeparator { }
+        MenuItem { text: "Cut\tCtrl+X"; onTriggered: view.editor.cut() }
+        MenuItem { text: "Copy\tCtrl+C"; onTriggered: view.editor.copy() }
+        MenuItem { text: "Paste\tCtrl+V"; onTriggered: view.editor.paste() }
+        MenuItem { text: "Select all\tCtrl+A"; onTriggered: edit.selectAll() }
         MenuSeparator { }
         MenuItem {
             objectName: "editPartItem"
@@ -357,12 +366,20 @@ FocusScope {
             height: visible ? implicitHeight : 0
             onTriggered: view.code.editPart()
         }
+        MenuItem {
+            objectName: "editColorItem"
+            text: "Edit color…\tCtrl+click"
+            visible: contextMenu.offers.color
+            height: visible ? implicitHeight : 0
+            onTriggered: view.editor.editColorAt(contextMenu.offers.x, contextMenu.offers.y)
+        }
         MenuItem { text: "Format document\tCtrl+Alt+L"; enabled: view.editor.editable; onTriggered: view.editor.formatDocument() }
         MenuItem { text: "Rename id…\tShift+F6"; enabled: view.editor.editable; onTriggered: view.code.renameCurrent() }
         MenuItem { text: "Fold\tCtrl+-"; enabled: view.editor.editable; onTriggered: view.editor.foldAtCursor() }
         MenuItem { text: "Unfold\tCtrl+="; enabled: view.editor.editable; onTriggered: view.editor.unfoldAtCursor() }
         MenuItem { text: "Fold all"; enabled: view.editor.editable; onTriggered: view.editor.foldAll() }
         MenuItem { text: "Unfold all"; enabled: view.editor.editable; onTriggered: view.editor.unfoldAll() }
-        onClosed: edit.forceActiveFocus()
+        // the focus goes back to the text, unless an entry opened the color picker
+        onClosed: if (!colorPicker.item || !colorPicker.item.visible) edit.forceActiveFocus()
     }
 }

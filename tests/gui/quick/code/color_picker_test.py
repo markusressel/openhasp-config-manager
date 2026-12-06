@@ -22,13 +22,17 @@ def _middle(editor, position: int):
     return (rect.left() + after.left()) / 2, rect.center().y()
 
 
-def _picker(ui):
-    """The color picker (a popup made by a `Loader`: a QObject child of an item, not of the window)."""
+def _popup(ui, name: str):
+    """A popup of the editor (a QObject child of an item, not of the window: the picker is made by a `Loader`)."""
     for item in ui.all_items():
-        found = item.findChild(QObject, "colorPicker", Qt.FindChildOption.FindDirectChildrenOnly)
+        found = item.findChild(QObject, name, Qt.FindChildOption.FindDirectChildrenOnly)
         if found is not None:
             return found
-    raise AssertionError("no color picker")
+    raise AssertionError(f"no popup named {name!r}")
+
+
+def _picker(ui):
+    return _popup(ui, "colorPicker")
 
 
 def test_the_color_string_under_the_mouse(qapp):
@@ -127,3 +131,30 @@ def test_esc_goes_back_to_the_color_from_before(ui, cfg_root):
     # nothing is left to undo, the file is as on disk
     assert not editor.can_undo
     assert not ui.app.code.buffer_of(path).is_dirty
+
+
+def test_edit_color_of_the_context_menu(ui, cfg_root):
+    path = cfg_root / DEVICE_DIR / "colors.jsonl"
+    path.write_text(TEXT)
+    ui.app.code.setMode("source")
+    ui.app.code.open_file(path)
+    ui.settle()
+    editor = ui.app.code.editor_of(path)
+    edit = ui.item("textEdit")
+
+    # not on a color: no entry for it
+    ui.click(edit, button=Qt.MouseButton.RightButton, at=QPointF(*_middle(editor, 3)))
+    menu = _popup(ui, "editorMenu")
+    ui.wait_until(lambda: menu.property("opened"))
+    assert not ui.item("editColorItem").isVisible()
+    ui.key(Qt.Key.Key_Escape)
+    ui.wait_until(lambda: not menu.property("visible"))
+
+    # on a color
+    ui.click(edit, button=Qt.MouseButton.RightButton, at=QPointF(*_middle(editor, TEXT.index("#0D") + 2)))
+    ui.wait_until(lambda: menu.property("opened"))
+    ui.click("editColorItem")
+
+    picker = _picker(ui)
+    ui.wait_until(lambda: picker.property("opened") and not menu.property("visible"))
+    assert ui.item("colorPicker_square").hasActiveFocus()
