@@ -329,6 +329,22 @@ class TestFolding:
         typist.editor.copy()
         assert QGuiApplication.clipboard().text() == MULTILINE[: MULTILINE.index("}") + 1]
 
+    def test_the_selection_clipboard_gets_the_text_of_the_file(self, qapp):
+        # GIVEN: the mouse selected across a fold (the item puts the view's text, with the "…", on the selection clipboard)
+        typist = make_editor(MULTILINE)
+        typist.editor.fold(1)
+        assert typist.editor.selection_clipboard_text() is None
+        typist._move(0, len(typist.view_text))
+        assert "…" in typist.view_text
+
+        # THEN: the file's text goes there instead
+        assert typist.editor.selection_clipboard_text() == MULTILINE
+
+        # a selection without a fold is right as the item puts it
+        typist.editor.unfold(1)
+        typist._move(0, 5)
+        assert typist.editor.selection_clipboard_text() is None
+
     def test_other_languages_have_nothing_to_fold(self, qapp):
         typist = make_editor(MULTILINE, language=Language.YAML)
         assert typist.editor.fold_starts() == []

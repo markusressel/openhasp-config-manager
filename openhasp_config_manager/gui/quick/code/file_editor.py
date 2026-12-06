@@ -19,7 +19,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor, QTextDocument, QTextOption
+from PyQt6.QtGui import QClipboard, QColor, QGuiApplication, QTextCharFormat, QTextCursor, QTextDocument, QTextOption
 from PyQt6.QtQuick import QQuickItem, QQuickWindow
 
 from openhasp_config_manager.gui.domain.colors import parse_color
@@ -265,6 +265,7 @@ class FileEditor(QObject):
         # the text the problems were last looked for in: an editor looks when it first shows (`attach_view`)
         self._issues_of: Optional[str] = None
         self._issue_window: Optional[QQuickWindow] = None
+        QGuiApplication.clipboard().selectionChanged.connect(self._on_selection_clipboard)
 
     # --- the text ---
 
@@ -819,6 +820,24 @@ class FileEditor(QObject):
             return
         start, end = sorted(self.selection)
         self.edit_file(text_edits.TextEdit(start, end - start, text, start + len(text), start + len(text)))
+
+    def selection_clipboard_text(self) -> Optional[str]:
+        """
+        :return: what the selection clipboard (X11, Wayland: a middle click pastes it) should have instead of what the item
+            put there, None if that is right. The item puts the view's text there, with the `…` of the folds in it.
+        """
+        start, end = sorted(self.selection)
+        if self.view is None or start == end or not self.folded.folds_over(start, end):
+            return None
+        return self.text[start:end]
+
+    def _on_selection_clipboard(self):
+        clipboard = QGuiApplication.clipboard()
+        if self.view is None or not self.view.has_focus():
+            return
+        text = self.selection_clipboard_text()
+        if text is not None and clipboard.text(QClipboard.Mode.Selection) != text:
+            clipboard.setText(text, QClipboard.Mode.Selection)
 
     def replace_text(self, text: str) -> bool:
         """Replace the text as one edit that can be undone (format, rename, replace all); the cursor stays on its line."""
