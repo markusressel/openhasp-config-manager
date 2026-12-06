@@ -118,3 +118,36 @@ def test_a_rename_in_files_changes_the_references_the_code_and_the_draft(ui, cfg
         )
     )
     assert ui.shows("fileRow_card.jsonl")
+
+
+def test_a_part_on_its_own_follows_a_change_on_disk(ui, cfg_root):
+    card = cfg_root / DEVICE_DIR / "card.jsonl"
+    ui.click("toolAction_files.show_all")
+    ui.click("fileRow_card.jsonl", Qt.MouseButton.RightButton)
+    ui.click("fileMenu_edit_part")
+    tab = ui.app.tabs.activeId
+
+    # WHEN
+    _write(ui, card, card.read_text().replace('"x": 5', '"x": 50'))
+
+    # THEN: the new position, still on its own in its tab
+    editor = ui.app.tabs.editor
+    ui.wait_until(lambda: [obj.get("x") for obj in editor.page_objects] == [50])
+    assert ui.app.tabs.activeId == tab
+    assert editor.partBar["alone"] and ui.shows("partModeBar")
+
+
+def test_a_change_on_disk_after_saving_starts_a_new_history(ui, cfg_root):
+    page = cfg_root / DEVICE_DIR / "page.jsonl"
+    _type_title(ui, "X")
+    ui.click("fileButton_save")
+    assert ui.app.tabs.editor.undoAction["enabled"]
+
+    # WHEN
+    _write(ui, page, PAGE)
+
+    # THEN: the files of disk, and nothing to undo
+    editor = ui.app.tabs.editor
+    ui.wait_until(lambda: _title(editor)["text"] == "From disk")
+    assert not editor.undoAction["enabled"]
+    assert not editor.dirty

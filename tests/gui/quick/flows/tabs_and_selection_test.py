@@ -132,3 +132,69 @@ def test_each_tab_keeps_its_mode_and_selection_and_the_views_follow_the_switch(m
     assert ui.app.toolWindows.isOpen("properties_dock") and ui.text("properties_name") == "p1b1"
     assert ui.app.commands.checkedMap["edit_mode"]
     assert ui.app.files.current.endswith("page.jsonl")
+
+
+def _click_title(ui):
+    title = next(obj for obj in ui.app.tabs.editor.page_objects if obj.get("id") == 1)
+    QTest.mouseClick(ui.window, LEFT, NONE, plate_point(ui, *middle({**title, "w": 40, "h": 20})))
+    ui.settle()
+
+
+def test_a_selection_opens_no_file_while_the_code_is_rendered_only_or_the_draft_has_changes(ui):
+    ui.app.commands.trigger("edit_mode")
+    ui.app.toolWindows.open("jsonl_dock")
+    ui.app.code.setMode("rendered")
+    ui.settle()
+
+    # WHEN: an object clicked while the Code view shows only what is rendered
+    _click_title(ui)
+    # THEN
+    assert ui.app.code.open_files() == []
+
+    # WHEN: clicked while the draft has changes (its lines are not those of the file)
+    ui.app.code.setMode("split")
+    ui.click("field_text")
+    ui.key(Qt.Key.Key_End)
+    ui.type("X")
+    _click_title(ui)
+    # THEN
+    assert ui.app.code.open_files() == []
+
+
+def test_a_selection_of_the_object_at_the_cursor_keeps_the_cursor_where_it_is(ui, cfg_root):
+    page = (cfg_root / DEVICE_DIR / "page.jsonl").resolve()
+    ui.app.commands.trigger("edit_mode")
+    ui.app.toolWindows.open("jsonl_dock")
+    ui.app.code.setMode("split")
+    ui.app.code.open_file(page, 1)
+    ui.settle()
+    ui.app.code.current_editor.go_to(1, 20)
+    ui.settle()
+    cursor = ui.app.code.current_editor.cursor_line_column
+    assert cursor[1] > 1
+
+    # WHEN: the object of the cursor is clicked in the preview
+    _click_title(ui)
+
+    # THEN: it is selected, the cursor stays in the middle of its line
+    assert [obj.get("id") for obj in ui.app.tabs.editor.selected] == [1]
+    assert ui.app.code.current_editor.cursor_line_column == cursor
+
+
+def test_the_cursor_selects_nothing_in_a_text_that_differs_from_the_draft(ui, cfg_root):
+    other = (cfg_root / DEVICE_DIR / "other.jsonl").resolve()
+    editor = ui.app.tabs.editor
+    ui.app.commands.trigger("edit_mode")
+    ui.app.toolWindows.open("jsonl_dock")
+    ui.app.code.setMode("split")
+    ui.app.code.open_file(other, 2)
+    ui.settle()
+
+    # WHEN: typed into the text, then the cursor goes up into the object
+    ui.focus("textEdit")
+    ui.type(" ")
+    ui.key(Qt.Key.Key_Up)
+
+    # THEN: its lines may not be those of the draft: nothing is selected, the page stays
+    assert editor.selected == []
+    assert editor.page == 1

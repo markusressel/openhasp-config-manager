@@ -188,3 +188,35 @@ def test_a_mouse_click_into_a_view_gives_it_the_edit_menu(ui):
         MOUSE.mouseClick(ui.window, LEFT, NONE, ui.center(item))
         ui.settle()
         assert ui.app.shell.focusPart == part, target
+
+
+ON_TAB = (
+    '{"page": 3, "id": 1, "obj": "tabview", "x": 20, "y": 20, "w": 400, "h": 280}\n'
+    '{"page": 3, "id": 2, "obj": "tab", "parentid": 1, "text": "One"}\n'
+    '{"page": 3, "id": 3, "obj": "btn", "x": 40, "y": 40, "w": 100, "h": 50, "parentid": 2, "text": "On tab"}\n'
+)
+
+
+def test_a_drag_of_an_object_on_a_tab_writes_its_position_relative_to_the_tab(make_window, cfg_root):
+    other = cfg_root / DEVICE_DIR / "other.jsonl"
+    other.write_text(other.read_text() + ON_TAB)
+    ui = make_window()
+    editor = ui.app.tabs.editor
+    editor.goToPage(3)
+    ui.app.commands.trigger("edit_mode")
+    editor.set_snap(False)
+    ui.settle()
+    # the button is in the content of the tab, under the buttons of the tabview (62 pixels high)
+    start = plate_point(ui, 20 + 40 + 10, 20 + 62 + 40 + 10)
+
+    # WHEN: dragged 40 pixels of the plate to the right
+    ui.drag(start, plate_point(ui, 20 + 40 + 10 + 40, 20 + 62 + 40 + 10))
+
+    # THEN: the button was selected and moved, x relative to the tab; the tabview stays
+    assert [obj.get("id") for obj in editor.selected] == [3]
+    session = editor.session
+    [button] = [obj for obj in editor.page_objects if obj.get("id") == 3]
+    [tabview] = [obj for obj in editor.page_objects if obj.get("id") == 1]
+    assert abs(session.source_of(button)["x"] - 80) <= 1
+    assert session.source_of(button)["y"] == 40
+    assert session.source_of(tabview)["x"] == 20
