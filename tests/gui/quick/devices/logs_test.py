@@ -310,6 +310,8 @@ class TestView:
         # WHEN: scrolled up by the user
         lines.flick(0, 4000)
         window.wait_until(lambda: not app.logs.isFollowing)
+        # and stopped (a flick runs out in about 1.7 s, too close to the timeout of a wait)
+        lines.cancelFlick()
         window.wait_until(lambda: not lines.property("moving"))
         _receive(app, TEST_DEVICE, "[ 999.000] HASP: more")
         window.settle()
@@ -403,6 +405,30 @@ class TestView:
 
         # THEN: nothing to copy
         assert not app.commands.enabledMap["copy"]
+
+    def test_a_click_selects_the_line_under_it_in_a_scrolled_log(self, ui):
+        """The click handler lives in the content of the list, whose position moves with the scrolling (a bug: clicks
+        selected a line further down, or none, once the log was scrolled)."""
+        from PyQt6.QtCore import QPointF
+
+        # GIVEN: a log scrolled to its end
+        window = ui()
+        app = window.app
+        app.devices.open(TEST_DEVICE)
+        app.toolWindows.open(VIEW)
+        texts = [f"[{i:4}.000] HASP: line {i}" for i in range(200)]
+        _receive(app, TEST_DEVICE, *texts)
+        window.settle()
+        lines = window.item("logLines")
+        window.wait_until(lambda: lines.property("atYEnd"))
+        window.grab()
+
+        # WHEN: a click on the last line in view
+        row = lines.indexAt(1, lines.property("contentY") + lines.property("height") - 1)
+        window.click(lines, at=QPointF(10, lines.itemAtIndex(row).y() - lines.property("contentY") + 2))
+
+        # THEN: that line
+        assert app.logs.lines.selected_text() == texts[row]
 
     @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])
     def test_screenshot(self, ui, mode):

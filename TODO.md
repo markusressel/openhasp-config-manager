@@ -10,6 +10,9 @@ Open work and known issues. Done items are removed; the git history has them.
     times. Make it incremental like `TextStructure`, or run it off the UI thread.
   - opening the file (`set_text`) takes about 20 s, most of it in highlighting and the issue check.
 
+- [ ] Flaky: `tests/gui/quick/devices/logs_test.py::TestView::test_screenshot` was seen failing in full runs (cause unknown,
+  not reproduced with induced pauses of 600 ms or shuffled orders). Note the error when it fails again.
+
 - [ ] Qt Quick status bar: a long error (e.g. of a failed deployment, two lines) draws over the page, device and connection at
   its right.
 

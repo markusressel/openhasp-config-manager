@@ -55,13 +55,22 @@ class ConfigWatcher(QtCore.QObject):
         LOGGER.debug(f"Watching {self._root} for changes")
 
     def stop(self):
+        """
+        Stops watching; nothing is reported after it. Events the observer thread sent before it stopped are still queued
+        in the event loop: they are dropped when they arrive, or they would start the timer again and report to a window
+        that is closed (a test that crashed the next one this way).
+        """
         self._timer.stop()
+        self._pending = set()
         if self._observer is not None:
             self._observer.stop()
             self._observer.join(timeout=2)
             self._observer = None
 
     def _on_event(self, paths: Set[Path]):
+        if self._observer is None:
+            # stopped (or not started): a late event of the observer thread
+            return
         self._pending |= paths
         self._timer.start()
 
