@@ -1,7 +1,8 @@
 // The places a variable is used (`app.code.usages`, after a Ctrl+click on its key), to choose one: a card of the window
 // at the click, with the places grouped by file (a row of each file above its places: the line and the code, the usage
 // marked), and the lines around the current one beside the list, numbered and in the syntax colors. Up/Down move (over the
-// rows of the files), Enter opens, Esc closes; a click opens one, a press outside closes. The card is made the first time
+// rows of the files), Enter opens, Esc closes; a click opens one, a click on a file folds its places away (or shows them
+// again), a press outside closes. The card is made the first time
 // it shows, and kept.
 import QtQuick
 import QtQuick.Controls
@@ -15,7 +16,8 @@ Item {
     // the item the `x` and `y` of the usages are in (the text of the current editor)
     property Item textItem: null
     readonly property var state: code.usages
-    readonly property Item stage: Overlay.overlay
+    // the overlay of the text's window: an item made where no window is yet (a view opened again) gets it once the text has one
+    readonly property Item stage: textItem ? textItem.Overlay.overlay : null
     property bool built: false
 
     parent: stage
@@ -88,6 +90,9 @@ Item {
                     highlightMoveDuration: 0
                     boundsBehavior: Flickable.StopAtBounds
                     keyNavigationEnabled: false
+                    // a file folded or shown again: the current row is a usage still
+                    onCountChanged: if (count > 0 && (currentIndex < 0 || currentIndex >= count || root.state.items[currentIndex].header))
+                                        currentIndex = card.usageRow(0, 1)
                     ScrollBar.vertical: ScrollBar { }
                     Keys.onUpPressed: card.step(-1)
                     Keys.onDownPressed: card.step(1)
@@ -106,10 +111,19 @@ Item {
                         color: header ? "transparent"
                              : index === list.currentIndex ? Theme.colors.accent_tint
                              : usageMouse.containsMouse ? Theme.tint(Theme.colors.text, Theme.layer.hover) : "transparent"
-                        Label {
+                        Icon {
+                            id: chevron
                             visible: usage.header
                             x: Theme.space.xs
-                            width: parent.width - 2 * Theme.space.xs
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: usage.header && usage.modelData.folded ? "chevron-right" : "chevron-down"
+                            size: Theme.iconSize.small
+                            color: Theme.colors.text_muted
+                        }
+                        Label {
+                            visible: usage.header
+                            x: chevron.x + chevron.width + Theme.space.xs
+                            width: parent.width - x - Theme.space.xs
                             anchors.verticalCenter: parent.verticalCenter
                             text: usage.modelData.text
                             color: Theme.colors.text_muted
@@ -131,10 +145,9 @@ Item {
                         MouseArea {
                             id: usageMouse
                             anchors.fill: parent
-                            enabled: !usage.header
                             hoverEnabled: true
-                            onEntered: list.currentIndex = usage.index
-                            onClicked: root.code.chooseUsage(usage.modelData.index)
+                            onEntered: if (!usage.header) list.currentIndex = usage.index
+                            onClicked: usage.header ? root.code.toggleUsagesFile(usage.index) : root.code.chooseUsage(usage.modelData.index)
                         }
                     }
                 }

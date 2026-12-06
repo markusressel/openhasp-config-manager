@@ -142,6 +142,7 @@ TextField {
                                 Label {
                                     required property var modelData
                                     text: modelData.text
+                                    textFormat: Text.PlainText
                                     font.family: Theme.codeFont
                                     font.bold: modelData.matched
                                     color: modelData.matched ? Theme.colors.warning : Theme.colors.text
@@ -149,7 +150,9 @@ TextField {
                             }
                         }
                         Label {
+                            // the value as it is written, also when it looks like markup
                             text: "= " + suggestion.modelData.value
+                            textFormat: Text.PlainText
                             color: Theme.colors.text_muted
                             elide: Text.ElideRight
                         }

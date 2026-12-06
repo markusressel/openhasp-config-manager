@@ -1,6 +1,6 @@
 // The object types that can be added to the page (the widget window's `OpenHASPWidgetPicker`), in Edit mode at the left
 // of the preview: a button per type with its title and description, or only its icon while `compact`. The list scrolls
-// where it is taller than the preview.
+// where it is taller than the preview; its scroll bar covers no button.
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
@@ -23,7 +23,10 @@ Item {
         }
         return widest
     }
-    implicitWidth: Math.ceil(widest + 2 * Theme.space.s)
+    // the room at the right of the buttons: the margin, or the scroll bar (as wide as when it is used) where the list scrolls
+    readonly property real barRoom: list.contentHeight > list.height
+        ? Math.max(Theme.space.s, Theme.size.scrollBarActive + 2 * Theme.space.xxs) : Theme.space.s
+    implicitWidth: Math.ceil(widest + Theme.space.s + barRoom)
 
     Label {
         id: heading
@@ -46,7 +49,7 @@ Item {
         Column {
             id: column
             x: Theme.space.s
-            width: list.width - 2 * Theme.space.s
+            width: list.width - Theme.space.s - picker.barRoom
             spacing: Theme.space.xxs
 
             Repeater {

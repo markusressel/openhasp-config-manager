@@ -1437,7 +1437,8 @@ class FileEditor(QObject):
             "y": round(area.top()),
             "height": round(area.height()),
             "issues": [
-                {"severity": "error" if severity == Severity.ERROR else "warning", "text": message}
+                # a hint (an unused variable) is no warning: the card shows it muted, as the widget editor
+                {"severity": Severity(severity).value, "text": message}
                 for severity, message in content.issues
             ],
             "help": _help_dict(content.help),

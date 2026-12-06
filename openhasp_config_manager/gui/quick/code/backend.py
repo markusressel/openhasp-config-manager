@@ -129,6 +129,9 @@ class CodeBackend(PartBackend):
         self._find = _no_find()
         self._usages = _no_usages()
         self._usage_list: List[Usage] = []
+        # every row of the list of usages, and the files whose usages are folded away
+        self._usage_rows_all: List[Dict[str, Any]] = []
+        self._usage_folded: Set[str] = set()
         self._rendered: Dict[str, Any] = {"text": "", "placeholder": "Open a file to see it rendered.", "outOfDate": False}
         self._rendered_selected: List[int] = []
         self._rendered_scroll = False
@@ -878,12 +881,14 @@ class CodeBackend(PartBackend):
         elif len(usages) == 1:
             self._open_usage(usages[0])
         else:
+            self._usage_rows_all = self._usage_rows(usages)
+            self._usage_folded = set()
             self._usages = {
                 "shown": True,
                 "title": f"Usages of {name}",
                 "x": round(x),
                 "y": round(y),
-                "items": self._usage_rows(usages),
+                "items": self._usage_rows_all,
             }
             self.usagesChanged.emit()
 
@@ -904,7 +909,7 @@ class CodeBackend(PartBackend):
             language = language_of(path)
             rows.append(
                 {"header": True, "index": -1, "text": f"{self._relative(path)}  ({len(in_file)})", "code": "",
-                 "preview": "", "previewLine": 0, "firstLine": 0}
+                 "preview": "", "previewLine": 0, "firstLine": 0, "file": str(path), "folded": False}
             )
             for usage in in_file:
                 line = lines[usage.line - 1] if 0 < usage.line <= len(lines) else ""
@@ -918,10 +923,27 @@ class CodeBackend(PartBackend):
                         "preview": preview_html(preview, language, colors),
                         "previewLine": preview.index,
                         "firstLine": preview.first_line,
+                        "file": str(path),
                     }
                 )
                 self._usage_list.append(usage)
         return rows
+
+    @pyqtSlot(int)
+    def toggleUsagesFile(self, row: int):
+        """A click on the row of a file folds its usages away, or shows them again (activating a file in the widget window)."""
+        items = self._usages["items"]
+        if not 0 <= row < len(items) or not items[row]["header"]:
+            return
+        self._usage_folded ^= {items[row]["file"]}
+        folded = self._usage_folded
+        shown = [
+            {**item, "folded": item["file"] in folded} if item["header"] else item
+            for item in self._usage_rows_all
+            if item["header"] or item["file"] not in folded
+        ]
+        self._usages = {**self._usages, "items": shown}
+        self.usagesChanged.emit()
 
     @pyqtSlot(int)
     def chooseUsage(self, index: int):
@@ -936,6 +958,7 @@ class CodeBackend(PartBackend):
         if self._usages["shown"]:
             self._usages = _no_usages()
             self._usage_list = []
+            self._usage_rows_all = []
             self.usagesChanged.emit()
             if self._current is not None:
                 self.focusRequested.emit(str(self._current))

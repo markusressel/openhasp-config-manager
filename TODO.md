@@ -16,20 +16,17 @@ Open work and known issues. Done items are removed; the git history has them.
   - dragging text doesn't scroll when the mouse reaches the edge of the view, and a double click on the selection may not
     select the word under it (the press goes to the drag of `FileEditorView.qml`, not to the TextEdit).
 - [ ] Saving a file in the Qt Quick code editor without an open device tab reloads the whole config (`tab_loading.py`).
+- [ ] Qt Quick, a 900 x 600 window with the Properties open and a 1.5 times larger font: the actions of the plate above
+  the preview show only their icons (and "Live"), but the close button of the device tab is still cut off by about 11 px.
+  An unlabeled Live preview switch would make room (`TabsBar.qml`, `flows/narrow_window_test.py`).
+- [ ] Qt Quick has no floating tool windows (deferred to Phase 5, `docs/qt-quick-phase-1b.md`): the widget window's
+  `tool_window_rails_test.py::test_a_floating_view_keeps_its_place_open` has no Quick test until they exist.
 - [ ] Flaky: `tests/gui/quick/devices/logs_test.py::TestView::test_screenshot` was seen failing in full runs (cause unknown,
   not reproduced with induced pauses of 600 ms or shuffled orders). Note the error when it fails again.
 
 - [ ] Qt Quick window starts 40-60 ms later than the widget window (0.67 s against 0.61-0.63 s warm on the test config,
   offscreen): the QML of the window (130 ms, against 90-100 ms of the widget window) and its first frame,
   `docs/qt-quick-migration.md` (Log, Phase 3 and its review).
-- [ ] Widget window tests that no quick test covers yet (Phase 4 deletes them), from the review of Phase 3 A: the page
-  indicator (`view_test.py`: segments, a click on a segment or its gap, Prev changing the page after the click), touches
-  forgotten when Edit turns on and kept over a page switch, the problems panel of the preview and the red stripes outside
-  the screen, removing an object while its file is highlighted, the refusals of the actions for an included object
-  outside part mode, Live preview sending the included objects on turn-on and deleting removed instances, the hints of
-  unused variables hidden while the text differs, Ctrl+click on a key with one usage or none and on a variable (its
-  definition), `variables_of_file` completion, the empty rendered view of a file without objects, back/forward without
-  history, the zoom slider following zoom changes, Reset hidden in Edit mode.
 
 ## 2. Editor
 
