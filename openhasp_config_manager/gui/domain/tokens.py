@@ -128,6 +128,7 @@ class Size:
     """The width of a text field that has no width of its layout."""
     TEXT_AREA_WIDTH = 200
     COMBO_BOX_WIDTH = 140
+    SPIN_BOX_WIDTH = 120
     MENU_WIDTH = 200
     """The narrowest a menu (and its items) gets."""
     ITEM_WIDTH = 100

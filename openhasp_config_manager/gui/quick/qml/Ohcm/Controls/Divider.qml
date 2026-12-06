@@ -4,9 +4,9 @@ import Ohcm
 
 Rectangle {
     property bool vertical: false
-    implicitWidth: 1
-    implicitHeight: 1
-    width: vertical ? 1 : parent ? parent.width : 1
-    height: vertical ? parent ? parent.height : 1 : 1
+    implicitWidth: Theme.borderWidth
+    implicitHeight: Theme.borderWidth
+    width: vertical ? Theme.borderWidth : parent ? parent.width : Theme.borderWidth
+    height: vertical ? parent ? parent.height : Theme.borderWidth : Theme.borderWidth
     color: Theme.colors.border
 }

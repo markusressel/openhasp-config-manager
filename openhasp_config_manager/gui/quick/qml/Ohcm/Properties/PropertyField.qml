@@ -105,10 +105,35 @@ Item {
                 to: field.row.maximum
                 enabled: field.row.enabled
                 problem: field.row.error !== ""
+                // what is typed applies at once, as in the widget window (Live preview shows it on the plate while
+                // typing); the keystrokes of a field are one undo step (the inspector's `merge_key`)
+                live: true
+                // the number before the typing started, which Esc goes back to
+                property int before: 0
+                property bool typing: false
                 onNumberChanged: if (value !== number) value = number
                 Component.onCompleted: value = number
-                onValueModified: field.inspector.setValue(field.row.name, value)
+                onActiveFocusChanged: if (!activeFocus) typing = false
+                function apply() {
+                    if (value === number) return
+                    if (!typing) {
+                        typing = true
+                        before = number
+                    }
+                    field.inspector.setValue(field.row.name, value)
+                }
+                // the buttons, the arrow keys, the wheel
+                onValueModified: apply()
+                // typing (`live` changes the value, without `valueModified`)
+                onValueChanged: if (contentItem.activeFocus) apply()
                 Keys.onEscapePressed: event => {
+                    if (typing && before !== number) {
+                        typing = false
+                        // the value follows the number of the draft
+                        field.inspector.setValue(field.row.name, before)
+                        return
+                    }
+                    typing = false
                     if (value === number) { event.accepted = false; return }
                     value = number
                     field.inspector.revertField(field.row.name)

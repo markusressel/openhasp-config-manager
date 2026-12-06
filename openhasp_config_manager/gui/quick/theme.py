@@ -177,6 +177,7 @@ class Theme(QObject):
             "fieldWidth": Size.FIELD_WIDTH,
             "textAreaWidth": Size.TEXT_AREA_WIDTH,
             "comboBoxWidth": Size.COMBO_BOX_WIDTH,
+            "spinBoxWidth": Size.SPIN_BOX_WIDTH,
             "menuWidth": Size.MENU_WIDTH,
             "itemWidth": Size.ITEM_WIDTH,
             "popoverWidth": Size.POPOVER_WIDTH,

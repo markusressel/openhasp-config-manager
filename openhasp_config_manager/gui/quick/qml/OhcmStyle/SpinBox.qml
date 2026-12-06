@@ -70,7 +70,7 @@ T.SpinBox {
     }
 
     background: FieldFrame {
-        implicitWidth: 120
+        implicitWidth: Theme.size.spinBoxWidth
         implicitHeight: Theme.controlHeight
         problem: control.problem
         focused: control.activeFocus
