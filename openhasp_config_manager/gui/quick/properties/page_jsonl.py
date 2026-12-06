@@ -103,6 +103,12 @@ class PageJsonl(QObject):
 
     def _update_marks(self, *_):
         editor = self.editor
+        page_objects = editor.page_objects if editor.session is not None else []
+        shown = {id(obj) for obj in page_objects}
+        if len(page_objects) != len(self._objects) or any(id(obj) not in shown for obj in self._objects):
+            # the page changed and says so after the selection (e.g. objects were removed): the lines first
+            self._update_objects()
+            return
         rows = []
         first = -1
         for index, obj in enumerate(self._objects):

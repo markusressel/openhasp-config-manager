@@ -41,6 +41,7 @@ Item {
     component NameLabel: Label {
         id: name
         property string helpKey: ""
+        objectName: "name"
         width: line.labelWidth
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft

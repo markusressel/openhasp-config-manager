@@ -43,13 +43,17 @@ Popup {
         content = inspector.help(key)
         if (!content.shown) return
         label = item
-        const where = item.mapToItem(parent, 0, 0)
-        // above the name, below it if there is no room
-        x = Math.round(Math.max(Theme.space.s, Math.min(where.x, parent.width - width - Theme.space.s)))
-        const above = where.y - implicitHeight - Theme.space.xs
-        y = Math.round(above >= Theme.space.s ? above : where.y + item.height + Theme.space.xs)
+        const at = item.mapToItem(parent, 0, 0)
+        where = Qt.rect(at.x, at.y, item.width, item.height)
         open()
     }
+
+    // The name the card is for, in the overlay, taken when it shows. The card goes above it, below it if there is no
+    // room: a binding, since the height of the card is known only once its layout has the new content.
+    property rect where: Qt.rect(0, 0, 0, 0)
+    readonly property real above: where.y - height - Theme.space.xs
+    x: Math.round(Math.max(Theme.space.s, Math.min(where.x, (parent ? parent.width : 0) - width - Theme.space.s)))
+    y: Math.round(above >= Theme.space.s ? above : where.y + where.height + Theme.space.xs)
 
     Timer {
         id: delay
@@ -162,7 +166,8 @@ Popup {
         Label {
             objectName: "helpCard_link"
             visible: card.content.url !== ""
-            textFormat: Text.RichText
+            // linkColor works for StyledText only
+            textFormat: Text.StyledText
             text: "<a href=\"" + card.content.url + "\">View in the openHASP docs</a>"
             font.pointSize: Theme.fontSize.caption
             onLinkActivated: link => Qt.openUrlExternally(link)

@@ -53,8 +53,15 @@ TextField {
         objectName: "suggestions"
         property var rows: []
         parent: edit
+        // where the field is in the window, taken when the list opens: the list stays inside the window
+        property point at: Qt.point(0, 0)
+        readonly property real room: stage ? stage.width - at.x - Theme.space.s : width
+        readonly property Item stage: Overlay.overlay
+        onAboutToShow: at = edit.mapToItem(stage, 0, 0)
         y: edit.height + Theme.space.xxs
-        width: Math.max(edit.width, Theme.size.dialogWidth - 2 * Theme.space.l)
+        width: Math.round(Math.max(edit.width, Math.min(Theme.size.dialogWidth - 2 * Theme.space.l,
+                                                        (stage ? stage.width : 0) - 2 * Theme.space.s)))
+        x: Math.round(Math.min(0, room - width))
         height: Math.min(view.contentHeight, 8 * Theme.controlHeight) + topPadding + bottomPadding
         padding: Theme.space.xxs
         focus: false
