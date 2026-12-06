@@ -1,12 +1,9 @@
-"""
-Tests of `projection.py`. Run from the repository root: `.venv/bin/pytest spikes/qml_code_editor/folding/projection_test.py`
-(pytest puts this folder on the path, there is no `__init__.py`).
-"""
+"""Folding as a projection of a file (`gui/domain/source/folding.py`, Spike 2 of the move to Qt Quick)."""
 
 import random
 
 import pytest
-from projection import PLACEHOLDER, Change, FoldedText, apply
+from openhasp_config_manager.gui.domain.source.folding import PLACEHOLDER, Change, FoldedText, apply
 
 TEXT = '{\n  "id": 1,\n  "x": 2\n}\n{\n  "id": 2\n}\n'
 #       0  1           12        21 22 24        35 37
@@ -240,6 +237,34 @@ def test_undo_of_removing_a_fold_brings_its_text_back_unfolded():
     assert text.text == TEXT
 
 
+def test_amending_the_last_step_keeps_one_step_and_a_step_back_to_the_start_goes():
+    # the changes of a color picker while it is open: one step to undo
+    text = FoldedText('{"c": "#000000"}')
+    text.break_merge()
+    text.edit_file(6, 9, '"#FF0000"')
+    text.edit_file(6, 9, '"#00FF00"', amend=True)
+    assert text.text == '{"c": "#00FF00"}'
+    text.undo()
+    assert text.text == '{"c": "#000000"}' and not text.can_undo
+    text.redo()
+    assert text.text == '{"c": "#00FF00"}'
+
+    # back to the color it started with: no step is left
+    text = FoldedText('{"c": "#000000"}')
+    text.edit_file(6, 9, '"#FF0000"')
+    text.edit_file(6, 9, '"#000000"', amend=True)
+    assert text.text == '{"c": "#000000"}' and not text.can_undo
+
+
+def test_the_placeholder_of_a_character():
+    text = folded(0)
+    start, _ = obj(TEXT, 0)
+    assert text.placeholder_of_char(start - 1) is None
+    assert text.placeholder_of_char(start) is text.folds[0]
+    assert text.placeholder_of_char(start + len(PLACEHOLDER) - 1) is text.folds[0]
+    assert text.placeholder_of_char(start + len(PLACEHOLDER)) is None
+
+
 def test_a_refused_edit_is_no_undo_step():
     text = folded(0)
     start, _ = obj(TEXT, 0)
@@ -284,3 +309,37 @@ def test_random_edits_keep_view_and_file_consistent():
         while text.can_undo:
             text.undo()
         assert text.text == source
+
+
+class TestObjectRanges:
+    def test_the_fold_of_an_object_keeps_its_first_line_and_its_bracket(self):
+        from openhasp_config_manager.gui.domain.source.folding import fold_ranges
+        from openhasp_config_manager.gui.domain.source.structure import TextStructure
+        from openhasp_config_manager.gui.domain.source.syntax import Language
+
+        structure = TextStructure(Language.JSONL)
+        structure.update(TEXT)
+        ranges = fold_ranges(TEXT, structure.foldable())
+        assert list(ranges) == [1, 5]
+        folded = FoldedText(TEXT)
+        folded.fold(*ranges[1])
+        assert folded.view_text() == "{" + PLACEHOLDER + "}\n" + TEXT[TEXT.index("}") + 2 :]
+
+    def test_a_fold_that_is_no_object_anymore_opens(self):
+        folded = folded_objects(0, 1)
+        start, end = obj(TEXT, 1)
+        before = folded.view_text()
+        changes = folded.unfold_stale([(start, end)])
+        assert [fold.start for fold in folded.folds] == [start]
+        check(folded, before, changes)
+
+    def test_folds_at_lines_and_over_ranges(self):
+        folded = folded_objects(0)
+        fold = folded.folds[0]
+        assert folded.fold_at_line(0) is fold and folded.fold_at_line(1) is None
+        assert folded.folds_over(fold.start + 1, fold.start + 1) == [fold]
+        assert folded.folds_over(0, 1) == []
+
+
+def folded_objects(*objects: int) -> FoldedText:
+    return folded(*objects)

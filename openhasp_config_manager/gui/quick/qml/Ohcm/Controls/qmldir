@@ -6,6 +6,7 @@ BannerReveal 1.0 BannerReveal.qml
 Card 1.0 Card.qml
 Chip 1.0 Chip.qml
 ColorFade 1.0 ColorFade.qml
+ColorPicker 1.0 ColorPicker.qml
 Dip 1.0 Dip.qml
 Divider 1.0 Divider.qml
 Dot 1.0 Dot.qml

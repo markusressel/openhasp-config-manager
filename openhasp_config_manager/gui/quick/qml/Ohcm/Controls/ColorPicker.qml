@@ -1,6 +1,7 @@
-// The color picker of a color property, a popover at its swatch: a square of the saturation and the value, a bar of
-// the hue, the color from before and the new one, the channels (A, R, G, B, 0..255) and the text. Every change is
-// `picked` at once (written like the color before it: `inspector.colorText`; with an alpha below 255 as #AARRGGBB);
+// A color picker, a popover at its `anchor` (the swatch of a color property, a color string of the code editor): a square
+// of the saturation and the value, a bar of the hue, the color from before and the new one, the channels (A, R, G, B,
+// 0..255) and the text. `colors` reads and writes color texts (`parseColor`, `colorText`: gui/quick/colors.py). Every
+// change is `picked` at once (written like the color before it, with an alpha below 255 as #AARRGGBB);
 // Enter closes it, Esc goes back to the color from before and closes it. Tab goes through the square, the bar, the
 // channels and the text; the arrow keys move in the square and the bar, and step a channel (Shift: by 16).
 import QtQuick
@@ -11,7 +12,7 @@ import Ohcm.Controls
 
 Popover {
     id: picker
-    required property QtObject inspector
+    required property QtObject colors
     // the text of the field: the color from before when the picker opens
     property string value: ""
     property string before: ""
@@ -33,7 +34,7 @@ Popover {
     closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnPressOutsideParent
 
     function show(text) {
-        const color = inspector.parseColor(text)
+        const color = picker.colors.parseColor(text)
         showRgba(color.red, color.green, color.blue, color.alpha)
     }
 
@@ -64,7 +65,7 @@ Popover {
     }
 
     function pick(values) {
-        const text = inspector.colorText(before, values[1], values[2], values[3], values[0])
+        const text = picker.colors.colorText(before, values[1], values[2], values[3], values[0])
         hex.text = text
         picked(text)
     }
@@ -281,14 +282,14 @@ Popover {
                 ToolTip.text: "#RGB, #RRGGBB or #AARRGGBB"
                 // the picker follows the text while it is a color
                 onTextEdited: {
-                    if (picker.inspector.parseColor(text.trim()).valid) {
+                    if (picker.colors.parseColor(text.trim()).valid) {
                         picker.show(text.trim())
                         picker.picked(text.trim())
                     }
                 }
                 // what is typed and is no color goes: the text shows the color as it is
                 onEditingFinished: {
-                    if (!picker.inspector.parseColor(text.trim()).valid) text = picker.value
+                    if (!picker.colors.parseColor(text.trim()).valid) text = picker.value
                 }
             }
         }
