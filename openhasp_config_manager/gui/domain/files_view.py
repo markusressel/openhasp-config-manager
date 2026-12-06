@@ -533,7 +533,7 @@ def legend_rows() -> List[Dict[str, Any]]:
 
 def blocked_reason(plan: FilePlan, draft_dirty: Iterable[Path], editor_dirty: Iterable[Path]) -> Optional[str]:
     """
-    :param draft_dirty: the files with unsaved changes of the draft (of any device)
+    :param draft_dirty: the files the drafts with unsaved changes show (of any device), not only the changed ones
     :param editor_dirty: the files with unsaved changes of the text editor
     :return: why the plan can't be carried out now: unsaved changes in the files it changes, None if it can
     """

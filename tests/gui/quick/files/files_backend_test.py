@@ -265,6 +265,26 @@ class TestOperations:
         assert dialogs.asked[-1][1].startswith("The draft has unsaved changes")
         assert (device / "editor.jsonl").is_file()
 
+    def test_a_draft_with_changes_blocks_changes_of_its_other_files_too(self, app, cfg_root, dialogs):
+        # GIVEN: a second page file, and changes of the draft only in editor.jsonl
+        device = cfg_root / DEVICE_DIR
+        other = device / "other.jsonl"
+        other.write_text('{"page": 1, "id": 3, "obj": "label"}\n')
+        (device / "boot.cmd").write_text("run L:/editor.jsonl\nrun L:/other.jsonl\n")
+        app.tabs.reload_files({other})
+        session = app.tabs.session
+        editor_file = next(component for component in session.components if component.path.name == "editor.jsonl")
+        session.set_source_value(session.working_objects[editor_file.key][0], "x", 20)
+        dialogs.texts = ["more.jsonl"]
+        dialogs.answers = ["confirm"]
+
+        # WHEN: the file without changes is renamed
+        app.files.rename(str(other))
+
+        # THEN: the draft couldn't follow it (it keeps its changes), so it is refused
+        assert dialogs.asked[-1][1] == "The draft has unsaved changes in files this changes. Save or revert the draft first."
+        assert other.is_file() and not (device / "more.jsonl").exists()
+
     def test_a_refused_operation_says_why_and_opens_the_line_to_change(self, app, cfg_root, dialogs):
         device = cfg_root / DEVICE_DIR
         dialogs.answers = ["open:0"]

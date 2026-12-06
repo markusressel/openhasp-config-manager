@@ -11,7 +11,7 @@ meanwhile (a tab closed, a file saved), and what was possible may not be anymore
 import logging
 from html import escape
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Optional
+from typing import TYPE_CHECKING, Callable, List, Optional
 
 from PyQt6.QtCore import QFile, QUrl
 from PyQt6.QtGui import QDesktopServices
@@ -218,11 +218,26 @@ class FileActions:
         except FileOperationError as ex:
             self._refuse(title, ex)
             return None
-        blocked = blocked_reason(plan, self._app.drafts.config_draft.dirty_paths, self._app.code.dirty_files())
+        blocked = blocked_reason(plan, self._draft_files_with_changes(), self._app.code.dirty_files())
         if blocked is not None:
             self._app.asker.tell(plan.description, blocked)
             return None
         return plan
+
+    def _draft_files_with_changes(self) -> List[Path]:
+        """
+        The files the drafts with unsaved changes show (of every device, and the parts on their own), not only the files
+        that changed: such a draft can't follow a change of any of its files (the pages offer *Reload from disk* instead),
+        and a file it keeps as it was would undo the change when it is saved.
+        """
+        tabs = self._app.tabs
+        sessions = [*self._app.drafts.sessions.values(), *(tab.focus.session for tab in tabs.tabs if tab.is_part and tab.alone)]
+        paths = []
+        for session in sessions:
+            if session.is_dirty:
+                paths += [component.path for component in session.components]
+                paths += [Path(key) for key in session.part_keys]
+        return paths
 
     def _refuse(self, title: str, error: FileOperationError):
         """Say why an operation is not possible, with a button for each file to change first: it opens at its line."""
