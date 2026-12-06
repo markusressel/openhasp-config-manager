@@ -389,4 +389,5 @@ About 4.9k lines of Python, 1.5k of QML, 3.3k of tests (ported).
 - `QSettings` keys for layout and geometry are shared with the widget window during the move (same model, accepted).
 - Phase 2 conflicts are prevented only if 1b registers every backend, QML module, menu entry and view beforehand.
 - Spike 3's to-dos (sizes read when a handle is let go, rails as `KeyedListModel`, `open_view`) belong to step 7. Floating
-  windows are Phase 5.
+  windows are Phase 5. *As built* (after Phase 4a, branch `qt-quick/floating-tool-windows`): `ToolFloatingWindow`, see the
+  Log of `docs/qt-quick-migration.md`.
