@@ -20,20 +20,23 @@ Menu {
         return false
     }
 
+    // with its own `commands`, not the menu's: the items made when the menu first opened outlive it by a moment at the
+    // end, in which their bindings would read the menu that is gone
     component EntryItem: MenuItem {
         required property var entry
+        required property QtObject commands
         objectName: "menu_" + entry.id
         text: entry.label
         description: entry.description
         shortcutText: entry.shortcut
         checkable: entry.checkable
-        checked: entry.checkable && menu.commands.checkedMap[entry.id]
-        enabled: menu.commands.enabledMap[entry.id]
+        checked: entry.checkable && commands.checkedMap[entry.id]
+        enabled: commands.enabledMap[entry.id]
         // A checkable item flips `checked` by itself when it is triggered, which breaks the binding above. The
         // commands say if the entry is on, so the binding is made again.
         onTriggered: {
-            if (entry.checkable) checked = Qt.binding(() => entry.checkable && menu.commands.checkedMap[entry.id])
-            menu.commands.trigger(entry.id)
+            if (entry.checkable) checked = Qt.binding(() => entry.checkable && commands.checkedMap[entry.id])
+            commands.trigger(entry.id)
         }
     }
 
@@ -42,7 +45,12 @@ Menu {
     // collector of JavaScript would take them, so `made` holds them.
     property var made: []
 
-    Component.onCompleted: {
+    // made when the menu first opens: the window shows its first frame sooner
+    property bool populated: false
+    onAboutToShow: populate()
+    function populate() {
+        if (populated) return
+        populated = true
         const submenu = Qt.createComponent("AppMenu.qml")
         for (const entry of entries) {
             if (entry.id === "-")
@@ -53,7 +61,7 @@ Menu {
                 menu.addMenu(sub)
             }
             else
-                menu.addItem(keep(item.createObject(null, {entry: entry})))
+                menu.addItem(keep(item.createObject(null, {entry: entry, commands: menu.commands})))
         }
     }
 

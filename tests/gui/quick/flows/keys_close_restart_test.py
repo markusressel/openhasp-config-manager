@@ -5,7 +5,7 @@ the open files, the layout, the theme). The widget window checks the same in `ma
 `source_editor_window_test.py` and `tool_window_rails_test.py`.
 """
 
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QObject, QSettings, Qt
 
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick.app import close_window
@@ -163,3 +163,34 @@ def test_tabs_files_layout_and_theme_come_back_after_a_restart(make_window, cfg_
     again.app.commands.trigger("theme.dark")
     assert again.app.shell.theme.mode == str(ThemeMode.DARK)
     again.grab(shot("restarted_dark"))
+
+
+def _entries(ui, menu: str) -> int:
+    """:return: how many entries the menu has made"""
+    title = ui.item(f"menubar_{menu}")
+    found = title.findChild(QObject, f"menu_{menu}")
+    assert found is not None
+    return found.property("count")
+
+
+def test_the_menus_are_made_when_they_first_open_and_end_with_the_window_without_a_warning(ui):
+    # THEN: nothing of a menu is made before it opens (the first frame comes sooner)
+    assert {menu["id"]: _entries(ui, menu["id"]) for menu in ui.app.commands.menus} == {
+        menu["id"]: 0 for menu in ui.app.commands.menus
+    }
+
+    # WHEN: every menu opened once, and an entry checked from the menu
+    for menu in ui.app.commands.menus:
+        ui.click(f"menubar_{menu['id']}")
+        assert _entries(ui, menu["id"]) > 0
+        ui.key(Qt.Key.Key_Escape)
+    ui.click("menubar_edit")
+    ui.click("menu_edit_mode")
+
+    # THEN: the entries follow the commands
+    assert ui.app.commands.checkedMap["edit_mode"]
+    ui.click("menubar_edit")
+    assert ui.item("menu_edit_mode").property("checked") is True
+    ui.key(Qt.Key.Key_Escape)
+    # and the window closes without a warning of QML (the fixture fails the test on one): an entry made on first open
+    # outlives its menu by a moment
