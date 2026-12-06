@@ -400,6 +400,21 @@ class TestOverlays:
         ui.click(edit, at=edit.mapFromScene(QPointF(point(4, 0))))
         assert editor.selection == (4, 4)
 
+    def test_dragging_the_selection_out_of_the_text_moves_nothing(self, ui, page):
+        editor = _open(ui, page, 1)
+        editor.set_selection(2, 6)
+        ui.settle()
+        edit = ui.item("textEdit")
+        rect = editor.view.rectangle(3)
+        start = edit.mapToScene(QPointF(rect.left() + 2, rect.center().y())).toPoint()
+
+        # WHEN: it is dropped on the left edge of the window (another view), and below the text (the bar of the window)
+        ui.drag(start, QPoint(2, start.y()))
+        ui.drag(start, QPoint(start.x(), ui.window.height() - 2))
+
+        # THEN: the text stays as it was
+        assert editor.text == PAGE
+
     def test_the_card_of_the_hover_shows_above_the_property(self, ui, page):
         from PyQt6.QtCore import QPointF
         from PyQt6.QtTest import QTest

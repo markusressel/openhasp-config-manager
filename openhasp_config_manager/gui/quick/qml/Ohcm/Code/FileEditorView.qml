@@ -294,7 +294,14 @@ FocusScope {
                 property bool dragging: false
                 property point start
                 property rect caret
-                cursorShape: dragging ? Qt.DragMoveCursor : view.editor.overLink ? Qt.PointingHandCursor : Qt.IBeamCursor
+                // whether the mouse is over the text that shows: a drop elsewhere (the gutter, another view, outside the
+                // window) moves nothing, as a drop of the widget editor onto no target
+                property bool overText: false
+                function shows(mouse) {
+                    const at = mapToItem(flick, mouse.x, mouse.y)
+                    return at.x >= 0 && at.y >= 0 && at.x < flick.width && at.y < flick.height
+                }
+                cursorShape: dragging ? (overText ? Qt.DragMoveCursor : Qt.ForbiddenCursor) : view.editor.overLink ? Qt.PointingHandCursor : Qt.IBeamCursor
                 onPressed: mouse => {
                     mouse.accepted = mouse.button === Qt.LeftButton
                         && (mouse.modifiers & ~Qt.ControlModifier) === 0
@@ -309,12 +316,14 @@ FocusScope {
                     if (!dragging && Math.hypot(mouse.x - start.x, mouse.y - start.y) < Application.styleHints.startDragDistance)
                         return
                     dragging = true
+                    overText = shows(mouse)
                     caret = view.editor.dropCaret(mouse.x, mouse.y)
                 }
                 onReleased: mouse => {
-                    if (dragging)
-                        view.editor.dropSelection(mouse.x, mouse.y, (mouse.modifiers & Qt.ControlModifier) !== 0)
-                    else if (mouse.modifiers & Qt.ControlModifier)
+                    if (dragging) {
+                        if (shows(mouse))
+                            view.editor.dropSelection(mouse.x, mouse.y, (mouse.modifiers & Qt.ControlModifier) !== 0)
+                    } else if (mouse.modifiers & Qt.ControlModifier)
                         view.editor.ctrlClicked(mouse.x, mouse.y)
                     else
                         view.editor.placeCursor(mouse.x, mouse.y)
@@ -323,7 +332,7 @@ FocusScope {
                 onCanceled: dragging = false
                 Rectangle {
                     objectName: "dropCaret"
-                    visible: textDrag.dragging
+                    visible: textDrag.dragging && textDrag.overText
                     x: textDrag.caret.x
                     y: textDrag.caret.y
                     width: Math.max(2, textDrag.caret.width)
