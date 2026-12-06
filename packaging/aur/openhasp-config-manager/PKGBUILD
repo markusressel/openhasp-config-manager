@@ -24,7 +24,7 @@ depends=("python>=${_python}" "python<3.15" 'python-aiohttp' 'python-click' 'pyt
          'python-yaml' 'python-yarl')
 makedepends=('python-build' 'python-installer' 'python-poetry-core' 'python-wheel' 'python-setuptools')
 # check() checks the versions of the GUI's dependencies too
-checkdepends=('python-packaging' 'python-pfzy' 'python-pyqt6' 'python-qtawesome' 'python-qtpy' 'python-watchdog')
+checkdepends=('python-packaging' 'python-pfzy' 'python-pyqt6' 'python-qtawesome' 'python-watchdog')
 
 # not in the Arch Linux repositories: the versions of poetry.lock (CI checks that they match)
 _aiomqtt=2.5.1
@@ -32,7 +32,6 @@ _py_range_parse=1.0.6
 _telnetlib3=5.0.3
 _temppathlib=1.2.0
 # the GUI's
-_qt_themes=0.4.1
 _segno=1.6.6
 
 _pypi=https://files.pythonhosted.org/packages
@@ -41,12 +40,10 @@ source=("${pkgbase}-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz"
         "${_pypi}/py3/p/py-range-parse/py_range_parse-${_py_range_parse}-py3-none-any.whl"
         "${_pypi}/py3/t/telnetlib3/telnetlib3-${_telnetlib3}-py3-none-any.whl"
         "${_pypi}/source/t/temppathlib/temppathlib-${_temppathlib}.tar.gz"
-        "${_pypi}/py3/q/qt-themes/qt_themes-${_qt_themes}-py3-none-any.whl"
         "${_pypi}/py3/s/segno/segno-${_segno}-py3-none-any.whl")
 noextract=("aiomqtt-${_aiomqtt}-py3-none-any.whl"
            "py_range_parse-${_py_range_parse}-py3-none-any.whl"
            "telnetlib3-${_telnetlib3}-py3-none-any.whl"
-           "qt_themes-${_qt_themes}-py3-none-any.whl"
            "segno-${_segno}-py3-none-any.whl")
 # the first one (the release) is filled in by publish.sh
 sha256sums=('SKIP'
@@ -54,7 +51,6 @@ sha256sums=('SKIP'
             'fe11726763a58b0fc376525440bc3bb07d39b4c1ee84809ad12b2f719f461ca5'
             'e9a79de5c1b51145c080f566c5eca9dce1c8826595e1ef09b5569635376bd614'
             '993356dce9544b432a6202227640fc8b5aced3fbd828dff0f5d5ebaac2330f58'
-            '5e77c8c3e7d04f9fd77b39e7434f14e72f378ec8fa1580b3021f9dcbb54e2979'
             '28c7d081ed0cf935e0411293a465efd4d500704072cdb039778a2ab8736190c7')
 
 _env=/usr/lib/openhasp-config-manager
@@ -156,15 +152,14 @@ package_openhasp-config-manager-gui() {
 	pkgdesc="The GUI of openhasp-config-manager: a page editor with a preview of the plates"
 	# its code is part of openhasp-config-manager; not "=${pkgver}": an AUR helper may install openhasp-config-manager
 	# first, which must not break this package
-	# qt6-declarative: Qt Quick, tk: the splash screen (Python's tkinter), which shows before Qt is loaded,
-	# python-qtpy: qt-themes uses it
+	# qt6-declarative: Qt Quick, tk: the splash screen (Python's tkinter), which shows before Qt is loaded
 	depends=("openhasp-config-manager>=${pkgver}" "python>=${_python}" "python<3.15" 'python-pyqt6' 'qt6-base'
-	         'qt6-declarative' 'tk' 'hicolor-icon-theme' 'python-pfzy' 'python-qtawesome' 'python-qtpy'
+	         'qt6-declarative' 'tk' 'hicolor-icon-theme' 'python-pfzy' 'python-qtawesome'
 	         'python-watchdog')
-	license+=('MIT' 'BSD-3-Clause')
+	license+=('BSD-3-Clause')
 
-	_install "${srcdir}/qt_themes-${_qt_themes}-py3-none-any.whl" "${srcdir}/segno-${_segno}-py3-none-any.whl"
-	_install_licenses qt_themes segno
+	_install "${srcdir}/segno-${_segno}-py3-none-any.whl"
+	_install_licenses segno
 	# segno's command line tool and its man page: not needed by the GUI
 	rm -r "${pkgdir}${_env}/bin" "${pkgdir}${_env}/share"
 

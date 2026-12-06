@@ -60,7 +60,7 @@ jobs:
           su builder -c "cd /tmp && openhasp-config-manager --version"
           su builder -c "cd /tmp && openhasp-config-manager check -c '${GITHUB_WORKSPACE}/tests/_test_cfg_root'"
           # the GUI: its modules load with the packages of Arch Linux and the ones from PyPI
-          su builder -c "/usr/lib/openhasp-config-manager/bin/python -I -c 'import PyQt6.QtQuick, qt_themes, segno, openhasp_config_manager.cli.gui'"
+          su builder -c "/usr/lib/openhasp-config-manager/bin/python -I -c 'import PyQt6.QtQuick, segno, openhasp_config_manager.cli.gui'"
           test -f /usr/share/applications/openhasp-config-manager.desktop
           test -f /usr/share/icons/hicolor/scalable/apps/openhasp-config-manager.svg
       - name: namcap (for information)
