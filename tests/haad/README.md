@@ -4,7 +4,7 @@
 haad's uv environment (`../haad`, checked out next to this repository), with at least 90 % line and branch coverage:
 
 ```shell
-make test-haad
+just test-haad
 ```
 
 - `fakes.py`: `FakePlate`, the device side of a plate. The real `OpenHaspClient`, `MqttClient` and `WebserviceClient` are used, only

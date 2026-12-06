@@ -7,7 +7,7 @@ that updates its test on purpose.
 ## Test environment
 
 1. **Where the haad tests run.** `tests/haad/` needs haad (Python 3.14), which is not installed as a package in its own uv environment
-   (no `[build-system]`). The tests run in haad's environment with `PYTHONPATH=../haad` (`make test-haad`). Poetry is not involved,
+   (no `[build-system]`). The tests run in haad's environment with `PYTHONPATH=../haad` (`just test-haad`). Poetry is not involved,
    so the circular editable dependency (haad -> openhasp-config-manager -> haad) never comes up. Is that good enough, or should
    openhasp-config-manager get its own uv environment with haad as a dev dependency?
 2. **`tests/ad/`** imports `openhasp_config_manager.ad`, which needs `appdaemon`, which no environment installs. `tests/conftest.py`

@@ -30,13 +30,13 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 
 | Task                         | Command                                                     |
 |------------------------------|-------------------------------------------------------------|
-| Tests                        | `make test` (= `cd tests && poetry run pytest`, 90 % coverage of `processing/template_rendering.py` required) |
+| Tests                        | `just test` (= `cd tests && poetry run pytest`, 90 % coverage of `processing/template_rendering.py` required) |
 | Single test                  | `cd tests && ../.venv/bin/pytest manager_analyze_test.py -k <name>` |
-| haad integration tests       | `make test-haad` (runs in `../haad`'s uv environment, 90 % coverage required) |
-| Lint (CI runs `ruff check .`) | `make lint`                                                |
+| haad integration tests       | `just test-haad` (runs in `../haad`'s uv environment, 90 % coverage required) |
+| Lint (CI runs `ruff check .`) | `just lint`                                                |
 | Check a config directory     | `.venv/bin/openhasp-config-manager check -c <dir> [--json]` (`check.py`) |
-| Format                       | `make format`                                               |
-| Docker image                 | `make docker-latest`                                        |
+| Format                       | `just format`                                               |
+| Docker image                 | `just docker-latest`                                        |
 
 `codespell` runs in CI; add false positives to `.codespellignore`.
 
@@ -316,7 +316,7 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
   (a test that fails without the fix), file formats and protocols (the state file, what is sent to the plate). Don't write tests
   for thin Qt wiring, layout or wording that a screenshot or a run of the app shows as well; one window test per feature
   (it starts, the main path works) is enough. Prefer a few tests of behaviour over many of single methods.
-- Coverage gates: 90 % of `processing/template_rendering.py` (`make test`, CI) and of `openhasp_config_manager/haad` (`make test-haad`).
+- Coverage gates: 90 % of `processing/template_rendering.py` (`just test`, CI) and of `openhasp_config_manager/haad` (`just test-haad`).
   Nothing else has a gate.
 - `pytest-asyncio` runs in auto mode (`tests/pytest.ini`).
 - `tests/haad` and `tests/ad` are skipped unless haad or AppDaemon are installed (`tests/conftest.py`), `tests/gui` unless the `gui`
