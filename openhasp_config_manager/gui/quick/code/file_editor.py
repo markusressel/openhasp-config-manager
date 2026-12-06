@@ -22,6 +22,7 @@ from PyQt6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, pyqtProperty, pyq
 from PyQt6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor, QTextDocument, QTextOption
 from PyQt6.QtQuick import QQuickItem, QQuickWindow
 
+from openhasp_config_manager.gui.domain.colors import parse_color
 from openhasp_config_manager.gui.domain.problems import Severity
 from openhasp_config_manager.gui.domain.tokens import THEMES, ThemeMode
 from openhasp_config_manager.gui.domain.source import text_edits
@@ -155,6 +156,7 @@ NO_HOVER: Dict[str, Any] = {
     "interactive": True,
 }
 NO_COMPLETION: Dict[str, Any] = {"shown": False, "words": [], "current": 0, "x": 0, "y": 0, "height": 0, "help": _help_dict(None)}
+NO_COLOR_EDIT: Dict[str, Any] = {"shown": False, "x": 0, "y": 0, "width": 0, "height": 0, "text": ""}
 
 
 class FileEditor(QObject):
@@ -182,6 +184,8 @@ class FileEditor(QObject):
     backRequested = pyqtSignal()
     forwardRequested = pyqtSignal()
     editPartRequested = pyqtSignal()
+    # Ctrl+click on a color string: QML opens the color picker at `colorEdit`
+    colorPickerRequested = pyqtSignal()
 
     # for QML
     gutterChanged = pyqtSignal()
@@ -191,6 +195,7 @@ class FileEditor(QObject):
     completionChanged = pyqtSignal()
     linkChanged = pyqtSignal()
     foldableChanged = pyqtSignal()
+    colorEditChanged = pyqtSignal()
 
     def __init__(
         self, buffer: SourceBuffer, language: Language, parent: Optional[QObject] = None, background: Background = at_once
@@ -241,6 +246,9 @@ class FileEditor(QObject):
         self._mouse = QPointF()
         self._completion: Optional[Completion] = None
         self._completion_state: Dict[str, Any] = dict(NO_COMPLETION)
+        # the color string the color picker changes: its range in the file (with its quotes), whether it changed yet
+        self._color_edit: Optional[Tuple[int, int, bool]] = None
+        self._color_state: Dict[str, Any] = dict(NO_COLOR_EDIT)
         self._nudge_window: Optional[QQuickWindow] = None
         self._pending: set = set()
         self._fold_cache: Optional[Tuple[str, Dict[int, Tuple[int, int]]]] = None
@@ -286,6 +294,7 @@ class FileEditor(QObject):
         if text == self.text:
             return
         self.end_flash()
+        self.endColorEdit()
         line, column = self.cursor_line_column
         self.folded.set_text(text)
         self.buffer.set_text(text)
@@ -537,13 +546,16 @@ class FileEditor(QObject):
         cursor.setPosition(min(end, limit), QTextCursor.MoveMode.KeepAnchor)
         return cursor.selectedText().replace(PARAGRAPH, "\n")
 
-    def edit_file(self, edit: Optional[text_edits.TextEdit], merge: bool = False) -> bool:
-        """Make an edit of the file (one step of the undo history), then select what it says. :return: whether it was one"""
+    def edit_file(self, edit: Optional[text_edits.TextEdit], merge: bool = False, amend: bool = False) -> bool:
+        """
+        Make an edit of the file (one step of the undo history), then select what it says. :return: whether it was one
+        :param amend: a change of what the last step wrote, in that step (`FoldedText.edit_file`)
+        """
         if edit is None:
             return False
         if not merge:
             self.folded.break_merge()
-        change = self.folded.edit_file(edit.position, edit.removed, edit.text)
+        change = self.folded.edit_file(edit.position, edit.removed, edit.text, amend=amend)
         self._apply([change])
         self.set_selection(edit.anchor, edit.cursor)
         if not merge:
@@ -1138,7 +1150,11 @@ class FileEditor(QObject):
         """QML: Ctrl+click in the text: follow the reference there. :return: whether there was one"""
         if self.view is None:
             return False
-        found = self.link_at(self._file_position_at(x, y))
+        position = self._file_position_at(x, y)
+        color = self.color_at(position)
+        if color is not None and self.edit_color(*color):
+            return True
+        found = self.link_at(position)
         if found is None:
             return False
         link = found[1]
@@ -1151,6 +1167,69 @@ class FileEditor(QObject):
         else:
             self.linkRequested.emit(link.target)
         return True
+
+    # --- the color picker ---
+
+    def color_at(self, position: int) -> Optional[Tuple[int, int]]:
+        """:return: the range in the file of the color string (with its quotes) at a position of the file"""
+        start = self.text.rfind("\n", 0, position) + 1
+        end = self.text.find("\n", position)
+        line = self.text[start : len(self.text) if end < 0 else end]
+        column = position - start
+        for token in tokenize_line(line, self.language):
+            if token.kind == TokenKind.COLOR and token.start <= column < token.end:
+                return start + token.start, start + token.end
+        return None
+
+    @pyqtProperty("QVariantMap", notify=colorEditChanged)
+    def colorEdit(self) -> Dict[str, Any]:
+        """The color string the picker changes: `shown`, its place (`x`, `y`, `width`, `height`, in the text), `text`."""
+        return self._color_state
+
+    def edit_color(self, start: int, end: int) -> bool:
+        """Open the color picker for the color string (with its quotes) at a range of the file. :return: whether it is one"""
+        text = self.text[start:end]
+        if self.view is None or parse_color(text[1:-1]) is None:
+            return False
+        self.hide_hover()
+        self.hide_completion()
+        self._color_edit = (start, end, False)
+        rects = self._rects(*self.folded.to_view_range(start, end))
+        area = rects[0] if rects else self.view.rectangle(self.folded.to_view(start, -1))
+        self._color_state = {
+            "shown": True,
+            "x": round(area.left()),
+            "y": round(area.top()),
+            "width": max(round(area.width()), 1),
+            "height": round(area.height()),
+            "text": text[1:-1],
+        }
+        self.colorEditChanged.emit()
+        self.colorPickerRequested.emit()
+        return True
+
+    @pyqtSlot(str)
+    def pickColor(self, color: str):
+        """QML: the picker changed the color: it goes into the text, the changes while it is open as one step to undo."""
+        if self._color_edit is None:
+            return
+        start, end, started = self._color_edit
+        quote = self.text[start]
+        new = f"{quote}{color}{quote}"
+        self.edit_file(text_edits.TextEdit(start, end - start, new, start, start), amend=started)
+        self._color_edit = (start, start + len(new), True)
+        self._color_state = {**self._color_state, "text": color}
+        self.colorEditChanged.emit()
+
+    @pyqtSlot()
+    def endColorEdit(self):
+        """QML: the picker closed (or the text was replaced: the picker closes)."""
+        if self._color_edit is None:
+            return
+        self._color_edit = None
+        self.folded.break_merge()
+        self._color_state = dict(NO_COLOR_EDIT)
+        self.colorEditChanged.emit()
 
     # --- the card of the hover ---
 

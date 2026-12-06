@@ -267,6 +267,17 @@ FocusScope {
             }
         }
 
+        // the color string the color picker changes (Ctrl+click): the picker opens at it; the focus it gets back goes to the text
+        Item {
+            id: colorAnchor
+            objectName: "colorAnchor"
+            x: view.editor.colorEdit.x
+            y: view.editor.colorEdit.y
+            width: view.editor.colorEdit.width
+            height: view.editor.colorEdit.height
+            onActiveFocusChanged: if (activeFocus) edit.forceActiveFocus()
+        }
+
         WheelHandler {
             acceptedModifiers: Qt.ControlModifier
             onWheel: event => view.code.zoom(event.angleDelta.y > 0 ? 1 : -1)
@@ -293,6 +304,29 @@ FocusScope {
         editor: view.editor
         textItem: edit
         area: view
+    }
+
+    // made when it first opens
+    Loader {
+        id: colorPicker
+        active: false
+        sourceComponent: ColorPicker {
+            anchor: colorAnchor
+            colors: view.code.colors
+            value: view.editor.colorEdit.text
+            onPicked: text => view.editor.pickColor(text)
+            onClosed: view.editor.endColorEdit()
+        }
+    }
+    Connections {
+        target: view.editor
+        function onColorPickerRequested() {
+            colorPicker.active = true
+            colorPicker.item.open()
+        }
+        function onColorEditChanged() {
+            if (!view.editor.colorEdit.shown && colorPicker.item && colorPicker.item.visible) colorPicker.item.close()
+        }
     }
 
     Menu {

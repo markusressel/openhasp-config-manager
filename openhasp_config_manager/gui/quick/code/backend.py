@@ -32,6 +32,7 @@ from openhasp_config_manager.gui.domain.variables.usage_preview import preview_o
 from openhasp_config_manager.gui.domain.variables.usages import Usage
 from openhasp_config_manager.gui.qtcore.highlighter import SourceHighlighter
 from openhasp_config_manager.gui.quick.code.file_editor import FileEditor
+from openhasp_config_manager.gui.quick.colors import ColorTexts
 from openhasp_config_manager.gui.quick.engine import qml_file
 from openhasp_config_manager.gui.quick.models import KeyedListModel
 from openhasp_config_manager.gui.quick.part import PartBackend
@@ -127,6 +128,7 @@ class CodeBackend(PartBackend):
         self._rendered_selected: List[int] = []
         self._rendered_highlighter: Optional[SourceHighlighter] = None
         self._model = KeyedListModel(self)
+        self._colors = ColorTexts(self)
         self._dark = True
         self.revealed: Optional[tuple] = None
         """The last place `reveal` showed."""
@@ -452,6 +454,11 @@ class CodeBackend(PartBackend):
     @pyqtProperty(str, constant=True)
     def placeholder(self) -> str:
         return PLACEHOLDER
+
+    @pyqtProperty(QObject, constant=True)
+    def colors(self) -> ColorTexts:
+        """The `colors` of the color picker of a color string (Ctrl+click)."""
+        return self._colors
 
     # --- saving ---
 

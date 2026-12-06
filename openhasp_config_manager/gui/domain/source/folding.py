@@ -289,10 +289,13 @@ class FoldedText:
         self._merge = False
         return Change(span_start, span_end - span_start + len(added) - removed, text)
 
-    def edit_file(self, position: int, removed: int, added: str, record: bool = True) -> Change:
+    def edit_file(self, position: int, removed: int, added: str, record: bool = True, amend: bool = False) -> Change:
         """
         Change the file's text (an edit of the view mapped to the file, an undo, a change from outside). Folds after it move,
-        folds it touches open. :return: the change of the view, in the coordinates of the view before the edit
+        folds it touches open.
+        :param amend: change what the last step of the history added (it must be the replaced range), instead of a step of
+            its own (the changes of a color picker while it is open); a step that ends up changing nothing goes
+        :return: the change of the view, in the coordinates of the view before the edit
         """
         end = position + removed
         touched = [
@@ -311,7 +314,14 @@ class FoldedText:
             for fold in self._folds
             if fold not in touched
         ]
-        if record:
+        last = self._undo[-1] if self._undo else None
+        if record and amend and last is not None and last.position == position and len(last.added) == removed:
+            last.added = added
+            self._redo = []
+            self._merge = False
+            if last.added == last.removed:
+                self._undo.pop()
+        elif record:
             self._record(_Step(position, old, added))
         return Change(view_start, view_end - view_start, self._text[span_start : span_end + delta])
 

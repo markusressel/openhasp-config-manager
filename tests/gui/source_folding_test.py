@@ -237,6 +237,25 @@ def test_undo_of_removing_a_fold_brings_its_text_back_unfolded():
     assert text.text == TEXT
 
 
+def test_amending_the_last_step_keeps_one_step_and_a_step_back_to_the_start_goes():
+    # the changes of a color picker while it is open: one step to undo
+    text = FoldedText('{"c": "#000000"}')
+    text.break_merge()
+    text.edit_file(6, 9, '"#FF0000"')
+    text.edit_file(6, 9, '"#00FF00"', amend=True)
+    assert text.text == '{"c": "#00FF00"}'
+    text.undo()
+    assert text.text == '{"c": "#000000"}' and not text.can_undo
+    text.redo()
+    assert text.text == '{"c": "#00FF00"}'
+
+    # back to the color it started with: no step is left
+    text = FoldedText('{"c": "#000000"}')
+    text.edit_file(6, 9, '"#FF0000"')
+    text.edit_file(6, 9, '"#000000"', amend=True)
+    assert text.text == '{"c": "#000000"}' and not text.can_undo
+
+
 def test_a_refused_edit_is_no_undo_step():
     text = folded(0)
     start, _ = obj(TEXT, 0)
