@@ -75,6 +75,14 @@ def _no_find() -> Dict[str, Any]:
     return {"open": False, "text": "", "caseSensitive": False, "wholeWord": False, "regex": False, "invalid": False, "status": ""}
 
 
+def _matches(editor: FileEditor, text: str) -> str:
+    """:return: what the find bar says of a valid search: how many matches there are"""
+    if not text:
+        return ""
+    count = len(editor.search_matches())
+    return "No matches" if count == 0 else f"{count} match" + ("" if count == 1 else "es")
+
+
 def _no_usages() -> Dict[str, Any]:
     return {"shown": False, "title": "", "x": 0, "y": 0, "items": []}
 
@@ -236,7 +244,7 @@ class CodeBackend(PartBackend):
 
     @property
     def current_editor(self) -> Optional[FileEditor]:
-        return None if self._current is None else self._editors[self._current]
+        return None if self._current is None else self._editors.get(self._current)
 
     def editor_of(self, path: Path) -> Optional[FileEditor]:
         return self._editors.get(Path(path).resolve())
@@ -722,7 +730,7 @@ class CodeBackend(PartBackend):
             return
         find = self._find
         valid = editor.set_search(SearchQuery(find["text"], find["caseSensitive"], find["wholeWord"], find["regex"]))
-        self._find = {**find, "invalid": not valid, "status": "" if valid else "Invalid expression"}
+        self._find = {**find, "invalid": not valid, "status": "Invalid expression" if not valid else _matches(editor, find["text"])}
         self.findChanged.emit()
 
     @pyqtSlot(bool)
@@ -730,8 +738,8 @@ class CodeBackend(PartBackend):
         editor = self.current_editor
         if editor is None or not self._find["text"]:
             return
-        found = editor.find_next(forward)
-        self._find = {**self._find, "status": "" if found else "No matches"}
+        editor.find_next(forward)
+        self._find = {**self._find, "status": _matches(editor, self._find["text"])}
         self.findChanged.emit()
 
     @pyqtSlot(str)

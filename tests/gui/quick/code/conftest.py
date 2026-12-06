@@ -38,5 +38,12 @@ def make_window(async_loop, broker, sent, make_ui, cfg_root):
 
 
 @pytest.fixture
-def ui(make_window):
-    return make_window()
+def dialogs():
+    from tests.gui.quick.support.dialogs import FakeDialogs
+
+    return FakeDialogs()
+
+
+@pytest.fixture
+def ui(make_window, dialogs):
+    return make_window(dialogs=dialogs)

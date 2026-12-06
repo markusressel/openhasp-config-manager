@@ -98,12 +98,12 @@ PartScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
             readonly property bool vertical: view.code.vertical
-            readonly property real handle: Theme.space.s
+            readonly property real handleSize: Theme.space.s
             readonly property real length: vertical ? height : width
             // the room of the source, in whole pixels
             readonly property real first: !view.split ? length
-                : Math.round(Math.max(Theme.size.toolMinimum, Math.min(length - handle - Theme.size.toolMinimum,
-                                                                         (length - handle) * view.code.split)))
+                : Math.round(Math.max(Theme.size.toolMinimum, Math.min(length - handleSize - Theme.size.toolMinimum,
+                                                                         (length - handleSize) * view.code.split)))
 
             Loader {
                 id: source
@@ -122,8 +122,8 @@ PartScope {
                 visible: view.split
                 x: body.vertical ? 0 : body.first
                 y: body.vertical ? body.first : 0
-                width: body.vertical ? body.width : body.handle
-                height: body.vertical ? body.handle : body.height
+                width: body.vertical ? body.width : body.handleSize
+                height: body.vertical ? body.handleSize : body.height
                 Rectangle {
                     anchors.centerIn: parent
                     width: body.vertical ? Theme.size.paneGripHeight : Theme.size.paneGripWidth
@@ -138,9 +138,9 @@ PartScope {
                     hoverEnabled: true
                     cursorShape: body.vertical ? Qt.SplitVCursor : Qt.SplitHCursor
                     onPositionChanged: mouse => {
-                        if (!pressed || body.length <= body.handle) return
+                        if (!pressed || body.length <= body.handleSize) return
                         const p = mapToItem(body, mouse.x, mouse.y)
-                        view.code.setSplit(((body.vertical ? p.y : p.x) - body.handle / 2) / (body.length - body.handle))
+                        view.code.setSplit(((body.vertical ? p.y : p.x) - body.handleSize / 2) / (body.length - body.handleSize))
                     }
                 }
             }
@@ -148,8 +148,8 @@ PartScope {
                 id: rendered
                 objectName: "renderedLoader"
                 active: view.showsRendered
-                x: view.split && !body.vertical ? body.first + body.handle : 0
-                y: view.split && body.vertical ? body.first + body.handle : 0
+                x: view.split && !body.vertical ? body.first + body.handleSize : 0
+                y: view.split && body.vertical ? body.first + body.handleSize : 0
                 width: body.width - x
                 height: body.height - y
                 sourceComponent: RenderedPane { code: view.code }
