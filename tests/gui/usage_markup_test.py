@@ -1,4 +1,8 @@
+import pytest
+
 from tests import TestBase
+
+pytest.importorskip("PyQt6")
 
 
 class TestUsagesPopupColors(TestBase):
