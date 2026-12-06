@@ -491,8 +491,8 @@ states, fields and popups in the style; Markus looks at it.
   file of the tab before, e.g. `page.jsonl` in a part tab just opened); an object of an instance selected in a part tab
   marks the file that includes the part, as in the widget window.
 - 2026-12-06: Phase 4a, the coverage of the widget tests (branch `qt-quick/phase-4a-coverage`): every test of the
-  widget window is in `docs/qt-quick-test-map.md` with its Quick test (a: 297, already there; b: 174, written now, in
-  31 new files of `tests/gui/quick/`; d: 82, tests of code that moves, `openhasp_widgets/*`, `PlateObjects`,
+  widget window is in `docs/qt-quick-test-map.md` with its Quick test (a: 289, already there; b: 182, written now, in
+  35 new files of `tests/gui/quick/`; d: 82, tests of code that moves, `openhasp_widgets/*`, `PlateObjects`,
   `preview_image.py`, to be moved in 4b; c: 1, floating tool windows, deferred to Phase 5), including the list in TODO.md
   from the review of Phase 3 A. `touch_test.py` and the new `plate_items_test.py` subclass the widget tests of the items
   (the map says how to move them in 4b). Fixed in the Quick window on the way, each with a test that failed before: a click

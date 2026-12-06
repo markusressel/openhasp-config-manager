@@ -13,14 +13,17 @@ Verdicts:
   highlighter): move the test with the code in 4b;
 - `stays`: Qt-free (`gui/domain`) or `gui/qtcore`: keep it.
 
-Counts (rows of the tables; a `stays` row may list several tests): a 297, b 174, c 1, d 82, stays 14 rows.
+Counts (rows of the tables; a `stays` row may list several tests): a 289, b 182, c 1, d 82, stays 14 rows.
 
 **For 4b**: `tests/gui/quick/preview/touch_test.py` and `plate_items_test.py` subclass the widget test classes
 (`preview_touch/*`, `preview_items_test`, `preview_parity_test`) and import `preview_device_test`, swapping
 `PagePreviewWidget` for `PlateHost`. Deleting those files deletes this coverage: move the class bodies (with
 `preview_touch/helpers.py`, `render`/`painted` of `preview_items_test`, `preview_device_test` and its resources) next to
 the items, build a `PlateHost` directly, and drop the subclasses and the monkeypatch. `TestUsagesPopupColors` of
-`source_editor_window_test.py` moves to `gui/qtcore/usage_markup.py`.
+`source_editor_window_test.py` moves to `gui/qtcore/usage_markup.py`. Quick tests also import the Qt-free helpers of the
+widget tests: `tests/gui/page_layout_editor/helpers.py` (`EDITOR_JSONL`, `DOT_JSONL`, `DOT_INCLUDE`, `_Plate`,
+`_sent_objects`; 11 modules of `tests/gui/quick/`) and `tests/gui/helpers.py`: keep them or move them into
+`tests/gui/quick/` before deleting their folders.
 
 The one `c` (floating tool windows) is deferred to Phase 5, not dropped (TODO.md).
 
@@ -84,7 +87,7 @@ Quick test paths below are relative to `tests/gui/quick/`.
 
 | Test | Verdict | Quick test / reason |
 |---|---|---|
-| test_objects_on_the_screen_have_no_problems, test_an_object_outside_of_the_screen_is_a_warning_with_the_sides, test_a_used_twice_id_is_an_error_and_comes_first, test_an_object_without_a_size_is_checked_with_the_size_it_is_drawn_with, test_an_object_without_position_and_size_is_on_the_screen, test_a_position_that_is_not_a_number_is_an_error_and_drawn_with_the_default, test_a_mode_the_plate_doesnt_know_is_a_warning_with_the_values_it_knows, test_known_values_have_no_problems, test_an_align_the_plate_doesnt_know_is_a_warning, TestPlaceholders::* (8 tests) | stays | Qt-free (`gui/domain/problems.py`, `gui/domain/source/placeholders.py`) |
+| test_objects_on_the_screen_have_no_problems, test_an_object_outside_of_the_screen_is_a_warning_with_the_sides, test_a_used_twice_id_is_an_error_and_comes_first, test_an_object_without_a_size_is_checked_with_the_size_it_is_drawn_with, test_an_object_without_position_and_size_is_on_the_screen, test_a_position_that_is_not_a_number_is_an_error_and_drawn_with_the_default, test_a_mode_the_plate_doesnt_know_is_a_warning_with_the_values_it_knows, test_known_values_have_no_problems, test_an_align_the_plate_doesnt_know_is_a_warning, TestPlaceholders::* (9 tests) | stays | Qt-free (`gui/domain/problems.py`, `gui/domain/source/placeholders.py`) |
 | test_the_json_view_sorts_objects_with_values_that_are_not_numbers | a | tests/gui/inspector_test.py::test_the_jsonl_sorts_objects_with_values_that_are_not_numbers (same data, `sorted_page_objects`, which the Quick `PageJsonl` uses) |
 | test_an_exception_in_a_slot_is_reported_instead_of_aborting | a | shell_test.py::TestShell::test_an_error_no_code_caught_shows_in_the_status_bar (`gui/quick/errors.py`; the widget hook `cli/gui.py::install_exception_hook` goes with the widget window) |
 
@@ -104,8 +107,8 @@ Quick test paths below are relative to `tests/gui/quick/`.
 | TestFiles::test_the_chosen_file_is_remembered_for_the_next_start | a | tests/gui/quick/shared/files_test.py::TestFiles::test_the_chosen_file_is_remembered_for_the_next_start |
 | TestFiles::test_without_a_choice_new_objects_go_to_the_file_of_the_page | a | tests/gui/quick/shared/files_test.py::TestFiles::test_without_a_choice_new_objects_go_to_the_file_of_the_page |
 | TestFiles::test_file_state_has_the_pages_of_each_file | a | tests/gui/quick/shared/files_test.py::TestFiles::test_file_state_has_the_pages_of_each_file |
-| TestFiles::test_highlighting_a_file_dims_the_objects_of_the_other_files | a | tests/gui/quick/shared/files_test.py::TestFiles::test_highlighting_a_file_dims_the_objects_of_the_other_files |
-| TestFiles::test_selecting_an_object_of_another_file_ends_the_highlight | a | tests/gui/quick/shared/files_test.py::TestFiles::test_selecting_an_object_of_another_file_ends_the_highlight |
+| TestFiles::test_highlighting_a_file_dims_the_objects_of_the_other_files | b | written: tests/gui/quick/flows/highlight_dims_the_plate_test.py::test_a_highlighted_file_dims_the_others_on_the_plate_until_an_object_of_another_is_selected (the items on the plate; the editor alone: tests/gui/quick/shared/files_test.py::TestFiles::test_highlighting_a_file_dims_the_objects_of_the_other_files) |
+| TestFiles::test_selecting_an_object_of_another_file_ends_the_highlight | b | written: tests/gui/quick/flows/highlight_dims_the_plate_test.py::test_a_highlighted_file_dims_the_others_on_the_plate_until_an_object_of_another_is_selected (a click on the plate; the editor alone: tests/gui/quick/shared/files_test.py::TestFiles::test_selecting_an_object_of_another_file_ends_the_highlight) |
 | TestHighlightComponent::test_the_jsonl_dims_the_objects_of_other_files | a | tests/gui/quick/shared/files_test.py::TestHighlightComponent::test_the_jsonl_dims_the_objects_of_other_files; tests/gui/quick/properties/page_jsonl_test.py::TestPageJsonl::test_the_jsonl_dims_the_objects_of_other_files_than_the_highlighted_one |
 | TestHighlightComponent::test_selecting_an_object_dims_the_lines_of_other_files_but_not_the_preview | a | tests/gui/quick/shared/files_test.py::TestHighlightComponent::test_selecting_an_object_dims_the_lines_of_other_files_but_not_the_preview; properties/page_jsonl_test.py::TestPageJsonl::test_selecting_an_object_marks_its_line_and_dims_the_other_files |
 
@@ -116,15 +119,15 @@ Quick test paths below are relative to `tests/gui/quick/`.
 | TestIncludedObjects::test_included_objects_are_shown_but_cant_be_dragged | b | written: tests/gui/quick/shared/includes_test.py::TestIncludedObjects::test_included_objects_are_shown_but_cant_be_dragged |
 | TestIncludedObjects::test_the_live_preview_sends_the_included_objects_too | b | written: tests/gui/quick/shared/includes_test.py::TestIncludedObjects::test_the_live_preview_sends_the_included_objects_too; flows/included_objects_test.py::test_live_preview_sends_the_included_objects_and_deletes_the_removed_instances |
 | TestIncludedObjects::test_the_actions_leave_included_objects_alone_and_explain_why | b | written: tests/gui/quick/shared/includes_test.py::TestIncludedObjects::test_the_actions_leave_included_objects_alone_and_explain_why; flows/included_objects_test.py::test_the_keys_of_the_actions_leave_an_included_object_alone_and_say_why (Right, Ctrl+D, Ctrl+C, Delete; status bar + message next to the object) |
-| TestIncludedObjects::test_the_properties_are_read_only_and_lead_to_the_part_and_the_directive | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_the_properties_are_read_only_and_lead_to_the_part_and_the_directive |
-| TestIncludedObjects::test_a_var_edit_renders_the_instances_again_without_making_the_panel_again | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_a_var_edit_renders_the_instances_again_and_keeps_the_rows |
+| TestIncludedObjects::test_the_properties_are_read_only_and_lead_to_the_part_and_the_directive | b | written: tests/gui/quick/properties/included_view_test.py::test_the_buttons_lead_to_the_part_and_the_include (the buttons clicked); the rows: tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_the_properties_are_read_only_and_lead_to_the_part_and_the_directive |
+| TestIncludedObjects::test_a_var_edit_renders_the_instances_again_without_making_the_panel_again | b | written: tests/gui/quick/properties/included_view_test.py::test_typing_into_a_var_renders_the_instances_and_keeps_the_field (typed); one undo step while typing: tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_a_var_edit_renders_the_instances_again_and_keeps_the_rows |
 | TestIncludedObjects::test_a_for_edit_adds_instances_and_keeps_the_selection | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_a_for_edit_adds_instances_and_keeps_the_selection_and_the_field |
 | TestIncludedObjects::test_an_invalid_value_is_shown_and_not_applied | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_an_invalid_value_is_shown_and_not_applied |
 | TestIncludedObjects::test_a_template_value | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_a_template_value |
-| TestIncludedObjects::test_a_name_is_added_to_the_vars_and_undo_removes_it | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_a_name_is_added_to_the_vars_and_undo_removes_it |
+| TestIncludedObjects::test_a_name_is_added_to_the_vars_and_undo_removes_it | b | written: tests/gui/quick/properties/included_view_test.py::test_a_name_is_added_with_enter_and_removed_with_its_button (typed, Enter); JSON values and undo: tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_a_name_is_added_to_the_vars_and_undo_removes_it |
 | TestIncludedObjects::test_an_invalid_name_is_shown_and_not_added | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_an_invalid_name_is_shown_and_not_added (same parameters) |
 | TestIncludedObjects::test_a_loop_variable_is_added_and_the_object_stays_selected | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_a_loop_variable_is_added_and_the_object_stays_selected |
-| TestIncludedObjects::test_removing_the_last_var_removes_the_vars_from_the_directive | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_removing_the_last_var_removes_the_vars_from_the_directive |
+| TestIncludedObjects::test_removing_the_last_var_removes_the_vars_from_the_directive | b | written: tests/gui/quick/properties/included_view_test.py::test_a_name_is_added_with_enter_and_removed_with_its_button (the remove buttons clicked); the undo: tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_removing_the_last_var_removes_the_vars_from_the_directive |
 | TestIncludedObjects::test_removing_a_name_that_the_part_needs_is_shown_and_not_applied | a | tests/gui/quick/properties/inspector_test.py::TestIncludedObjects::test_removing_a_name_that_the_part_needs_is_shown_and_not_applied |
 | TestIncludedObjects::test_the_live_preview_deletes_the_removed_instances | b | written: tests/gui/quick/shared/includes_test.py::TestIncludedObjects::test_the_live_preview_deletes_the_removed_instances; flows/included_objects_test.py::test_live_preview_sends_the_included_objects_and_deletes_the_removed_instances (typed into the `for.id` field) |
 | TestNestedVars::test_a_var_that_is_a_mapping_has_a_field_for_each_value | a | tests/gui/quick/properties/inspector_test.py::TestNestedVars::test_a_var_that_is_a_mapping_has_a_field_for_each_value |
@@ -506,7 +509,7 @@ new ones through the highlighter of the Quick view (`ViewHighlighter`).
 | TestFolding::test_fold_and_unfold_at_cursor | b | written: `E::TestFoldingDetails::test_fold_and_unfold_at_the_cursor` |
 | TestFolding::test_keys | a | `FE::TestFolding::test_keys` |
 | TestFolding::test_cursor_moving_into_a_fold_opens_it | a | `FE::TestFolding::test_going_into_a_fold_opens_it` |
-| TestFolding::test_clicking_the_gutter | a | `CV::TestFoldingInTheWindow::test_a_click_on_the_marker_folds_the_object` (a row without a fold has no enabled MouseArea) |
+| TestFolding::test_clicking_the_gutter | b | written: `code/find_and_gutter_test.py::test_a_click_on_the_gutter_folds_only_a_row_with_a_fold` (a row without a fold and below the text fold nothing); folding and unfolding: `CV::TestFoldingInTheWindow::test_a_click_on_the_marker_folds_the_object` |
 | TestFolding::test_editing_the_line_count_unfolds | a | `FE::TestFolding::test_editing_the_lines_of_a_fold_unfolds_it` |
 | TestFolding::test_other_languages_have_nothing_to_fold | a | `FE::TestFolding::test_other_languages_have_nothing_to_fold` |
 | TestObjectAtCursor::test_signal_follows_the_cursor | b | `FE::TestObjectAtCursor::test_signal_follows_the_cursor` + written: `E::TestObjectsDetails::test_no_object_in_an_empty_text` |
@@ -548,7 +551,7 @@ new ones through the highlighter of the Quick view (`ViewHighlighter`).
 | TestMarkersAndOptions::test_markers_reach_open_and_later_opened_files | b | written: `S::TestMarkersAndCompletion::test_markers_reach_open_and_later_opened_files` (from the page: `CV::TestSync::test_problems_of_the_page_are_marked_in_the_source`) |
 | TestMarkersAndOptions::test_variables_for_the_completion | b | written: `S::TestMarkersAndCompletion::test_the_variables_of_the_completion_are_those_of_the_file` |
 | TestMarkersAndOptions::test_options_apply_to_open_and_new_tabs | b | written: `V::TestOptions::test_wrapping_and_whitespace_apply_to_open_and_new_tabs` |
-| TestMarkersAndOptions::test_find_bar_searches_the_current_tab | a | `CV::TestFindBar::test_ctrl_f_opens_the_bar_with_the_focus_and_enter_finds` |
+| TestMarkersAndOptions::test_find_bar_searches_the_current_tab | b | written: `code/find_and_gutter_test.py::test_the_marks_of_the_matches_go_with_the_find_bar` (Esc takes the marks away); Ctrl+F, typing, Enter: `CV::TestFindBar::test_ctrl_f_opens_the_bar_with_the_focus_and_enter_finds` |
 | TestMarkersAndOptions::test_status_line | b | `CV::TestTabs::test_a_file_opens_in_a_tab_at_its_line` (Ln/Col) + written: `S::TestStatusLine::test_place_language_and_problems` |
 | TestFindBar::test_replace | b | `CV::TestFindBar::test_replace_all`, `CV::TestFindBar::test_an_invalid_regex_says_so` + written (the status): `S::TestFindBar::test_replace_all_says_how_many_and_an_invalid_expression_says_so` |
 | TestFindBar::test_search_without_an_editor | b | written: `S::TestFindBar::test_without_an_open_file_nothing_happens` |
@@ -785,7 +788,7 @@ Quick paths below are relative to `tests/gui/quick/`.
 | TestDeployAndRemoveOtherFiles::test_nothing_is_deployed_when_it_is_cancelled | a | draft_actions_test.py::TestDeploy::test_nothing_is_deployed_when_it_is_cancelled |
 | TestDeployAndRemoveOtherFiles::test_without_other_files_it_deploys_without_asking | a | draft_actions_test.py::TestDeploy::test_without_other_files_it_deploys_without_asking |
 | TestDeployAndRemoveOtherFiles::test_deploy_does_not_purge | a | draft_actions_test.py::TestDeploy::test_deploy_does_not_purge |
-| TestDeployActions::test_are_disabled_while_the_editor_is_busy | a | draft_actions_test.py::TestDeploy::test_are_disabled_while_the_editor_is_busy |
+| TestDeployActions::test_are_disabled_while_the_editor_is_busy | a | draft_actions_test.py::TestDeploy::test_are_disabled_while_the_editor_is_busy; without asking the commands again by hand: deploy_while_busy_test.py::test_deploy_is_disabled_while_the_editor_is_busy |
 
 ### tests/gui/live_device_test.py
 
@@ -804,7 +807,7 @@ Quick paths below are relative to `tests/gui/quick/`.
 | TestLogView::test_clear | a | devices/logs_test.py::TestLogs::test_clear_and_follow_are_commands_of_the_header |
 | TestLogView::test_follows_the_newest_entry_but_not_after_scrolling_up | a | devices/logs_test.py::TestView::test_follows_the_newest_line_but_not_after_scrolling_up |
 | TestLogView::test_the_hint_for_missing_colors_asks_to_enable_them | b | written: devices/logs_parity_test.py::test_the_note_for_missing_colors_asks_to_enable_them |
-| TestLogView::test_a_button_follows_the_log_again_after_scrolling_up | a | devices/logs_test.py::TestView::test_follows_the_newest_line_but_not_after_scrolling_up (button shows, new lines don't move it, click follows); following new lines after that: logs_parity_test.py::test_scrolling_back_to_the_end_by_hand_follows_again |
+| TestLogView::test_a_button_follows_the_log_again_after_scrolling_up | a | devices/logs_test.py::TestView::test_follows_the_newest_line_but_not_after_scrolling_up (button shows, new lines don't move it, click follows); following new lines after that: devices/logs_parity_test.py::test_scrolling_back_to_the_end_by_hand_follows_again |
 | TestLogView::test_scrolling_back_to_the_end_by_hand_hides_the_button | b | written: devices/logs_parity_test.py::test_scrolling_back_to_the_end_by_hand_follows_again |
 | TestLogView::test_the_status_line | b | written: devices/logs_parity_test.py::test_a_lost_connection_shows_why_as_an_error (pill "Reconnecting…", tone bad, error in the text) |
 | TestLogStreamController::* (7) | stays | `gui/qtcore/log_stream.py` |
