@@ -241,3 +241,15 @@ class TestTexts:
         assert status_text(scheduler.state(), 31.0) == "Taking a screenshot…"
         scheduler.failed("timeout", 31.0)
         assert status_text(scheduler.state(), 31.0) == f"Screenshot failed: timeout  ·  retrying in {int(BACKOFF_START)} s"
+
+
+def test_interval_labels():
+    from openhasp_config_manager.gui.domain.live_screen import INTERVALS, interval_label
+
+    assert [interval_label(seconds) for seconds in INTERVALS] == [
+        "Only after changes",
+        "Every 10 s",
+        "Every 30 s",
+        "Every 1 min",
+        "Every 5 min",
+    ]

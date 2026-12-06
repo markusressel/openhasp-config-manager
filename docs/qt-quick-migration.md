@@ -253,7 +253,7 @@ is what is there now.
   tab again after the answer. Report through `app.status` (`OperationStatus`, the status bar shows it).
 - **Save, Revert, Deploy**: `app.draftActions` (`save()`, `revert()`, `deploy(purge)`, or `app.commands.trigger("save")`
   from a button); the problems of a failed deployment are `draftActions.deployProblems` (a `KeyedListModel`) for the
-  devices part to show.
+  devices part to show. `app.draftActions` is made before the parts, so a part can connect to it in its constructor.
 - **What the shell calls on a part.** `app.shell.reveal(path, line)` opens the Code view and calls `app.code.reveal`
   (a part that opens a file there, like the Files tree, calls it with line 1).
   Closing asks `app.code.dirty_files()`. The state file takes `app.code.state()` (the `editor` section, on
@@ -389,6 +389,33 @@ states, fields and popups in the style; Markus looks at it.
   window (`DialogHost`, `CenterArea`, `TabsBar`, `CenterMessage`, `StatusBar`, `PartScope`, `KeysPopover`), buttons in the
   header of a view through data, the part stubs with their placeholder modules, and the start: `OHCM_GUI=quick` runs
   the whole window, SIGINT and SIGTERM close it discarding drafts. Phase 1 is done with it.
+- 2026-12-06: Phase 2, part 5, the devices (branch `qt-quick/part-devices`): the Devices view (a row per device with
+  the connection as a pill, the page, problems and a Live preview button; click opens, a context menu of the data of
+  `devices.menu`), the problems of a failed deployment as a card below it (the view opens for them; a location opens
+  the file through `shell.reveal`), the Live device view (the controls of the plate, the screenshots of a
+  `ScreenshotScheduler` per open device as a `ScreenImage`, a `QQuickPaintedItem` registered as `OhcmDevicesNative`),
+  and the Logs view (a log per open device as `LogLines`, a list model that appends and drops the oldest, plain `Text`
+  per part of a line; streams only while the view is open; filter, Follow, Clear, enabling the colors). New in
+  `gui/domain`: `live_screen.interval_label`, `log_history.link_label`. `app.draftActions` is made before the parts,
+  so the Devices part follows `deployProblemsChanged` from the start.
+- 2026-12-06: Phase 2, part 4, the Files view (branch `qt-quick/part-files`): `FilesBackend` (`gui/quick/files/backend.py`)
+  with the tree as rows of a `KeyedListModel` (a row per file or folder that shows, keyed by its path; folders open and
+  close row by row), what each row says decided Qt-free in `gui/domain/files_view.py` (`FileTree`, the context menu, the
+  legend, `blocked_reason`), `FileActions` (`files/file_actions.py`, questions through `app.asker`, the plan made again
+  after each answer), and the QML `FilesView`, `FileRow`, `FilesLegend` (`Ohcm.Files`): the legend and *Show all files*
+  as buttons in the header (`files.legend`, `files.show_all`), a context menu with the reason under each entry that is
+  off, keys (arrows, Enter, F2, Delete, Menu/Shift+F10, type-ahead), Save / Revert / Deploy below the tree through
+  `app.commands`. A file operation refuses if it touches a file of any draft with unsaved changes (every device and
+  the parts on their own, not only the active tab as in the widget window), and stops if the active tab changed while
+  it asked. Not ported: drag and drop (the widget tree has none either, TODO.md).
+- 2026-12-06: Phase 2, part 2, the properties inspector and the Page JSONL (branch `qt-quick/part-properties`):
+  `Inspector` (`gui/quick/properties/inspector.py`, its Qt-free helpers in `gui/domain/inspector.py`) with the fields of
+  every kind, validation, templates with suggestions, included objects (read-only, *Edit the part*, the `vars`/`for` of
+  the `!include`), part mode, *Use pixels for x/y*, Remove/Duplicate, typing as one undo step per object, a color picker,
+  an icon picker and a help card on the names (Shift+F1 in a field); `PageJsonl` with its copy action. Differences to
+  the widgets: the color picker has a hue bar instead of a ring (with the channels A, R, G, B and the text, all by
+  keyboard); the pickers are made when they first open. The syntax colors of the Page JSONL are copied from the widget
+  highlighter until they are tokens (the code editor part needs the same: to be solved in the integration).
 - 2026-12-06: Phase 2, part 1, the preview (branch `qt-quick/part-preview`): `PlateObjects` (the plate items without a
   view, shared with the widget preview), `PlateCanvas` (a `QQuickPaintedItem`) painting the scene of a `PlateHost`, a
   `PlateView` per tab (zoom, fit, touches, drag, rubber band, snapping, nudging, messages), the bars, the part bar, the
