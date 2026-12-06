@@ -396,5 +396,6 @@ states, fields and popups in the style; Markus looks at it.
   after each answer), and the QML `FilesView`, `FileRow`, `FilesLegend` (`Ohcm.Files`): the legend and *Show all files*
   as buttons in the header (`files.legend`, `files.show_all`), a context menu with the reason under each entry that is
   off, keys (arrows, Enter, F2, Delete, Menu/Shift+F10, type-ahead), Save / Revert / Deploy below the tree through
-  `app.commands`. A file operation refuses also for unsaved changes of the draft of another device
-  (`ConfigDraft.dirty_paths`). Not ported: drag and drop (the widget tree has none either, TODO.md).
+  `app.commands`. A file operation refuses if it touches a file of any draft with unsaved changes (every device and
+  the parts on their own, not only the active tab as in the widget window), and stops if the active tab changed while
+  it asked. Not ported: drag and drop (the widget tree has none either, TODO.md).
