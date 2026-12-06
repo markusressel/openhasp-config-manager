@@ -42,7 +42,7 @@ class TestStateFile(TestBase):
         state = gui_state(cfg_root)
         assert state["schema"] == SCHEMA_VERSION and state["running"] is True
         assert state["config_dir"] == str(cfg_root)
-        assert sorted(state["devices"]) == sorted([TEST_DEVICE, OTHER_DEVICE])
+        assert state["devices"] == [OTHER_DEVICE, TEST_DEVICE]
         assert [(tab["kind"], tab["device"], tab["unsaved"]) for tab in state["tabs"]] == [
             ("device", OTHER_DEVICE, False),
             ("device", TEST_DEVICE, True),
@@ -103,3 +103,15 @@ class TestStateFile(TestBase):
         app.shutdown()
 
         assert gui_state(cfg_root)["running"] is False
+
+    def test_the_last_state_is_written_after_watching_stopped(self, app, cfg_root, monkeypatch):
+        # a write while the watcher stops is an event its thread reads after it was told to stop (a watchdog error)
+        open_device(app, TEST_DEVICE)
+        order = []
+        for name, owner in [("watching", app.config), ("state file", app.state_file)]:
+            stop = owner.stop
+            monkeypatch.setattr(owner, "stop", lambda stop=stop, name=name: (order.append(name), stop()))
+
+        app.shutdown()
+
+        assert order == ["watching", "state file"]
