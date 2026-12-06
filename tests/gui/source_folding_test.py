@@ -1,12 +1,9 @@
-"""
-Tests of `projection.py`. Run from the repository root: `.venv/bin/pytest spikes/qml_code_editor/folding/projection_test.py`
-(pytest puts this folder on the path, there is no `__init__.py`).
-"""
+"""Folding as a projection of a file (`gui/domain/source/folding.py`, Spike 2 of the move to Qt Quick)."""
 
 import random
 
 import pytest
-from projection import PLACEHOLDER, Change, FoldedText, apply
+from openhasp_config_manager.gui.domain.source.folding import PLACEHOLDER, Change, FoldedText, apply
 
 TEXT = '{\n  "id": 1,\n  "x": 2\n}\n{\n  "id": 2\n}\n'
 #       0  1           12        21 22 24        35 37
@@ -284,3 +281,37 @@ def test_random_edits_keep_view_and_file_consistent():
         while text.can_undo:
             text.undo()
         assert text.text == source
+
+
+class TestObjectRanges:
+    def test_the_fold_of_an_object_keeps_its_first_line_and_its_bracket(self):
+        from openhasp_config_manager.gui.domain.source.folding import fold_ranges
+        from openhasp_config_manager.gui.domain.source.structure import TextStructure
+        from openhasp_config_manager.gui.domain.source.syntax import Language
+
+        structure = TextStructure(Language.JSONL)
+        structure.update(TEXT)
+        ranges = fold_ranges(TEXT, structure.foldable())
+        assert list(ranges) == [1, 5]
+        folded = FoldedText(TEXT)
+        folded.fold(*ranges[1])
+        assert folded.view_text() == "{" + PLACEHOLDER + "}\n" + TEXT[TEXT.index("}") + 2 :]
+
+    def test_a_fold_that_is_no_object_anymore_opens(self):
+        folded = folded_objects(0, 1)
+        start, end = obj(TEXT, 1)
+        before = folded.view_text()
+        changes = folded.unfold_stale([(start, end)])
+        assert [fold.start for fold in folded.folds] == [start]
+        check(folded, before, changes)
+
+    def test_folds_at_lines_and_over_ranges(self):
+        folded = folded_objects(0)
+        fold = folded.folds[0]
+        assert folded.fold_at_line(0) is fold and folded.fold_at_line(1) is None
+        assert folded.folds_over(fold.start + 1, fold.start + 1) == [fold]
+        assert folded.folds_over(0, 1) == []
+
+
+def folded_objects(*objects: int) -> FoldedText:
+    return folded(*objects)

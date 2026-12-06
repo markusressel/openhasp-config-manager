@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 
 from demo import create  # noqa: E402
-from projection import FoldedText  # noqa: E402
+from openhasp_config_manager.gui.domain.source.folding import FoldedText  # noqa: E402
 from spike import keystrokes, sample  # noqa: E402
 
 
