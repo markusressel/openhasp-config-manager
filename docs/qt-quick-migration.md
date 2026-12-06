@@ -408,3 +408,11 @@ states, fields and popups in the style; Markus looks at it.
   `app.commands`. A file operation refuses if it touches a file of any draft with unsaved changes (every device and
   the parts on their own, not only the active tab as in the widget window), and stops if the active tab changed while
   it asked. Not ported: drag and drop (the widget tree has none either, TODO.md).
+- 2026-12-06: Phase 2, part 2, the properties inspector and the Page JSONL (branch `qt-quick/part-properties`):
+  `Inspector` (`gui/quick/properties/inspector.py`, its Qt-free helpers in `gui/domain/inspector.py`) with the fields of
+  every kind, validation, templates with suggestions, included objects (read-only, *Edit the part*, the `vars`/`for` of
+  the `!include`), part mode, *Use pixels for x/y*, Remove/Duplicate, typing as one undo step per object, a color picker,
+  an icon picker and a help card on the names (Shift+F1 in a field); `PageJsonl` with its copy action. Differences to
+  the widgets: the color picker has a hue bar instead of a ring (with the channels A, R, G, B and the text, all by
+  keyboard); the pickers are made when they first open. The syntax colors of the Page JSONL are copied from the widget
+  highlighter until they are tokens (the code editor part needs the same: to be solved in the integration).
