@@ -425,5 +425,8 @@ states, fields and popups in the style; Markus looks at it.
   `SourceHighlighter` moved to `gui/qtcore/highlighter.py`. Found on the way: the text must go into a `TextEdit` through
   its `text` property (after `QTextDocument.setPlainText` it makes the nodes of the whole text at every change, 30 ms a
   keystroke for 5,000 lines instead of 2), and a `TextEdit` without wrapping must not take its `implicitWidth`.
-  5,000 lines (`tests/gui/quick/code/measure.py`): load 600 ms with the check for problems, fold / unfold 7 / 8 ms, fold
-  all 65-100 ms, unfold all 240-255 ms, keystroke 9.6 / 12.5 / 16 ms (mean / p95 / max), undo / redo 6 / 6 ms.
+  5,000 lines (`tests/gui/quick/code/measure.py`): load 390 ms (600 ms while the check for problems ran in its thread
+  during the load: the GIL slowed every call of QML into Python; it now starts after the first frame of the text), fold /
+  unfold 8.5 / 8.4 ms, fold all 65-70 ms, unfold all 230-240 ms, keystroke 9.8 / 13.1 / 15.4 ms (mean / p95 / max), undo /
+  redo 6-8 / 6-8 ms. In the review: the color picker moved to `Ohcm.Controls` and opens on Ctrl+click on a color in the
+  text too (and from the context menu), and the Page JSONL takes its colors from `syntax_color` of the highlighter.

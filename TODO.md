@@ -10,6 +10,16 @@ Open work and known issues. Done items are removed; the git history has them.
     times. Make it incremental like `TextStructure`, or run it off the UI thread.
   - opening the file (`set_text`) takes about 20 s, most of it in highlighting and the issue check.
 
+- [ ] Qt Quick code editor (`gui/quick/code/`, `Ohcm.Code`), missing against the widget editor:
+  - text can't be dragged to move it;
+  - the text of the hover card can't be selected;
+  - the usages popup isn't grouped by file and its preview isn't colored (`firstLine` of a usage is unused);
+  - only the fold marker toggles a fold, not the whole row of the gutter;
+  - the template values of long lines aren't pinned to the right edge;
+  - the back and forward buttons of the mouse work only over the text;
+  - the completion list stays open when the prefix is deleted, and Shift+Tab with the list open indents;
+  - a folded `!include` loses the colors of its keys.
+- [ ] Saving a file in the Qt Quick code editor without an open device tab reloads the whole config (`tab_loading.py`).
 - [ ] Qt Quick status bar: a long error (e.g. of a failed deployment, two lines) draws over the page, device and connection at
   its right.
 
