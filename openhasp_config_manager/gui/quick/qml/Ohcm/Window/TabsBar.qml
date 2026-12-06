@@ -20,6 +20,18 @@ Chrome {
     objectName: "tabsBar"
     edge: "bottom"
     implicitHeight: Theme.controlHeight + Theme.space.xs
+    // a narrow center: the plate's actions give way to their icons (and "Live"), so they fit and leave room for the tabs
+    readonly property bool compact: width < Math.ceil(fullActions.implicitWidth) + Theme.size.menuTextWidth / 2
+
+    // the actions with their labels, never shown: the width they need
+    Row {
+        id: fullActions
+        visible: false
+        spacing: Theme.space.xs
+        Switch { text: "Live preview" }
+        ToolButton { text: "Clear page"; icon.source: "image://icon/eraser" }
+        ToolButton { text: "Restore plate"; icon.source: "image://icon/restore" }
+    }
 
     RowLayout {
         anchors { fill: parent; leftMargin: Theme.space.xs; rightMargin: Theme.space.xs; bottomMargin: 1 }
@@ -173,7 +185,8 @@ Chrome {
         // the plate of the active tab (as the toolbar of the widget window)
         Switch {
             objectName: "livePreview"
-            text: "Live preview"
+            text: bar.compact ? "Live" : "Live preview"
+            Accessible.name: "Live preview"
             enabled: bar.plate.canLive
             checked: bar.plate.live
             onToggled: {
@@ -183,27 +196,29 @@ Chrome {
             }
             ToolTip.visible: hovered
             ToolTip.delay: Theme.tipDelay
-            ToolTip.text: bar.plate.tips.live
+            ToolTip.text: bar.compact ? "Live preview: " + bar.plate.tips.live : bar.plate.tips.live
         }
         ToolButton {
             objectName: "clearPage"
             text: "Clear page"
+            display: bar.compact ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
             icon.source: "image://icon/eraser"
             enabled: bar.plate.canClear
             onClicked: bar.plate.clearPage()
             ToolTip.visible: hovered
             ToolTip.delay: Theme.tipDelay
-            ToolTip.text: bar.plate.tips.clear
+            ToolTip.text: bar.compact ? "Clear page: " + bar.plate.tips.clear : bar.plate.tips.clear
         }
         ToolButton {
             objectName: "restorePlate"
             text: "Restore plate"
+            display: bar.compact ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
             icon.source: "image://icon/restore"
             enabled: bar.plate.canRestore
             onClicked: bar.plate.restorePlate()
             ToolTip.visible: hovered
             ToolTip.delay: Theme.tipDelay
-            ToolTip.text: bar.plate.tips.restore
+            ToolTip.text: bar.compact ? "Restore plate: " + bar.plate.tips.restore : bar.plate.tips.restore
         }
     }
 }

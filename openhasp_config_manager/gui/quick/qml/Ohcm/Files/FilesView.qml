@@ -176,7 +176,10 @@ PartScope {
         Divider { Layout.fillWidth: true }
 
         RowLayout {
+            id: fileButtons
             objectName: "fileButtons"
+            // only the icons (their tooltips say what they do) while the labels don't fit, instead of "S..."
+            readonly property bool compact: width < Math.ceil(fullButtons.implicitWidth)
             Layout.fillWidth: true
             Layout.margins: Theme.space.s
             spacing: Theme.space.s
@@ -187,11 +190,27 @@ PartScope {
                     objectName: "fileButton_" + modelData.id
                     Layout.fillWidth: true
                     text: modelData.text
+                    display: fileButtons.compact ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
                     icon.source: "image://icon/" + modelData.icon
                     enabled: view.app.commands.enabledMap[modelData.id] === true
                     onClicked: view.app.commands.trigger(modelData.id)
                     ToolTip.visible: hovered
-                    ToolTip.text: modelData.tip
+                    // without its label the tooltip names the button
+                    ToolTip.text: fileButtons.compact ? modelData.text + ": " + modelData.tip : modelData.tip
+                }
+            }
+            // the buttons with their labels, never shown (a layout leaves out what is hidden): the width they need
+            Row {
+                id: fullButtons
+                visible: false
+                spacing: fileButtons.spacing
+                Repeater {
+                    model: view.files.buttons
+                    Button {
+                        required property var modelData
+                        text: modelData.text
+                        icon.source: "image://icon/" + modelData.icon
+                    }
                 }
             }
         }
