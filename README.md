@@ -174,6 +174,21 @@ docker run -it --rm \
 Since openhasp-config-manager needs some dependencies (see [here](/pyproject.toml)) it is
 **recommended to install it inside a virtualenv**.
 
+### Arch Linux (AUR)
+
+Two packages in the [AUR](https://aur.archlinux.org/pkgbase/openhasp-config-manager): `openhasp-config-manager` (the
+command line tool) and `openhasp-config-manager-gui` (the dependencies of the editor, and its entry in the application
+menu). With an AUR helper:
+
+```bash
+yay -S openhasp-config-manager openhasp-config-manager-gui
+openhasp-config-manager -h
+```
+
+They use the Python of Arch Linux and its packages; what Arch Linux doesn't have comes from PyPI, into
+`/usr/lib/openhasp-config-manager`. The menu entry starts `openhasp-config-manager gui` in your home directory, so it
+opens `~/openhasp-configs`.
+
 ### venv-install
 
 [venv-install](https://github.com/markusressel/venv-install) is a little helper tool to ease the

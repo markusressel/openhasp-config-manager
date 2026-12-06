@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=openHASP Config Manager
+GenericName=openHASP page editor
+Comment=Design, check and deploy the pages of your openHASP plates
+Exec=openhasp-config-manager gui
+Icon=openhasp-config-manager
+Terminal=false
+Categories=Development;Qt;
+Keywords=openHASP;HASP;plate;touch;panel;LVGL;MQTT;
