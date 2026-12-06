@@ -898,10 +898,13 @@ class CodeBackend(PartBackend):
 
     @pyqtSlot()
     def closeUsages(self):
+        """Esc, a press outside or a choice: the card goes, and the text it was opened from gets the focus back."""
         if self._usages["shown"]:
             self._usages = _no_usages()
             self._usage_list = []
             self.usagesChanged.emit()
+            if self._current is not None:
+                self.focusRequested.emit(str(self._current))
 
     def _open_usage(self, usage: Usage):
         self.open_file(usage.path, usage.line, usage.column)

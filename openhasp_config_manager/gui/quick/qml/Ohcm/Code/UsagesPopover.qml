@@ -43,7 +43,7 @@ Item {
                       ? root.where.y + metrics.height + Theme.space.xs : Math.max(Theme.space.s, root.where.y - height - Theme.space.xs))
 
         Label {
-            text: root.state.title ?? ""
+            text: root.state.title
             font.bold: true
         }
         RowLayout {
@@ -55,7 +55,7 @@ Item {
                 Layout.preferredWidth: Math.round((card.width - 2 * card.padding) / 2)
                 Layout.preferredHeight: Math.min(count, 8) * card.rowHeight
                 clip: true
-                model: root.state.items ?? []
+                model: root.state.items
                 highlightMoveDuration: 0
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar { }
@@ -103,7 +103,7 @@ Item {
             Rectangle {
                 id: preview
                 objectName: "usagePreview"
-                readonly property var item: (root.state.items ?? [])[list.currentIndex]
+                readonly property var item: root.state.items[list.currentIndex]
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: Theme.colors.sunken

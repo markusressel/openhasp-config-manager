@@ -346,6 +346,14 @@ class TestOverlays:
         assert not ui.app.code.usages["shown"]
         assert ui.app.code.current_editor.cursor_line_column[0] == 3
 
+        # Esc closes the card, and the text has the focus again
+        ui.app.code._show_usages(page, "x", 10, 10)
+        ui.settle()
+        assert ui.item("usagesList").hasActiveFocus()
+        ui.key(Qt.Key.Key_Escape)
+        assert not ui.app.code.usages["shown"]
+        ui.wait_until(lambda: ui.item("textEdit").hasActiveFocus())
+
 
 class TestFileOperations:
     def test_a_moved_file_keeps_its_tab_and_a_deleted_one_closes(self, ui, page, cfg_root):
