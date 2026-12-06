@@ -1,9 +1,8 @@
 # Plan: the GUI in Qt Quick
 
-Status: **Phase 1 (foundation) done when 1b-ii/iii merge**; Phase 2 (the parts, in parallel) is next. The widget window
-(`gui/qt`) is still the default; `OHCM_GUI=quick` starts the window in Qt Quick, with every view a placeholder. This page is
-the plan and the log of the move to Qt Quick, written to be picked up again in a new context window: read "Where we are"
-first, then "Contracts for Phase 2" and the phase it names.
+Status: **Phase 4 (switch-over) done**: the window in Qt Quick (`gui/quick`) is the only one; `gui/qt`, its tests and
+`OHCM_GUI` are gone. Phase 5 (cleanup, performance, polish) is next. This page is the plan and the log of the move to Qt
+Quick, written to be picked up again in a new context window: read "Where we are" first, then the phase it names.
 
 ## Where we are
 
@@ -12,8 +11,8 @@ first, then "Contracts for Phase 2" and the phase it names.
 | 0. Decide: baseline, spikes of the risks | done: go | #316 |
 | 1. Foundation | done when 1b-ii/iii merge: 1a infrastructure, 1b tool windows and menus, 1b-i backends, 1b-ii/iii the shell, the window, the state file, the start and the part stubs | 1a: phase-1-infra, 1b: #319, 1b-i: #320, 1b-ii/iii: phase-1b-shell |
 | 2. Parts, in parallel | done | one PR per part, see "Log" |
-| 3. Integration | in progress: A, flows across the parts, one owner of shared state, the state file, the probe, the icon; B, the polish list | A: phase-3-flows |
-| 4. Switch-over: delete `gui/qt` | 4a done: every widget test mapped to a Quick test (`docs/qt-quick-test-map.md`); 4b, the deletion, is next | 4a: phase-4a-coverage |
+| 3. Integration | done: A, flows across the parts, one owner of shared state, the state file, the probe, the icon; B, the polish list | A: phase-3-flows |
+| 4. Switch-over: delete `gui/qt` | done: 4a, every widget test mapped to a Quick test (the map, deleted in 4b); 4b, the Quick window the only one, `gui/qt` and the widget tests deleted, the plate items in `gui/plate` | 4a: #330, 4b: phase-4b-switch |
 | 5. Cleanup, performance, polish | not started | |
 
 Update this table, "Decisions" and "Log" with every PR of the move.
@@ -87,7 +86,7 @@ QML: build only what shows, build over several frames, Python decides), `docs/de
 
 ## Baseline (Qt Widgets, 2026-12-05)
 
-`tests/gui/probe_widgets.py`, offscreen, the second of two runs. Start from `openhasp-config-manager gui`, on the desktop,
+`tests/gui/probe_widgets.py` (deleted in 4b), offscreen, the second of two runs. Start from `openhasp-config-manager gui`, on the desktop,
 process start to the first paint of the window (`gui.splash` logs it).
 
 | Measure | Test config | Copy of a real config (5 pages) |
@@ -102,6 +101,9 @@ process start to the first paint of the window (`gui.splash` logs it).
 
 ## Risks, and the spikes that decide them
 
+The code of the spikes was deleted in Phase 4b: what they found is below, the code is in the history of git (`spikes/` at
+commit `92e6296`, the last of `dev/qml` before 4b).
+
 | Risk | Spike | Result |
 |---|---|---|
 | The code editor (`QPlainTextEdit`: highlighting, folding, gutter, completion, hover, search) has no counterpart in QML | 1, 2 | works, see below |
@@ -110,7 +112,7 @@ process start to the first paint of the window (`gui.splash` logs it).
 | The preview (`QGraphicsScene`, drag, resize, select, Interact mode) | | low: `QQuickPaintedItem`s with the same painting, as xtouch-daemon's strips |
 | The asyncio thread bridged to Qt (`run_async`) | | low: backends are `QObject`s like the widgets |
 
-### Spike 1: the code editor in Qt Quick (`spikes/qml_code_editor/`)
+### Spike 1: the code editor in Qt Quick (`spikes/qml_code_editor/`, deleted in 4b)
 
 A `TextEdit` in a `Flickable`, with our `SourceHighlighter` on its `textDocument`, a file of 5,000 lines, offscreen, software
 renderer (`spike.py`, `load_split.py`).
@@ -128,7 +130,7 @@ So: an editor in QML is feasible. Rules from it: attach the highlighter before s
 (a theme switch) load the text again instead of `rehighlight()`. Typing is about 3x slower than now but well within a frame.
 Folding can't use hidden blocks.
 
-### Spike 2: folding as a projection (`spikes/qml_code_editor/folding/`): works
+### Spike 2: folding as a projection (`spikes/qml_code_editor/folding/`, deleted in 4b): works
 
 The `TextEdit` shows a projection of the file: each folded range is replaced by a placeholder (`{ … }`, the first line kept).
 `projection.py` (Qt-free, about 350 lines, 23 tests in `projection_test.py`, one randomized over 200 texts with folds, edits,
@@ -176,7 +178,7 @@ Open:
 - Not tested: input methods (preedit), dragging text, the threaded render loop on a display. A refused edit is corrected one
   turn of the event loop later (changing the document inside its own `contentsChange` is unsafe).
 
-### Spike 3: tool windows (`spikes/qml_tool_windows/`): feasible
+### Spike 3: tool windows (`spikes/qml_tool_windows/`, deleted in 4b): feasible
 
 Three rails with two groups each, six places around the center, six panels built once (each with a counter and a text field
 to prove that its state survives a move), driven offscreen by `driver.py` (all checks pass, no QML warnings), screenshots in
@@ -265,8 +267,8 @@ is what is there now.
 
 ## Phases
 
-Each phase is one or more PRs into the branch `dev/qml`, which merges into `main` at the switch-over (Phase 4). Until then the
-widget window stays the default, and `OHCM_GUI=quick` starts the new one.
+Each phase is one or more PRs into the branch `dev/qml`, which merges into `main` at the switch-over (Phase 4). Until Phase 4b
+the widget window was the default, and `OHCM_GUI=quick` started the new one.
 
 ### Phase 1: foundation (main session, not in parallel)
 
@@ -345,6 +347,9 @@ own copy of the live plumbing).
 The window in Qt Quick becomes the only one; `gui/qt` and its tests go in the same PR. The tests are ported part by part as the
 same behavior checked through the new window, and backends are tested without a window where they can be. Don't keep both
 GUIs alive. Update README, AGENTS.md, the screenshots, the state file's README.
+
+Done in two steps: 4a mapped every widget test to a Quick test (`docs/qt-quick-test-map.md`, deleted in 4b as it said), 4b
+made the switch (see "Log").
 
 ### Phase 5: cleanup, performance, polish
 
@@ -508,3 +513,18 @@ states, fields and popups in the style; Markus looks at it.
   missed a part of the behavior) and have their tests now; in a narrow center the actions of the plate above the preview
   and the buttons below the Files tree show only their icons (with the name in the tooltip) instead of being cut off or
   elided (`flows/narrow_window_test.py`).
+- 2026-12-06: Phase 4b, the switch-over (branch `qt-quick/phase-4b-switch`): `openhasp-config-manager gui` starts the window
+  in Qt Quick, `OHCM_GUI` and the widget start are gone, and so are `gui/qt` (about 17,800 lines) and the widget tests. What
+  lives on moved out of `gui/qt` into `gui/plate`: the items of the object types (`items/`, was
+  `gui/qt/widgets/pagelayout/openhasp_widgets`), `PlateObjects` (`objects.py`), `PlateHost` (`host.py`, was
+  `gui/quick/preview/plate.py`), the fonts of the plate, and `image.py` (`render_pages` of the `preview` command, now on a
+  `PlateHost`). The items stay `QGraphicsObject`s in a plain `QGraphicsScene`: they are in `PyQt6.QtWidgets`, the one use of
+  it left, which is fine because the app (and the `preview` command) runs in a `QApplication`; porting their painting to
+  something else would gain nothing. What only the widget preview used went with it: `PlateScene` and its snapping (the
+  Quick view snaps), the selection frame of the items (the view draws it), the movable and selectable flags, `qBridge`.
+  The tests of the moved code moved to `tests/gui/plate/` on a `PlateHost` built directly (the touch suites, the items, the
+  parity and device tests, the item classes, `render_pages`), replacing the Quick subclasses of them; every (d) row of
+  the map is there. `qt-themes` is no longer a dependency, the spikes are deleted (results above), `probe_widgets.py` is
+  gone (its numbers are the "Baseline"; `probe_quick.py` measures the start of the one window now). README (screenshots
+  of the Quick window from a showcase config, Qt Quick as a requirement), AGENTS.md and the other docs name the Quick
+  classes.
