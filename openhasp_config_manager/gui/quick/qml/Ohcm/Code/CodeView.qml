@@ -16,7 +16,6 @@ PartScope {
     readonly property bool split: code.mode === "split"
 
     part: "code"
-    objectName: "codeView"
 
     Component.onCompleted: code.setDark(Theme.dark)
     Connections {

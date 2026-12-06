@@ -389,3 +389,14 @@ states, fields and popups in the style; Markus looks at it.
   window (`DialogHost`, `CenterArea`, `TabsBar`, `CenterMessage`, `StatusBar`, `PartScope`, `KeysPopover`), buttons in the
   header of a view through data, the part stubs with their placeholder modules, and the start: `OHCM_GUI=quick` runs
   the whole window, SIGINT and SIGTERM close it discarding drafts. Phase 1 is done with it.
+- 2026-12-06: Phase 2, part 3, the code editor (branch `qt-quick/part-code`): `gui/quick/code/` (`CodeBackend`, a
+  `FileEditor` per open file, `CodeSync` the port of `SourceEditorSync`, `views.py`) and `Ohcm.Code` (`CodeView` with
+  Source / Split / Rendered, `SourcePane`, `FileTabs`, `FindBar`, `FileEditorView`, `RenderedPane`, `CompletionList`,
+  `HoverCard`, `HelpCard`, `UsagesPopover`). Folding is Spike 2's projection; edits, search, completion, the card of the
+  hover and folding are Qt-free in `gui/domain/source/` (`text_edits.py`, `search.py`, `completion_session.py`,
+  `hover.py`, `folding.py`); Python works out the gutter and the marks from the layout of the document, QML draws them.
+  `SourceHighlighter` moved to `gui/qtcore/highlighter.py`. Found on the way: the text must go into a `TextEdit` through
+  its `text` property (after `QTextDocument.setPlainText` it makes the nodes of the whole text at every change, 30 ms a
+  keystroke for 5,000 lines instead of 2), and a `TextEdit` without wrapping must not take its `implicitWidth`.
+  5,000 lines (`tests/gui/quick/code/measure.py`): load 600 ms with the check for problems, fold / unfold 7 / 8 ms, fold
+  all 65-100 ms, unfold all 240-255 ms, keystroke 9.6 / 12.5 / 16 ms (mean / p95 / max), undo / redo 6 / 6 ms.

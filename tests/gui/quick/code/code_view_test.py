@@ -338,3 +338,34 @@ class TestOverlays:
 
         assert not ui.app.code.usages["shown"]
         assert ui.app.code.current_editor.cursor_line_column[0] == 3
+
+
+class TestFileOperations:
+    def test_a_moved_file_keeps_its_tab_and_a_deleted_one_closes(self, ui, page, cfg_root):
+        from openhasp_config_manager.gui.domain.file_operations import FilePlan
+
+        _open(ui, page)
+        target = cfg_root / DEVICE_DIR / "moved.jsonl"
+        page.rename(target)
+
+        ui.app.code.follow(FilePlan("Rename", moves=[(page, target)]))
+
+        assert ui.app.code.open_files() == [target.resolve()]
+        target.unlink()
+        ui.app.code.follow(FilePlan("Delete", deletes=[target]))
+        assert ui.app.code.open_files() == []
+
+
+class TestFoldingInTheWindow:
+    def test_a_click_on_the_marker_folds_the_object(self, ui, cfg_root):
+        path = cfg_root / DEVICE_DIR / "multi.jsonl"
+        path.write_text('{\n  "page": 1,\n  "id": 5,\n  "obj": "btn"\n}\n{"page": 1, "id": 6}\n')
+        editor = _open(ui, path, 6)
+
+        ui.click("foldMarker_1")
+
+        assert editor.is_folded(1)
+        assert ui.item("textEdit").property("text").startswith("{ … }\n")
+        _shot(ui, "folded")
+        ui.click("foldMarker_1")
+        assert not editor.is_folded(1)
