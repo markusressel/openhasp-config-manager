@@ -1,5 +1,6 @@
 module Ohcm.Window
 Main 1.0 Main.qml
+Start 1.0 Start.qml
 AppMenu 1.0 AppMenu.qml
 AppMenuBar 1.0 AppMenuBar.qml
 Chrome 1.0 Chrome.qml

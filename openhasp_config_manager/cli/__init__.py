@@ -127,20 +127,22 @@ def c_help():
 @click.option(
     *get_option_names(PARAM_CFG_DIR),
     required=False,
-    default=DEFAULT_CONFIG_PATH,
-    type=click.Path(exists=True, path_type=Path),
-    help=get_option_help(PARAM_CFG_DIR),
+    default=None,
+    type=click.Path(path_type=Path),
+    help="Path to the root configuration directory. Default: ./openhasp-configs if it exists, else the one opened last.",
 )
 @click.option(
     *get_option_names(PARAM_OUTPUT_DIR),
-    required=True,
-    default=DEFAULT_OUTPUT_PATH,
+    required=False,
+    default=None,
     type=click.Path(path_type=Path),
-    help=get_option_help(PARAM_OUTPUT_DIR),
+    help="Path to the output directory. Default: ./output for the config directory of -c or ./openhasp-configs, "
+    "else .openhasp-config-manager/output in the config directory.",
 )
-def gui(config_dir: Path, output_dir: Path):
+def gui(config_dir: Optional[Path], output_dir: Optional[Path]):
     """
-    Launches the GUI of openhasp-config-manager.
+    Launches the GUI of openhasp-config-manager. A directory that is no config directory shows the start screen, where
+    another one can be chosen.
     """
     # the splash screen started with the process (`launcher`), before the command line and Qt were loaded
     start = splash.starting()

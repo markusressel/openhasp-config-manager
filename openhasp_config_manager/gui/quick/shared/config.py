@@ -1,7 +1,8 @@
 """
 The config directory the window edits (`app.config`): its devices (analyzed in the background), loading a device, the
 watcher of changes on disk (those the app wrote itself filtered out, `OwnWrites`), and the last error of a load for the
-state file. What to do about a change on disk is decided by `Tabs`.
+state file. What to do about a change on disk is decided by `Tabs`. `switch_to` asks for another config directory: the
+window of this one closes, and one of the other opens (`gui/quick/launch.py`).
 """
 
 import asyncio
@@ -60,6 +61,8 @@ class ConfigDirectory(QObject):
     written = pyqtSignal(object)
     # `load_error` changed
     loadErrorChanged = pyqtSignal()
+    # (Path): the window should edit another config directory (`switch_to`)
+    switchRequested = pyqtSignal(object)
 
     def __init__(
         self,
@@ -138,6 +141,13 @@ class ConfigDirectory(QObject):
         if (state, error) != (self._state, self._error_text) or state == LOADING:
             self._state, self._error_text = state, error
             self.stateChanged.emit()
+
+    def switch_to(self, path: Path):
+        """
+        Edit the config directory `path` instead (a config directory, see `config_dirs.config_dir_problem`): the window of
+        this one closes without asking (ask about unsaved changes first), with its tabs, connections and Live preview.
+        """
+        self.switchRequested.emit(path)
 
     # --- devices ---
 

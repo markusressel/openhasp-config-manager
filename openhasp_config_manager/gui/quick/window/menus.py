@@ -153,16 +153,30 @@ ZOOM_IN, ZOOM_OUT, ZOOM_FIT = "zoom.in", "zoom.out", "zoom.fit"
 UI_ZOOM_IN, UI_ZOOM_OUT, UI_ZOOM_RESET = "ui_zoom.in", "ui_zoom.out", "ui_zoom.reset"
 THEME_DARK, THEME_LIGHT = "theme.dark", "theme.light"
 KEYS = "keys"
+OPEN_DIR = "open_dir"
+RECENT_PREFIX = "recent."
+"""The entry that opens a recently opened config directory: `recent.<index in the list>`."""
 
 EDIT_IDS = {UNDO: "undo", REDO: "redo", CUT: "cut", COPY: "copy", PASTE: "paste", DUPLICATE: "duplicate", REMOVE: "remove"}
 """The entries of the Edit menu that go to the part with the focus, and the action the part is asked for."""
 
 
-def file_menu() -> Entry:
+def recent_entries(recent: Sequence[str]) -> list[Entry]:
+    """The submenu of the recently opened config directories (none without any)."""
+    if not recent:
+        return []
+    return [submenu("Open recen&t", [entry(f"{RECENT_PREFIX}{index}", path) for index, path in enumerate(recent)])]
+
+
+def file_menu(recent: Sequence[str] = ()) -> Entry:
+    """:param recent: the config directories that File > Open recent offers"""
     return menu(
         "file",
         "&File",
         [
+            entry(OPEN_DIR, "&Open config directory…", "Ctrl+O", description="Edit the files of another config directory"),
+            *recent_entries(recent),
+            SEPARATOR,
             entry(SAVE, "&Save", Std.Save, description="Write the changes of the draft into the .jsonl files"),
             entry(REVERT, "&Revert", description="Discard the changes of the draft and load the files again"),
             SEPARATOR,
@@ -296,8 +310,9 @@ def help_menu() -> Entry:
     return menu("help", "&Help", [entry(KEYS, "&Keyboard shortcuts", "F1", description="The keys of the window")])
 
 
-def window_menus(views: Sequence[tuple[str, str]]) -> list[Entry]:
+def window_menus(views: Sequence[tuple[str, str]], recent: Sequence[str] = ()) -> list[Entry]:
     """
-    The menus of the window (`docs/qt-quick-phase-1b.md`, §3); `views` are the tool windows (name, title) in the order of the View menu.
+    The menus of the window (`docs/qt-quick-phase-1b.md`, §3); `views` are the tool windows (name, title) in the order of the View menu,
+    `recent` the config directories of File > Open recent.
     """
-    return [file_menu(), edit_menu(), page_menu(), plate_menu(), view_menu(views), help_menu()]
+    return [file_menu(recent), edit_menu(), page_menu(), plate_menu(), view_menu(views), help_menu()]

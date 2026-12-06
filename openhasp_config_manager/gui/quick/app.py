@@ -1,6 +1,6 @@
 """
 The application in Qt Quick: `App`, the root object QML gets (`app` in `Main.qml`), with a backend per part of the
-window; `run_quick` shows the window until it closes. Started with `openhasp-config-manager gui` (`cli/gui.py`).
+window; `run_quick` shows the window (through `launch.Launcher`, which replaces it for another config directory) until it closes. Started with `openhasp-config-manager gui` (`cli/gui.py`).
 
 Each part of the window gets a backend here and its QML in a module of its own (`qml/Ohcm/<Part>`). The owners of shared
 state are direct attributes (`docs/qt-quick-phase-1b.md`): `config` (the config directory, its devices, changes on disk),
@@ -15,7 +15,7 @@ them in, each in its own package (`gui/quick/<part>/`); they show their views wi
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QObject, QSettings, Qt, pyqtProperty
@@ -25,7 +25,6 @@ from PyQt6.QtWidgets import QApplication
 
 from openhasp_config_manager.gui.qtcore.operations import OperationStatus
 from openhasp_config_manager.gui.qtcore.ui_session_store import UiSessionStore
-from openhasp_config_manager.gui.quick.engine import make_engine
 from openhasp_config_manager.gui.quick.shared.code_font import CodeFont
 from openhasp_config_manager.gui.quick.shared.config import Background, ConfigDirectory, in_thread
 from openhasp_config_manager.gui.quick.shared.drafts import Drafts
@@ -47,6 +46,10 @@ from openhasp_config_manager.gui.quick.window.status import StatusBar
 from openhasp_config_manager.gui.quick.window.tool_windows import ToolWindows
 from openhasp_config_manager.gui.splash import mark, step
 from openhasp_config_manager.manager import ConfigManager
+
+if TYPE_CHECKING:
+    from openhasp_config_manager.gui.domain.config_dirs import StartChoice
+    from openhasp_config_manager.gui.quick.launch import Launcher
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +81,8 @@ class Dependencies:
     """Runs the analysis of the directory and the loading of devices; tests make it synchronous (`config.at_once`)."""
     state_file: bool = True
     """Write the state file into the config directory (`window/state_file.py`); tests that don't check it leave it out."""
+    recent_dirs: tuple[str, ...] = ()
+    """The other config directories that File > Open recent offers."""
     extra: dict[str, object] = field(default_factory=dict)
     """What a part needs that is not here yet (fakes of tests); a part that keeps needing it gets a field."""
 
@@ -233,13 +238,16 @@ class QmlError(RuntimeError):
     """QML that doesn't load: a mistake of ours, raised at once (tests fail on it)."""
 
 
-def load_window(app: App, engine: QQmlApplicationEngine) -> QQuickWindow:
-    """Loads the window (`Ohcm.Window/Main.qml`) for `app` into `engine`; raises `QmlError` for QML that fails."""
+def load_window(app: QObject, engine: QQmlApplicationEngine, name: str = "Main", property: str = "app") -> QQuickWindow:
+    """
+    Loads the window (`Ohcm.Window/Main.qml`) for `app` into `engine`; raises `QmlError` for QML that fails. `name`: another
+    window of the module, which gets `app` as its `property` (the start screen).
+    """
     problems: list[str] = []
     # only while it loads: later warnings go to the log (`qtlog`), not into a list that grows as long as the window runs
     listening = engine.warnings.connect(lambda warnings: problems.extend(warning.toString() for warning in warnings))
-    engine.setInitialProperties({"app": app})
-    engine.loadFromModule(WINDOW_MODULE, "Main")
+    engine.setInitialProperties({property: app})
+    engine.loadFromModule(WINDOW_MODULE, name)
     engine.warnings.disconnect(listening)
     roots = engine.rootObjects()
     if not roots or problems:
@@ -269,33 +277,25 @@ def close_window(engine: QQmlApplicationEngine, app: App) -> None:
 
 def run_quick(
     qapp: QApplication,
-    deps: Dependencies,
+    launcher: "Launcher",
+    choice: "StartChoice",
     shown: Optional[Callable[[], None]] = None,
-    prepared: Optional[Callable[[App], None]] = None,
 ) -> int:
     """
-    Shows the window until it is closed, in `qapp` (made by `cli/gui.py`, with the asyncio loop of `async_bridge`
-    running). The first frame of the window calls `shown` (it ends the splash screen); `prepared` gets the `App` before
-    the window is built (`cli/gui.py` quits through its shell on SIGINT and SIGTERM).
+    Shows the window of `choice` until it is closed, in `qapp` (made by `cli/gui.py`, with the asyncio loop of
+    `async_bridge` running). The first frame of the first window calls `shown` (it ends the splash screen).
     """
     from openhasp_config_manager.gui.quick import errors, qtlog
 
     errors.install()
     qtlog.install()
-    with step("Preparing the window"):
-        app = App(deps)
-        app.start()
-    if prepared is not None:
-        prepared(app)
-    mark("the backends")
     with step("Building the window"):
-        engine = make_engine()
-        window = load_window(app, engine)
-    mark("the QML of the window")
-    if shown is not None:
-        when_drawn(window, shown)
+        launcher.begin(choice)
+    mark("the window")
+    if shown is not None and launcher.window is not None:
+        when_drawn(launcher.window, shown)
     code = qapp.exec()
-    close_window(engine, app)
+    launcher.close()
     return code
 
 

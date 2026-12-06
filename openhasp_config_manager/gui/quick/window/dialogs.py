@@ -1,7 +1,8 @@
 """
 The questions and notes of the window, inside it (`DialogHost.qml`): a card over a dimmed window, never a window of its
 own. Ported from xtouch-daemon (`window/dialogs.py`), with a text field (`ask_text`), a choice list (`choose`), a check
-box (`ask_checked`) and a detail text.
+box (`ask_checked`) and a detail text. Only choosing a folder (`choose_directory`) is the desktop's own dialog: a file
+browser can't be an item of the window.
 
 `Dialogs.ask()` returns the id of the button pressed. While it waits the event loop keeps running (as `QMessageBox.exec`
 does), so the code that asks stays one function. Everything else keeps running meanwhile too (a tab can be closed, a
@@ -50,6 +51,8 @@ class Asker(Protocol):
     def choose(self, title: str, label: str, options: Sequence[str], current: int = 0) -> Optional[str]: ...
 
     def tell(self, title: str, text: str, detail: str = "") -> None: ...
+
+    def choose_directory(self, title: str, start: str = "") -> Optional[str]: ...
 
 
 def _empty() -> dict[str, Any]:
@@ -135,6 +138,13 @@ class Dialogs(QObject):
     def tell(self, title: str, text: str, detail: str = "") -> None:
         """Shows a note with Ok."""
         self._show(title=title, text=text, detail=detail, buttons=(Button(OK, "Ok", "accept"),))
+
+    def choose_directory(self, title: str, start: str = "") -> Optional[str]:
+        """The folder dialog of the desktop (a window of its own, see the module): the folder chosen, None if cancelled."""
+        from PyQt6.QtWidgets import QFileDialog
+
+        chosen = QFileDialog.getExistingDirectory(None, title, start)
+        return chosen or None
 
     def _show(self, buttons: Sequence[Button], **shown: Any) -> tuple[str, dict[str, Any]]:
         """:return: the id of the button pressed, and the dialog as it was answered (its check box, field, choice)"""

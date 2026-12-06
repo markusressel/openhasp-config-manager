@@ -15,9 +15,11 @@ from openhasp_config_manager.gui.splash import Start, mark, step
 ICON = Path(__file__).parent.parent / "gui" / "icon.svg"
 """The icon of the windows: a copy of `docs/images/icon.svg` in the package (a test keeps them the same)."""
 
-def c_gui(config_dir: Path, output_dir: Path, start: Optional[Start] = None):
+
+def c_gui(config_dir: Optional[Path], output_dir: Optional[Path], start: Optional[Start] = None):
     """
-    Runs the GUI. Each part of its start is a `step` (the splash screen shows a slow one, the log names it); the first
+    Runs the GUI. Without `config_dir` it opens `./openhasp-configs`, else the directory used last, else the start screen
+    (`gui/domain/config_dirs.py`); without `output_dir` the output goes where `config_dirs.output_dir` says. Each part of its start is a `step` (the splash screen shows a slow one, the log names it); the first
     paint of the window ends the `start` (its splash screen).
     """
     from openhasp_config_manager.gui.quick.engine import cache_qml_in_memory
@@ -50,22 +52,25 @@ def _start_async_loop() -> None:
     thread.start()
 
 
-def _run_quick(app: QApplication, config_dir: Path, output_dir: Path, start: Optional[Start]) -> int:
+def _run_quick(app: QApplication, config_dir: Optional[Path], output_dir: Optional[Path], start: Optional[Start]) -> int:
     """The window (Qt Quick, `gui/quick`); its first frame ends the `start`."""
     with step("Loading the modules of the window"):
         from openhasp_config_manager.cli.common import _create_config_manager
+        from openhasp_config_manager.gui.domain import config_dirs
         from openhasp_config_manager.gui.quick.app import Dependencies, name_application, run_quick
+        from openhasp_config_manager.gui.quick.launch import Launcher
     name_application()
     mark("Qt and the modules of the window")
-    with step("Reading the config directory"):
-        config_manager = _create_config_manager(config_dir, output_dir)
-    return run_quick(
-        app,
-        Dependencies(config_manager),
-        start.shown if start is not None else None,
-        # Ctrl+C and SIGTERM close the window without asking: unsaved drafts are discarded (and logged)
-        prepared=lambda quick: _quit_on_signals(app, quick.shell.quit_discarding_drafts),
-    )
+
+    def open_deps(path: Path, from_command_line: bool) -> Dependencies:
+        output = config_dirs.output_dir(path, output_dir, from_command_line)
+        return Dependencies(_create_config_manager(path, output))
+
+    launcher = Launcher(open_deps)
+    choice = config_dirs.choose_start(config_dir, Path.cwd(), launcher.recent.paths())
+    # Ctrl+C and SIGTERM close the window without asking: unsaved drafts are discarded (and logged)
+    _quit_on_signals(app, launcher.quit_discarding_drafts)
+    return run_quick(app, launcher, choice, start.shown if start is not None else None)
 
 
 def _quit_on_signals(app: QApplication, before_quit: Callable[[], None]):
