@@ -266,6 +266,31 @@ class TestView:
         window.wait_until(lambda: lines.property("atYEnd"))
         assert app.logs.isFollowing
 
+    def test_follows_a_full_log(self, ui):
+        """At capacity the oldest lines go as many as come: the count stays, the view still goes to the newest."""
+        from PyQt6.QtCore import QCoreApplication
+
+        # GIVEN: a full log
+        window = ui()
+        app = window.app
+        app.devices.open(TEST_DEVICE)
+        app.toolWindows.open(VIEW)
+        app.logs.log_of(TEST_DEVICE).lines.capacity = 20
+        _receive(app, TEST_DEVICE, *[f"[{i:4}.000] HASP: line {i}" for i in range(20)])
+        window.settle()
+        lines = window.item("logLines")
+
+        # WHEN: lines stream in one by one, as the plate sends them
+        for i in range(20, 60):
+            _receive(app, TEST_DEVICE, f"[{i:4}.000] HASP: line {i}")
+            QCoreApplication.processEvents()
+        window.settle()
+
+        # THEN: the newest line is in view
+        bottom = lines.property("contentY") + lines.property("height") - 1
+        assert lines.indexAt(1, bottom) == 19
+        assert lines.property("atYEnd")
+
     @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])
     def test_screenshot(self, ui, mode):
         from PyQt6.QtGui import QColor

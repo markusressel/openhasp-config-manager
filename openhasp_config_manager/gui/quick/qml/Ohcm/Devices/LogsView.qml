@@ -113,7 +113,6 @@ PartScope {
                     positionViewAtEnd()
                     pinning = false
                 }
-                onCountChanged: if (view.logs.isFollowing) Qt.callLater(toEnd)
                 onHeightChanged: if (view.logs.isFollowing) Qt.callLater(toEnd)
                 onContentYChanged: if (!pinning && (moving || dragging || verticalScrollBar.pressed)) view.logs.scrolled(atYEnd)
                 onMovementEnded: view.logs.scrolled(atYEnd)
@@ -194,5 +193,11 @@ PartScope {
     Connections {
         target: view.logs
         function onFollowRequested() { Qt.callLater(list.toEnd) }
+    }
+    // new lines: at capacity the oldest go as many as come, so the count of the list stays and can't tell
+    Connections {
+        target: view.logs.lines
+        function onRowsInserted() { if (view.logs.isFollowing) Qt.callLater(list.toEnd) }
+        function onModelReset() { if (view.logs.isFollowing) Qt.callLater(list.toEnd) }
     }
 }
