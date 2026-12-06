@@ -508,3 +508,19 @@ states, fields and popups in the style; Markus looks at it.
   missed a part of the behavior) and have their tests now; in a narrow center the actions of the plate above the preview
   and the buttons below the Files tree show only their icons (with the name in the tooltip) instead of being cut off or
   elided (`flows/narrow_window_test.py`).
+- 2026-12-06: floating tool windows in the Quick window (branch `qt-quick/floating-tool-windows`), the one test of the
+  widget window that had no Quick test (`c` in the test map). A view floats with *Float* in its header or its menu, or by
+  dragging its title out of the window (xtouch-daemon's `PanelWindow`: a picture of the view follows the mouse, a note
+  says what a drop does); its title dragged onto a rail moves it there, like its button. `ToolWindowLayout` keeps
+  `floating` and `windows` (the geometry of each view's window, put back onto a screen when that one is gone,
+  `place_window`); an arrangement from before reads as it did, so `LAYOUT_VERSION` stays 2 (the widget window ignores
+  the new keys and docks the views). Its window, `ToolFloatingWindow` (an `ApplicationWindow` with the main window as
+  `transientParent`, so the theme's colors, font and palette), is made when the view first floats and kept; the view is
+  reparented into it, so what it built stays, and out again before it hides. Its place stays open for another view;
+  *Dock*, *Move to* and *Restore default layout* dock it; closing its window closes the view; the main window hiding
+  hides it without that, so it floats again at the next start. In the window, the focus and the Edit menu work as in
+  the main window (`PartScope`, application shortcuts, `UndoKeys` on the application), and `viewVisible` follows the
+  window (Live device screenshots). Popups follow the window of their parent item, so the view menu, the template
+  suggestions and the tooltips needed nothing; the help card of the Properties view had `parent: Overlay.overlay`,
+  which kept it in the main window: it takes the overlay of the view now. Tests: `tests/gui/quick/tool_windows_floating_test.py`
+  (through `Ui`, a second `Ui` per floating window) and the Qt-free `tests/gui/tool_window_floating_layout_test.py`.

@@ -116,6 +116,16 @@ def test_a_floating_view_keeps_its_place_open(make_ui):
     assert tools.isOpen("jsonl_dock") and tools.isFloating("jsonl_dock")
     assert ui.item("railButton_jsonl_dock").property("checked") is True
 
+    # WHEN: the mouse rests on a button of its header
+    QTest.mouseMove(floating.window, floating.center(floating.item("toolHide_jsonl_dock")))
+
+    # THEN: its tooltip shows in that window
+    def tip_shows() -> bool:
+        overlay = next(item for item in floating.all_items() if item.inherits("QQuickOverlay"))
+        return any(child.isVisible() for child in overlay.childItems())
+
+    floating.wait_until(lambda: floating.grab() is not None and tip_shows())
+
     # WHEN: the Page JSONL of its place opens
     ui.click("railButton_page_jsonl_dock")
 
