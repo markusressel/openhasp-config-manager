@@ -104,3 +104,12 @@ def test_commands_say_for_every_entry_whether_it_is_enabled_and_checked(qapp):
 
     with pytest.raises(ValueError):
         commands.add("a", lambda: None)
+
+
+def test_an_ampersand_of_a_recent_directory_stays_in_its_label():
+    from openhasp_config_manager.gui.quick.window.menus import escape, mnemonic, plain
+
+    assert plain(escape("/home/me/R&D/configs")) == "/home/me/R&D/configs"
+    assert mnemonic(escape("/home/me/R&D/configs")) == ""
+    assert (plain("&Save"), mnemonic("&Save")) == ("Save", "s")
+    assert (plain("Open recen&t"), mnemonic("Open recen&t")) == ("Open recent", "t")

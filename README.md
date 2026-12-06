@@ -88,8 +88,14 @@ The GUI has additional dependencies (PyQt6 with Qt Quick, QtAwesome, ...) and is
 
 ```shell
 pip3 install 'openhasp-config-manager[gui]'
-openhasp-config-manager gui -c "./openhasp-configs"
+openhasp-config-manager gui
 ```
+
+Without `-c`, the GUI opens `./openhasp-configs` if the current directory has one, else the config directory opened last.
+Without either, or when the directory is no config directory (it needs a `devices` folder), it shows a start screen with
+*Open config directory…* and the directories opened recently. *File > Open config directory…* (Ctrl+O) and *File > Open
+recent* switch to another one while the GUI runs (unsaved changes are asked about first). The output goes to `-o`, else
+`./output` for a directory of `-c` or `./openhasp-configs`, else `.openhasp-config-manager/output` in the config directory.
 
 The window is made with Qt Quick (QML). The PyQt6 wheels from PyPI contain it; with the PyQt6 of a Linux distribution,
 install its Qt Quick modules too (on Arch Linux `qt6-declarative`; on Debian and Ubuntu `python3-pyqt6.qtquick` and the

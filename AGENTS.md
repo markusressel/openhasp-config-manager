@@ -299,6 +299,10 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
   `item.Overlay.overlay` of one), never `parent: Overlay.overlay` (that keeps it in the window it was made in). The menus are
   data (`gui/quick/window/menus.py`); what an entry does is registered with `app.commands.add(id, run, enabled=, checked=)`
   (`commands.py`), and the menu bar and the shortcuts of the window are built from it.
+- **The config directory** of the window is chosen by `gui/domain/config_dirs.py` (`-c`, `./openhasp-configs`, the last
+  one, else the start screen; the recent list, kept by `gui/qtcore/recent_config_dirs.py`). `gui/quick/launch.py`
+  (`Launcher`) shows the start screen (`Start.qml`) or the window of a directory, and replaces the window (a new `App`)
+  when `app.config.switch_to` asks for another one; `Shell.open_directory` asks about unsaved changes first.
 - **Shared state has one owner** (`gui/quick/shared/`, design in `docs/qt-quick-phase-1b.md`): `app.config` (the config
   directory, the watcher, loading), `app.drafts` (`ConfigDraft`, the sessions), `app.tabs` (tabs, their `EditorState`,
   `app.tabs.editor` is never null), `app.plates` (connections, `PlateLink`s, Live preview). Parts read and call them; they

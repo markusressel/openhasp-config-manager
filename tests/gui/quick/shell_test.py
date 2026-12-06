@@ -210,6 +210,36 @@ class TestClosing:
         # THEN
         ui.wait_until(lambda: not ui.window.isVisible())
 
+    def test_opening_another_config_directory_asks_about_unsaved_drafts(self, ui, tmp_path):
+        other = tmp_path / "other"
+        (other / "devices").mkdir(parents=True)
+        session = ui.app.tabs.session
+        session.set_source_value(find_object(session, 1), "x", 20)
+        dialogs = ui.app.asker
+        switched = []
+        ui.app.config.switchRequested.connect(switched.append)
+
+        # WHEN: no config directory, then cancelled
+        dialogs.directories = [str(tmp_path / "gone"), str(other)]
+        ui.app.commands.trigger("open_dir")
+        ui.app.commands.trigger("open_dir")
+
+        # THEN
+        assert dialogs.titles == [
+            "Open config directory",
+            "Can't open the config directory",
+            "Open config directory",
+            "Unsaved changes",
+        ]
+        assert switched == []
+
+        # WHEN
+        dialogs.answer = DISCARD
+        ui.app.shell.open_directory(other)
+
+        # THEN
+        assert switched == [other]
+
     def test_quitting_on_a_signal_discards_the_drafts_without_asking(self, ui):
         session = ui.app.tabs.session
         session.set_source_value(find_object(session, 1), "x", 20)

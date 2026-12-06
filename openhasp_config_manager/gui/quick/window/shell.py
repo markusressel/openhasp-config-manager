@@ -12,6 +12,8 @@ The shell of the window in Qt Quick (`app.shell`): what the window does around i
 - The Properties view follows the edit mode of the active editor (open in Edit mode, closed in Interact mode, also when
   another tab becomes the active one); closing it doesn't leave Edit mode.
 - `reveal(path, line)`: opens the Code view and shows the line there (`app.code.reveal`).
+- *File > Open config directory…* and *Open recent* (`open_directory`): a folder that is no config directory is refused,
+  unsaved drafts are asked about like when closing, then `app.config.switch_to` replaces the window.
 - Closing: `closeAllowed()` asks about unsaved drafts (and text of the code editor); with a question of the window open
   it answers that one first and closes once its code has gone on. `quit_discarding_drafts()` (SIGINT, SIGTERM) closes
   without asking. `shutdown()` ends the parts (their `shutdown()`), remembers the size of the window, and stops
@@ -28,6 +30,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickWindow
 
+from openhasp_config_manager.gui.domain.config_dirs import config_dir_problem
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick import errors
 from openhasp_config_manager.gui.quick.part import PartBackend
@@ -41,12 +44,14 @@ from openhasp_config_manager.gui.quick.window.menus import (
     EDIT_IDS,
     EDIT_MODE,
     KEYS,
+    OPEN_DIR,
     PAGE_NEXT,
     PAGE_PREVIOUS,
     PLATE_CLEAR,
     PLATE_LIVE,
     PLATE_RESTORE,
     QUIT,
+    RECENT_PREFIX,
     RELOAD,
     RESET_INTERACTIONS,
     SNAP,
@@ -124,7 +129,7 @@ class Shell(QObject):
 
         commands = app.commands
         self._register_commands()
-        commands.set_menus(window_menus(app.toolWindows.menu_views()))
+        commands.set_menus(window_menus(app.toolWindows.menu_views(), app.deps.recent_dirs))
         commands.refresh_on(app.tabs.activeChanged)
         commands.refresh_on(app.drafts.changed)
         commands.refresh_on(app.config.stateChanged)
@@ -206,19 +211,38 @@ class Shell(QObject):
             dialogs.reject()
             QTimer.singleShot(0, self.closeRequested.emit)
             return False
+        if not self._discard_drafts and not self._may_discard("Discard them and quit?"):
+            return False
+        self.shutdown()
+        return True
+
+    def _may_discard(self, question: str) -> bool:
+        """:return: whether there are no unsaved changes, or the user discards them (`question` asks for it)"""
         dirty = self.app.drafts.dirty_names(self.app.tabs.tabs) + [
             f"{Path(path).name} (text editor)" for path in self.app.code.dirty_files()
         ]
-        if dirty and not self._discard_drafts:
-            answer = self.app.asker.ask(
-                "Unsaved changes",
-                "These drafts have changes that are not saved:\n\n" + "\n".join(dirty) + "\n\nDiscard them and quit?",
-                DISCARD_CANCEL,
-            )
-            if answer != DISCARD:
-                return False
-        self.shutdown()
-        return True
+        if not dirty:
+            return True
+        answer = self.app.asker.ask(
+            "Unsaved changes",
+            "These drafts have changes that are not saved:\n\n" + "\n".join(dirty) + f"\n\n{question}",
+            DISCARD_CANCEL,
+        )
+        return answer == DISCARD
+
+    def open_directory(self, path: Path):
+        """Edit the config directory `path` instead of this one, after asking about unsaved changes."""
+        problem = config_dir_problem(path)
+        if problem:
+            self.app.asker.tell("Can't open the config directory", problem)
+            return
+        if self._may_discard(f"Discard them and open {path}?"):
+            self.app.config.switch_to(path)
+
+    def _choose_directory(self):
+        chosen = self.app.asker.choose_directory("Open config directory", str(Path(self.app.configDir).resolve().parent))
+        if chosen is not None:
+            self.open_directory(Path(chosen))
 
     # --- Python ---
 
@@ -273,6 +297,9 @@ class Shell(QObject):
         has_session = lambda: editor().session is not None  # noqa: E731
 
         add(RELOAD, app.config.reload)
+        add(OPEN_DIR, self._choose_directory)
+        for index, path in enumerate(app.deps.recent_dirs):
+            add(f"{RECENT_PREFIX}{index}", lambda path=path: self.open_directory(Path(path)))
         add(QUIT, self.closeRequested.emit)
 
         for id in EDIT_IDS:

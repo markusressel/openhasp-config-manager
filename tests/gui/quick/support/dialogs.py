@@ -22,6 +22,8 @@ class FakeDialogs:
         """The answers of the next `ask_text`s (None: cancelled); without one it is cancelled."""
         self.choices: list[Optional[str]] = []
         """The answers of the next `choose`s (None: cancelled); without one it is cancelled."""
+        self.directories: list[Optional[str]] = []
+        """The answers of the next `choose_directory`s (None: cancelled); without one it is cancelled."""
         self.asked: list[tuple[str, str]] = []
         """(title, text) of every question and note, in order."""
         self.on_ask = None
@@ -60,3 +62,7 @@ class FakeDialogs:
 
     def tell(self, title: str, text: str, detail: str = "") -> None:
         self._record(title, text)
+
+    def choose_directory(self, title: str, start: str = "") -> Optional[str]:
+        self._record(title, start)
+        return self.directories.pop(0) if self.directories else None
