@@ -90,3 +90,21 @@ def test_a_revert_in_a_part_tab_shows_the_instance_of_the_new_draft(ui, part_tab
     # THEN: the items are those of the new draft, only the instance shown
     assert view.editor is tab.editor and _shown(view) == [20, 21]
     assert all(any(item.obj_data is obj for obj in tab.editor.page_objects) for item in view.host.editable_items())
+
+
+def test_a_drag_on_an_object_around_the_instance_says_why_and_selects_nothing(ui, part_tab):
+    from tests.gui.quick.preview.view_test import _drag
+
+    _, tab = part_tab
+    editor, view = tab.editor, ui.app.preview.view
+    editor.set_show_page(True)
+    editor.set_edit_mode(True)
+    ui.settle()
+    reported = []
+    editor.messageRequested.connect(lambda uid, text: reported.append(text))
+
+    # WHEN: a drag from the title of the page (read-only here) over the objects of the instance
+    _drag(view, (14, 14), (200, 250))
+
+    # THEN: why it can't be moved, once, and no rubber band selected the objects of the instance
+    assert len(reported) == 1 and editor.selected == []

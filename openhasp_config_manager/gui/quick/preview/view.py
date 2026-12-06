@@ -207,10 +207,12 @@ class PlateView(QObject):
             self.host.set_objects(list(editor.page_objects))
             self._restyle()
             self.plateRectChanged.emit()
+            # the object of a message may be gone
+            self.hide_message()
         else:
+            # an edit can come with a message about the objects it left out (e.g. a nudge of a locked one): it stays
             self.host.refresh_items()
             self._restyle()
-        self.hide_message()
         self.changed.emit()
 
     def _on_mode_changed(self):
@@ -426,7 +428,9 @@ class PlateView(QObject):
             if far:
                 # once per drag
                 locked, drag.locked = drag.locked, None
+                # nothing else happens in this drag (no rubber band beside a locked object that can't be selected)
                 drag.items = []
+                drag.rubber = False
                 self._set_cursor(Qt.CursorShape.ForbiddenCursor)
                 self.editor.objects.report_locked([locked.obj_data])
             return

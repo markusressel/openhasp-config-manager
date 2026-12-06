@@ -142,3 +142,16 @@ def test_render_png_is_the_plate_with_the_selection_in_edit_mode(ui, editing):
 
     assert (plate.width(), plate.height()) == (480, 320)
     assert framed != plate
+
+
+def test_a_nudge_of_a_locked_and_a_movable_object_moves_one_and_keeps_saying_why_not_the_other(ui, editing):
+    editor, view = editing
+    button, templated = _by_text(editor, "Button"), _by_text(editor, "T")
+    x = button["x"]
+    editor.select([button, templated])
+
+    assert view.key(Qt.Key.Key_Right.value, NONE)
+
+    # THEN: the button moved, and the message about the other one is still there after the draft changed
+    assert _by_text(editor, "Button")["x"] == x + 1
+    assert view.message["shown"] and "can't be moved" in view.message["text"]
