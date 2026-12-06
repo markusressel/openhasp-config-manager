@@ -1146,6 +1146,28 @@ class FileEditor(QObject):
         self.hide_completion()
 
     @pyqtSlot(float, float, result=bool)
+    def clicked(self, x: float, y: float) -> bool:
+        """
+        QML: a click in the text (without a modifier). On the placeholder of a fold it unfolds it (as in IntelliJ), the cursor
+        at the start of what was folded. :return: whether it was on one
+        """
+        if self.view is None or not self.folded.folds:
+            return False
+        position = self._hit(x, y)
+        rect = self.view.rectangle(position)
+        if not rect.top() <= y < rect.bottom():
+            return False
+        # the character under the point: after the cursor position the hit found, or before it
+        char = position if x >= rect.left() else position - 1
+        fold = self.folded.placeholder_of_char(char)
+        if fold is None:
+            return False
+        start = fold.start
+        self._change_view(lambda: [self.folded.unfold(fold)])
+        self.set_selection(start)
+        return True
+
+    @pyqtSlot(float, float, result=bool)
     def ctrlClicked(self, x: float, y: float) -> bool:
         """QML: Ctrl+click in the text: follow the reference there. :return: whether there was one"""
         if self.view is None:

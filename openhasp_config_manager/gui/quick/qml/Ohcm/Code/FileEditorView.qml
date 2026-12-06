@@ -253,6 +253,13 @@ FocusScope {
                 onPressedChanged: if (pressed) view.editor.mousePressed()
             }
             TapHandler {
+                // a click on the placeholder of a fold unfolds it
+                acceptedModifiers: Qt.NoModifier
+                grabPermissions: PointerHandler.TakeOverForbidden
+                gesturePolicy: TapHandler.DragThreshold
+                onTapped: point => view.editor.clicked(point.position.x, point.position.y)
+            }
+            TapHandler {
                 acceptedModifiers: Qt.ControlModifier
                 grabPermissions: PointerHandler.TakeOverForbidden
                 onTapped: (point, button) => view.editor.ctrlClicked(point.position.x, point.position.y)

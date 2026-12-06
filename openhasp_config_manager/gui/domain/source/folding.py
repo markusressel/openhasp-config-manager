@@ -165,6 +165,18 @@ class FoldedText:
             hidden += fold.hidden
         return None
 
+    def placeholder_of_char(self, position: int) -> Optional[Fold]:
+        """:return: the fold whose placeholder has the character at a view position (from `position` to `position + 1`)"""
+        hidden = 0
+        for fold in self._folds:
+            start = fold.start - hidden
+            if position < start:
+                return None
+            if position < start + len(fold.placeholder):
+                return fold
+            hidden += fold.hidden
+        return None
+
     def fold_at_line(self, line: int) -> Optional[Fold]:
         """:return: the fold that starts on a file line (from 0), None if none does"""
         return next((fold for fold in self._folds if fold.line == line), None)

@@ -7,7 +7,7 @@ Rendered, and what connects it with the draft (`CodeSync`). The widget window's 
 import os
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QPointF, QSettings, Qt
 
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick.code.backend import MODE_KEY
@@ -369,3 +369,18 @@ class TestFoldingInTheWindow:
         _shot(ui, "folded")
         ui.click("foldMarker_1")
         assert not editor.is_folded(1)
+
+    def test_a_click_on_the_placeholder_unfolds_it(self, ui, cfg_root):
+        path = cfg_root / DEVICE_DIR / "multi.jsonl"
+        path.write_text('{\n  "page": 1,\n  "id": 5,\n  "obj": "btn"\n}\n{"page": 1, "id": 6}\n')
+        editor = _open(ui, path, 6)
+        ui.click("foldMarker_1")
+        assert editor.is_folded(1)
+
+        # a click on the "…"
+        middle = editor.view.rectangle(3)
+        ui.click("textEdit", at=QPointF(middle.left(), middle.center().y()))
+
+        assert not editor.is_folded(1)
+        assert ui.item("textEdit").property("text").startswith('{\n  "page": 1,')
+        assert editor.cursor_line_column == (1, 2)

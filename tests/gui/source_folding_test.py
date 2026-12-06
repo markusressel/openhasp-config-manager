@@ -256,6 +256,15 @@ def test_amending_the_last_step_keeps_one_step_and_a_step_back_to_the_start_goes
     assert text.text == '{"c": "#000000"}' and not text.can_undo
 
 
+def test_the_placeholder_of_a_character():
+    text = folded(0)
+    start, _ = obj(TEXT, 0)
+    assert text.placeholder_of_char(start - 1) is None
+    assert text.placeholder_of_char(start) is text.folds[0]
+    assert text.placeholder_of_char(start + len(PLACEHOLDER) - 1) is text.folds[0]
+    assert text.placeholder_of_char(start + len(PLACEHOLDER)) is None
+
+
 def test_a_refused_edit_is_no_undo_step():
     text = folded(0)
     start, _ = obj(TEXT, 0)
