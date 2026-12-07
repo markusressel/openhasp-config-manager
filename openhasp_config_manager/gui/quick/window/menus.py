@@ -159,6 +159,7 @@ ZOOM_IN, ZOOM_OUT, ZOOM_FIT = "zoom.in", "zoom.out", "zoom.fit"
 UI_ZOOM_IN, UI_ZOOM_OUT, UI_ZOOM_RESET = "ui_zoom.in", "ui_zoom.out", "ui_zoom.reset"
 THEME_DARK, THEME_LIGHT = "theme.dark", "theme.light"
 KEYS = "keys"
+ABOUT = "about"
 OPEN_DIR = "open_dir"
 RECENT_PREFIX = "recent."
 """The entry that opens a recently opened config directory: `recent.<index in the list>`."""
@@ -313,7 +314,15 @@ def view_menu(views: Sequence[tuple[str, str]]) -> Entry:
 
 
 def help_menu() -> Entry:
-    return menu("help", "&Help", [entry(KEYS, "&Keyboard shortcuts", "F1", description="The keys of the window")])
+    return menu(
+        "help",
+        "&Help",
+        [
+            entry(KEYS, "&Keyboard shortcuts", "F1", description="The keys of the window"),
+            SEPARATOR,
+            entry(ABOUT, "&About openhasp-config-manager", description="Version, license and where to find the project"),
+        ],
+    )
 
 
 def window_menus(views: Sequence[tuple[str, str]], recent: Sequence[str] = ()) -> list[Entry]:

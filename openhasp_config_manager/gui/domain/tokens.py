@@ -143,6 +143,8 @@ class Size:
     """The narrowest the second pane of a `PaneSplit` gets (what is picked)."""
     SPLIT_HANDLE = 6
     """The thickness of the handle of a `SplitView`."""
+    APP_ICON = 96
+    """The icon of the app in *Help > About*."""
 
 
 class IconSize:

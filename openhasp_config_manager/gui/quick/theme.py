@@ -193,7 +193,7 @@ class Theme(QObject):
         `switchKnobPressed`, `switchInset`, `sliderHandle`, `sliderTrack`, `sliderLength`, `scrollBarIdle`,
         `scrollBarRest`, `scrollBarActive`, `stepWidth`, `pillHeight`, `segmentInset`, `segmentRadius`,
         `menuTextWidth`, `actionMenuWidth`, `actionMenuHeight`, `paneGripWidth`, `paneGripHeight`, `dialogWidth`,
-        `rail`, `toolHeader`, `toolMinimum` and `centerMinimum`, all scaled.
+        `rail`, `toolHeader`, `toolMinimum`, `centerMinimum`, `appIcon`, ..., all scaled.
         """
         sizes = self._scaled(
             {
@@ -234,6 +234,7 @@ class Theme(QObject):
                 "paneMinimum": Size.PANE_MINIMUM,
                 "paneMinimumMain": Size.PANE_MINIMUM_MAIN,
                 "splitHandle": Size.SPLIT_HANDLE,
+                "appIcon": Size.APP_ICON,
             }
         )
         # concentric with the frame: its radius less the gap, both scaled

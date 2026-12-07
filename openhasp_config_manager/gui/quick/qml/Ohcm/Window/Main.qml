@@ -38,6 +38,10 @@ ApplicationWindow {
             keysLoader.active = true
             keysLoader.item.open()
         }
+        function onAboutRequested() {
+            aboutLoader.active = true
+            aboutLoader.item.open()
+        }
     }
 
     // the keys of the menus, wherever the focus is in the application (not while a question waits)
@@ -59,6 +63,11 @@ ApplicationWindow {
         id: keysLoader
         active: false
         sourceComponent: KeysPopover { anchor: appMenuBar; shell: window.shell }
+    }
+    Loader {
+        id: aboutLoader
+        active: false
+        sourceComponent: AboutPopover { anchor: appMenuBar; shell: window.shell }
     }
     DialogHost { dialogs: window.app.dialogs }
 

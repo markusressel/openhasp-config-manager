@@ -14,6 +14,7 @@ from PyQt6.QtTest import QTest
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick import errors
 from openhasp_config_manager.gui.quick.window.dialogs import CANCEL, DISCARD, OK, YES_CANCEL, Button
+from tests.gui.helpers import wait_until
 from tests.gui.quick.shared.helpers import find_object
 from tests.gui.quick.shared.part_tabs_test import OTHER_DEVICE, two_devices
 from tests.helpers import DEVICE_DIR, TEST_DEVICE, create_config_manager
@@ -120,6 +121,21 @@ class TestMenus:
         assert labels and not [label.property("text") for label in labels if label.property("truncated")]
         assert any(label.property("lineCount") > 1 for label in labels)
         _shot(ui, "keys")
+        ui.key(Qt.Key.Key_Escape)
+        assert not popover.property("visible")
+
+    def test_about_shows_the_version_and_the_icon(self, ui):
+        ui.app.commands.trigger("about")
+
+        popover = ui.object("aboutPopover")
+        assert popover.property("visible")
+        about = ui.app.shell.about
+        assert about["version"] and about["homepage"].startswith("https://github.com/")
+        assert ui.item("about_version").property("text") == f"Version {about['version']}"
+        assert "Python" in ui.item("about_runtime").property("text")
+        # the icon file is found and drawn
+        wait_until(lambda: ui.item("about_icon").property("implicitWidth") > 0)
+        _shot(ui, "about")
         ui.key(Qt.Key.Key_Escape)
         assert not popover.property("visible")
 
