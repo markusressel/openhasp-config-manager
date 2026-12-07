@@ -17,6 +17,7 @@ CenterArea 1.0 CenterArea.qml
 CenterMessage 1.0 CenterMessage.qml
 DialogHost 1.0 DialogHost.qml
 KeysPopover 1.0 KeysPopover.qml
+AboutPopover 1.0 AboutPopover.qml
 PartPlaceholder 1.0 PartPlaceholder.qml
 PartScope 1.0 PartScope.qml
 StatusBar 1.0 StatusBar.qml

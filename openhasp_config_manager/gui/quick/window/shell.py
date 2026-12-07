@@ -19,17 +19,20 @@ The shell of the window in Qt Quick (`app.shell`): what the window does around i
   without asking. `shutdown()` ends the parts (their `shutdown()`), remembers the size of the window, and stops
   listening; `App.shutdown` calls it before it stops the shared backends.
 - Errors that no code caught (`errors.py`) go to the status bar (`app.status.failed`).
-- *Help > Keyboard shortcuts* shows `keys` (the keys of the menus and of the preview) in a popover under the menu bar.
+- *Help > Keyboard shortcuts* shows `keys` (the keys of the menus and of the preview) in a popover under the menu bar,
+  *Help > About* shows `about` (`gui/domain/about.py`) in one.
 """
 
 import logging
+from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from PyQt6.QtCore import QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import PYQT_VERSION_STR, QObject, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot, qVersion
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQuick import QQuickWindow
 
+from openhasp_config_manager.gui.domain.about import about
 from openhasp_config_manager.gui.domain.config_dirs import config_dir_problem
 from openhasp_config_manager.gui.domain.tokens import ThemeMode
 from openhasp_config_manager.gui.quick import errors
@@ -42,6 +45,7 @@ from openhasp_config_manager.gui.quick.window.dialogs import DISCARD, DISCARD_CA
 from openhasp_config_manager.gui.quick.window.keys import UndoKeys
 from openhasp_config_manager.gui.quick.window.menus import (
     EDIT_IDS,
+    ABOUT,
     EDIT_MODE,
     KEYS,
     OPEN_DIR,
@@ -74,6 +78,8 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 TITLE = "openhasp-config-manager"
+ICON = Path(__file__).parents[2] / "icon.svg"
+"""The icon of the app (the one of its windows, `cli/gui.py`), for *Help > About*."""
 PROPERTIES = "properties_dock"
 CODE = "jsonl_dock"
 DEFAULT_FOCUS = "preview"
@@ -113,6 +119,8 @@ class Shell(QObject):
     """QML closes the window (which asks `closeAllowed`)."""
     keysRequested = pyqtSignal()
     """QML opens the popover of the keys."""
+    aboutRequested = pyqtSignal()
+    """QML opens the popover of *Help > About*."""
 
     def __init__(self, app: "App", parts: List[PartBackend], parent: Optional[QObject] = None):
         super().__init__(parent if parent is not None else app)
@@ -183,6 +191,12 @@ class Shell(QObject):
                 note = EDIT_NOTE if menu["id"] == "edit" else ""
                 sections.append({"title": menu["label"], "note": note, "items": items})
         return sections
+
+    @pyqtProperty("QVariantMap", constant=True)
+    def about(self) -> Dict[str, str]:
+        """*Help > About*: `name`, `version`, `description`, `license`, `homepage`, `issues`, `runtime` and `icon` (a URL)."""
+        found = about({"Qt": qVersion(), "PyQt": PYQT_VERSION_STR})
+        return {**asdict(found), "icon": QUrl.fromLocalFile(str(ICON)).toString()}
 
     @pyqtSlot(QObject, QObject)
     def attach(self, window: QObject, theme: QObject):
@@ -339,6 +353,7 @@ class Shell(QObject):
         add(UI_ZOOM_OUT, lambda: self._zoom_ui(-1), enabled=lambda: self.theme is not None)
         add(UI_ZOOM_RESET, lambda: self._zoom_ui(0), enabled=lambda: self.theme is not None)
         add(KEYS, self.keysRequested.emit)
+        add(ABOUT, self.aboutRequested.emit)
 
     def _zoom_ui(self, steps: int):
         """The scale of the window `steps` steps larger or smaller, 0: back to 100 %. The status bar says the new scale."""
