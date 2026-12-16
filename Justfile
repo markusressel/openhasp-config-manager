@@ -36,7 +36,7 @@ aur-check-pins:
 
 # publish the AUR packages of a release tag, e.g. `just aur-publish 0.11.0` (asks before it pushes)
 aur-publish VERSION:
-    packaging/aur/publish.sh {{VERSION}}
+    releasekit aur publish {{VERSION}}
 
 # install the released version from PyPI with venv-install
 install-release:

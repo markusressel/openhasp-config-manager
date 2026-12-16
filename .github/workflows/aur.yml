@@ -1,7 +1,7 @@
 name: AUR package
 
 # Builds the AUR packages (packaging/aur) from this commit in an Arch Linux container, installs them and runs them.
-# The packages are published by the maintainer with packaging/aur/publish.sh (see RELEASING.md).
+# The packages are published by the maintainer with releasekit (releasekit.toml, see RELEASING.md).
 # Runs for a release tag, for a pull request that changes the packaging or the dependencies, and by hand.
 
 on:
@@ -40,10 +40,10 @@ jobs:
           fi
       - name: The packages from PyPI are those of uv.lock
         run: python3 packaging/aur/check-pins.py
-      - name: Check the scripts
+      - name: Check the script and the releasekit config
         run: |
-          bash -n packaging/aur/publish.sh
           bash -n packaging/aur/build-local.sh
+          python3 -c 'import tomllib; tomllib.load(open("releasekit.toml", "rb"))'
       # as a user (makepkg refuses root), with the dependencies of the PKGBUILD only (--syncdeps), so a missing one fails
       - name: Build the packages
         run: |

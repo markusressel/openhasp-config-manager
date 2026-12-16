@@ -47,7 +47,7 @@ fi
 cp "$script_dir/$pkg/PKGBUILD" "$build_dir/"
 sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/" "$build_dir/PKGBUILD"
 # makepkg takes a source file it finds next to the PKGBUILD instead of downloading it; the PKGBUILD has no checksum
-# for it (SKIP), publish.sh fills in the one of the release
+# for it (SKIP), releasekit fills in the one of the release
 git -C "$repo_dir" archive --format=tar.gz --prefix="$pkg-$version/" -o "$build_dir/$pkg-$version.tar.gz" HEAD
 
 cd "$build_dir"
