@@ -198,7 +198,8 @@ The log comes from the telnet server of the plate, which allows only one connect
 `shell` or the Logs view of the GUI waits until the first one is closed.
 
 openHASP doesn't write the level of a message as text, only as the color of the line, and only when the plate sends
-colors (`"debug": {"ansi": 1}` in its `config.json`). Without colors, the level is guessed from the tag and from words
+colors (`debug.ansi` in the settings of the plate: a deployment doesn't send it, but the Logs view of the GUI offers to
+turn it on). Without colors, the level is guessed from the tag and from words
 like "failed" or "timeout".
 
 ### shell

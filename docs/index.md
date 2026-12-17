@@ -29,34 +29,33 @@ file, and a typo shows up only when the plate draws the page wrong.
 
 openhasp-config-manager lets you write a page once and use it on every plate. It adds what plain JSONL doesn't have:
 comments, line breaks inside an object, variables and calculations. Before anything goes to a plate, it checks the
-result, and then it uploads only the files that changed.
+result, and then it uploads only the files that changed. A `pages.jsonl` you already have moves in as it is (see
+[An existing pages.jsonl](configuration/index.md#an-existing-pagesjsonl)).
 
 ## An example
 
-A **config directory** holds the files of all plates. `common` has the files every plate gets, and `devices` has a
-folder for each plate:
+A **config directory** holds the files of all plates. `common` has the files that every plate can use, and `devices`
+has a folder for each plate:
 
 ```text
 openhasp-configs
 ├── global.vars.yaml          # variables for all plates
 ├── common
-│   └── header.jsonl          # the header of every page
+│   └── header.jsonl          # a header on every page
 └── devices
     └── living_room           # one plate
         ├── boot.cmd          # what the plate runs when it starts
-        ├── config.json       # its settings, with its IP address
+        ├── config.json       # its openHASP settings, plus its IP address
         └── home.jsonl        # its first page
 ```
 
-`boot.cmd` runs the two JSONL files on the plate, so it loads the header and the page.
-
-`header.jsonl` draws a label at the top of page 1. Its text comes from a variable, so each plate can show its own
-title:
+`header.jsonl` draws a label at the top of the screen. openHASP shows the objects of page 0 on every page, and its
+text comes from a variable:
 
 ```json5
-// the title bar of page 1
+// the title bar of every page
 {
-  "page": 1,
+  "page": 0,
   "id": 1,
   "obj": "label",
   "x": 0,
@@ -68,23 +67,38 @@ title:
 ```
 
 `{{ ... }}` is a template: openhasp-config-manager replaces it with a value before it uploads the file.
-`device.screen.width` is the width of the plate's screen, `header.title` a variable of `global.vars.yaml`. One command
-checks the files of all plates and uploads what changed:
+`device.screen.width` is the width of the plate's screen, from its `config.json`. `header.title` is a variable of
+`global.vars.yaml`, and a plate can set its own title in a YAML file in its folder (see
+[Variables](configuration/variables.md)).
 
-```shell
-openhasp-config-manager deploy -c ./openhasp-configs
+The plate loads only the files that `boot.cmd` runs. openHASP has no folders, so `common/header.jsonl` is called
+`common_header.jsonl` on the plate:
+
+```text
+run L:/common_header.jsonl
+run L:/home.jsonl
 ```
 
-[First steps](getting-started/first-steps.md) builds this example from scratch.
+One command checks the files of all plates and uploads what changed:
+
+```shell
+openhasp-config-manager deploy
+```
+
+[First steps](getting-started/first-steps.md) starts with one plate and one page, and
+[The config directory](configuration/index.md) shows how plates share files like this header.
 
 ## What else it does
 
 - **A GUI** shows the pages as the plate draws them, lets you move objects with the mouse or edit them as text, and
-  deploys. It follows changes to the files on disk, so a text editor or an LLM can edit them at the same time. See
-  [The GUI](guides/gui.md).
-- **Commands** send a command to a plate, set the state of an object, print its log or take a screenshot. See
-  [Commands](reference/cli.md).
-- **A Python client** talks to plates over MQTT and HTTP, for automations in AppDaemon or Home Assistant. See
+  deploys. It follows changes to the files on disk, so a text editor or an LLM (see
+  [Working with an LLM](guides/llm.md)) can edit them at the same time. See [The GUI](guides/gui.md).
+- **A theme and parts**: the theme gives all objects of a type the same look, and a part is a group of objects you
+  write once and include with other values, e.g. a row of buttons. See [Theme](configuration/theme.md) and
+  [Parts](configuration/parts.md).
+- **Commands for a plate** send it an openHASP command, set the state of an object, print its log or take a screenshot.
+  See [Commands](reference/cli.md).
+- **A Python client** talks to plates over MQTT and HTTP, for automations in AppDaemon or any other Python program. See
   [Home Assistant and AppDaemon](guides/home-assistant.md).
 
 !!! note "Project status"

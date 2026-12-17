@@ -11,24 +11,32 @@ Some objects repeat: a caption with its value, the dots of a page indicator, a r
 ```
 
 `common/parts/tile/tile.jsonl` is the part, and `vars` are its values for this place: the objects of the part use
-`{{ caption }}`, `{{ x }}` and so on in their templates.
+`{{ caption }}`, `{{ x }}` and so on in their templates. Each `!include`, and each loop value of its `for`, makes one
+**instance** of the part: its objects with these values.
 
 ## The !include object
 
-- `!include` is the path of the part, relative to the config directory, written as it is (no templates). Like every file
-  of a plate, it must be in `common/` or in the folder of the plate.
+- `!include` is the path of the part in the config directory, not its name on the plate (see
+  [File names on the plate](index.md#file-names-on-the-plate)), written as it is (no templates). Like every file of a
+  plate, it must be in `common/` or in the device folder of the plate. `parts/` is only a habit.
 - The objects of the part replace the `!include` object, in their order.
-- `vars` (optional) are variables for the part. Their values may be templates, computed from the variables of the
-  including file.
+- `vars` (optional, not the `vars` command) are variables for the part. Their values may be templates, computed from
+  the variables of the including file and the loop variables.
 - `for` (optional) includes the part once for every value of a loop variable: a list, or a single template like
   `"{{ range(1, 6) }}"`. With several loop variables, the part is included for every combination, the first one changing
-  slowest.
+  slowest (page 1 with the dots 0 to 4, then page 2, ...). A name can't be in both `vars` and `for`, and one `!include`
+  makes at most 1000 instances.
 - An object is either an openHASP object or an `!include`, never both. The plate never sees an `!include`.
 
-A part is a normal JSONL file: its parameters are the variables its templates use, and it can include other parts. It
-computes the ids of its objects from its variables (`"id": "{{ id + 1 }}"`). The included objects have their names
-before the templates are rendered, so other objects can refer to them like to all others (`p3b11.y`, `b11.y`), and they
-can refer to the objects of the including file and to each other.
+A part is a normal JSONL file: its parameters are the variables its templates use, and it can include other parts. An
+included object gets nothing from the including file by itself, not even its page: pass `page` and a first `id`, and
+let the part count on from there (`"id": "{{ id + 1 }}"`). The `page` and `id` of the included objects are computed
+first, from the variables alone, so other objects can use them as `p3b11` or `b11`, and they can use the objects of the
+including file and each other.
+
+A part on its own defines no objects: `p3b10` exists only where the part is included. Don't run a part from a command
+file: on its own, it doesn't have its `vars`. The file that includes it needs a command file that runs it, like every
+page (see [Which files a plate gets](index.md#which-files-a-plate-gets)).
 
 ## Example: tiles
 
@@ -48,7 +56,7 @@ tile:
   value_y: "{{ y + 22 }}"
 ```
 
-`openhasp-configs/devices/my_device/printer.jsonl`
+`openhasp-configs/devices/my_device/printer.jsonl`, run by `run L:/printer.jsonl` in the plate's `boot.cmd`:
 
 ```json5
 {"page": 3, "id": 1, "obj": "label", "x": 10, "y": 10, "text": "Printer"}
@@ -95,7 +103,8 @@ dots:
   x: "{{ (device.screen.width - dots.count * dots.step) // 2 }}"
 ```
 
-`openhasp-configs/common/page_indicator.jsonl`
+`openhasp-configs/common/page_indicator.jsonl`, run by `run L:/common_page_indicator.jsonl` in the `boot.cmd` of
+each plate:
 
 ```json
 {"!include": "common/parts/page_indicator/dot.jsonl", "for": {"page": "{{ range(1, 6) }}", "dot": "{{ range(5) }}"}}
@@ -105,25 +114,37 @@ dots:
 
 A part sees these variables, later ones winning:
 
-1. the variables of its own folders (`common/parts/tile/tile.yaml` above): its defaults,
-2. the variables of the including file (for a part included by a part: those of that part's instance),
+1. its defaults: the variables of the YAML files of its folders (`common/parts/tile/tile.yaml` above),
+2. the variables of the including file, with those of its plate and its page (for a part included by a part: those of
+   that part's instance),
 3. `vars`,
 4. the loop variables of `for`.
 
-A default whose value is a template is computed with all of them: `tile.value_y` uses the `y` of the instance. A plate
-or a page can override a default, so give the defaults of a part names of their own (like `tile.*`) if they shouldn't
-be overridden by accident. The values of `vars` can use the loop variables (`"id": "{{ 10 + column * 2 }}"`), but not
-objects: pass the id of an object instead, and refer to it in the part (`"{{ b{{ anchor }}.y }}"`).
+The defaults lose to everything else, although their folder is deeper than that of the plate: here "the deeper folder
+wins" (see [Where a variable applies](variables.md#where-a-variable-applies)) doesn't hold. So a plate or a page can
+override a default: give the defaults of a part names of their own (like `tile.*`), not `w` or `x`. Mappings are
+merged key by key, also those of `vars`: `"vars": {"tile": {"w": 100}}` keeps `tile.value_y`. A YAML file in
+`common/parts/` would give its defaults to every part below it, which is why each part above has a folder of its own.
+
+A default whose value is a template is computed with all of them: `tile.value_y` uses the `y` of the instance. The
+values of `vars` can use the loop variables (`"id": "{{ 10 + column * 2 }}"`), but not objects, because they are
+computed before the objects. Pass the id of an object instead, and build its name in the part. A template inside a
+template is computed first, so `"{{ b{{ anchor }}.y }}"` in the part is `"{{ b4.y }}"` for `"vars": {"anchor": 4}`:
+
+```json5
+// in the part: 10 px below the object whose id is in anchor
+{"page": "{{ page }}", "id": "{{ id }}", "obj": "label", "x": 10, "y": "{{ b{{ anchor }}.y + b{{ anchor }}.h + 10 }}", "text": "{{ caption }}"}
+```
 
 ## Deploying, checking and editing parts
 
-- A part that no `.cmd` file runs is not uploaded: the plate gets its objects in the files that include it. Its objects
-  count for `pXbY` only through the files that include them.
+- A part that no `.cmd` file runs is not uploaded: the plate gets its objects in the files that include it.
 - `check` and a deployment report the errors of an `!include` at its line: a missing file, a loop of includes, unknown
   variables, two objects with the same page and id. Errors of included objects are reported at their line in the part,
   with the `!include`s that led there.
-- In the GUI, included objects show on the pages like all others, but can't be changed there: change them in the part,
-  or the `vars` of the `!include`. The properties of an included object link to both. The text editor highlights
-  `!include`, opens the part with Ctrl+click on its path, completes the path and explains `vars` and `for` on hover.
+- `vars -p` on the folder of a part reports the parameters its defaults use (`y` above) as unknown: they only exist in
+  an instance.
+- In the GUI, included objects show on the pages like all others. You change them in the part or in the `vars` of the
+  `!include`, both of which the GUI can edit, see [Parts in the GUI](../guides/gui.md#parts).
 
 The design of parts, with the reasons for its rules, is in [Parts and the include directive](../development/include-directive.md).

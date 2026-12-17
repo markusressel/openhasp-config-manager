@@ -53,6 +53,14 @@ With *Edit* off, the preview is in *Interact mode*: touching the objects looks a
 scroll, tabs swipe and message boxes close. `action` switches pages, and commands like `p1b2.val 1` run. What you touch
 is only shown and never changes the files. *Reset*, or turning *Edit* on, puts the objects back as the files say.
 
+## Parts
+
+The objects of a [part](../configuration/parts.md) show on the pages like all others, but you can't move or edit them
+there: they belong to the part. Select one, and the *Instance* group of the Properties view shows the `vars` and `for`
+of its `!include`: a change there is written into the `!include`. *Edit the part* (in the Properties view, or in the
+context menu of the part in the Files view or the text editor) opens a tab with the part alone, where you change its
+objects like any others. Every instance follows, also those on other pages.
+
 ## Deploy and the plate
 
 *Deploy* uploads the saved files of the plate of the active tab, like the `deploy` command (see

@@ -36,18 +36,19 @@ from openhasp_config_manager.model import ConfigModel
 model = ConfigModel.load(Path("./openhasp-configs"), "plate35")
 
 model.device.screen.width  # after rotation, like `device.screen.width` in the templates
-model.variables()["common"]["margin"]  # the variables of common/ on this device: computed, with the overrides of the device
+model.variables()["layout"]["margin"]  # the variables of common/ on this device: computed, with the overrides of the device
 model.variables("common/page/mk")  # the variables of another path, like `vars -p common/page/mk -d plate35`
 
 # the objects of one instance of a part, as an `!include` of it with these vars in a file of common/ renders them on page 4
 card = {"obj": "obj", "x": 4, "y": 33, "w": 312, "h": 215}
 for obj in model.render_part(
-    "common/parts/tile/tile.jsonl", page=4, vars={"tile": {"id": 29, "caption": "Elapsed"}}, objects={4: card}
+    "common/parts/status/status.jsonl", page=4, vars={"status": {"id": 29, "caption": "Elapsed"}}, objects={4: card}
 ):
     print(obj.jsonl, model.describe(obj.origin))
 ```
 
-- `render_part` renders a part with the variables of the plate, its page as `page_index` and `vars`: templates,
+- `render_part` renders a part with the variables of the plate, `vars`, and its page as the variable `page_index` (not
+  `page`: the part above uses `{{ page_index }}` and `status.*`, unlike the tile of [Parts](../configuration/parts.md)): templates,
   percentages in pixels, `theme.obj.*`, validation. `objects` are the other objects of the page by id, as they are sent
   to the plate: `b4` in the part is one of them (or of the part itself). The objects that the files of the plate have on
   that page don't count, the page replaces them.
