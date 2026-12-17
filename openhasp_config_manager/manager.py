@@ -518,11 +518,9 @@ class ConfigManager:
         # compute component for jsonl file referenced in config.hasp.pages
         pages_jsonl_component_path = self._compute_component_path_of_pages_config_value(device.path, device.config)
         if pages_jsonl_component_path is not None:
-            pages_jsonl_component = self._create_text_component_from_path(
-                device_cfg_dir_root=device.path,
-                path=pages_jsonl_component_path,
-            )
-            referenced_jsonl_components.add(pages_jsonl_component)
+            # the component of the device, so that it is preprocessed like the jsonl files that a cmd file runs
+            pages_file = Path(device.path, pages_jsonl_component_path)
+            referenced_jsonl_components.update(c for c in jsonl_components if Path(c.path) == pages_file)
 
         # find image and font files referenced in the texts that are deployed
         referenced_raw_components = self._find_referenced_raw_components(
