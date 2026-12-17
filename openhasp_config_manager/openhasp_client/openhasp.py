@@ -345,12 +345,12 @@ class OpenHaspClient:
     async def restore_from_files(self):
         """
         Rebuild all pages from the files on the plate, like the plate does when it starts, without restarting it:
-        clear all pages, load the startup layout (the `pages` file of the hasp config), show the start page, then run
-        `boot.cmd` and `online.cmd`. Files that are not on the plate are skipped.
+        clear all pages, load the startup layout (the `pages` file of the hasp config of the plate, which a deployment doesn't
+        change), show its start page, then run `boot.cmd` and `online.cmd`. Files that are not on the plate are skipped.
         Values sent to the plate at runtime (e.g. by Home Assistant) are lost until they are sent again.
         """
         files = await self.get_files()
-        hasp = self._device.config.hasp
+        hasp = await self.get_hasp_config()
         await self.clear_all_pages()
         if hasp.pages_file is not None and hasp.pages_file in files:
             await self.command(keyword="run", params=f"/{hasp.pages_file}")
@@ -551,6 +551,13 @@ class OpenHaspClient:
                 offline = True
             await asyncio.sleep(RESTART_POLL_SECONDS)
         return False
+
+    async def get_hasp_config(self) -> HaspConfig:
+        """
+        Get the "HASP" configuration of the plate (a deployment doesn't send it, so it can differ from the local `config.json`)
+        :return: the configuration
+        """
+        return await self._webservice_client.get_hasp_config()
 
     async def set_hasp_config(self, config: HaspConfig):
         """

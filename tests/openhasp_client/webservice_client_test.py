@@ -36,3 +36,19 @@ async def test_other_upload_errors_are_raised(monkeypatch):
 
     with pytest.raises(aiohttp.ClientResponseError):
         await _upload_with_reply(monkeypatch, error)
+
+
+async def test_the_hasp_config_is_read_from_the_api_of_the_plate(monkeypatch):
+    client = WebserviceClient(url="http://plate/", username="u", password="p")
+    requests = []
+
+    async def reply(**kwargs):
+        requests.append(kwargs["url"])
+        return {"startpage": 1, "startdim": 255, "theme": 5, "color1": "#0079e6", "color2": "#e60000", "font": "", "pages": "L:/pages.jsonl"}
+
+    monkeypatch.setattr(client, "_do_request", reply)
+
+    hasp = await client.get_hasp_config()
+
+    assert requests == ["http://plate/api/config/hasp/"]
+    assert hasp.pages_file == "pages.jsonl"
