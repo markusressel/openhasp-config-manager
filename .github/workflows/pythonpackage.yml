@@ -7,9 +7,10 @@ on:
 
 jobs:
   # whether the change touches more than the documentation: the jobs below are skipped for a change of only the docs
-  # (a skipped job counts as passed for the required checks). Tags don't run it, so a release builds everything.
+  # (a skipped job counts as passed for required checks). Only pull requests and pushes to a branch are filtered: a
+  # tag (a release) or a manual run builds everything.
   changes:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,7 +36,7 @@ jobs:
   # the core package without any optional dependencies: tests/gui, tests/ad and tests/haad are skipped
   core:
     needs: changes
-    # also when the check of the changes didn't run (a tag) or failed
+    # also when the check of the changes didn't run (a tag, a manual run) or failed
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     strategy:
@@ -64,7 +65,7 @@ jobs:
   # the editor: pip install 'openhasp-config-manager[gui]'
   gui:
     needs: changes
-    # also when the check of the changes didn't run (a tag) or failed
+    # also when the check of the changes didn't run (a tag, a manual run) or failed
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     env:
@@ -92,7 +93,7 @@ jobs:
   # openhasp_config_manager.ad runs inside AppDaemon, which pins older versions of some dependencies and doesn't support Python 3.14
   ad:
     needs: changes
-    # also when the check of the changes didn't run (a tag) or failed
+    # also when the check of the changes didn't run (a tag, a manual run) or failed
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     strategy:

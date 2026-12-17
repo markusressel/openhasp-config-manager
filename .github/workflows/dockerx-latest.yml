@@ -15,9 +15,10 @@ env:
 
 jobs:
   # whether the change touches more than the documentation: the jobs below are skipped for a change of only the docs
-  # (a skipped job counts as passed for the required checks). Tags don't run it, so a release builds everything.
+  # (a skipped job counts as passed for required checks). Only pull requests and pushes to a branch are filtered: a
+  # tag (a release) or a manual run builds everything.
   changes:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,7 +43,7 @@ jobs:
 
   buildx:
     needs: changes
-    # also when the check of the changes didn't run (a tag) or failed
+    # also when the check of the changes didn't run (a tag, a manual run) or failed
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     #strategy:
