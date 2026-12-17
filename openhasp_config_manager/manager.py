@@ -488,7 +488,8 @@ class ConfigManager:
         :return: a DeviceProcessor instance
         """
         # prepare DeviceProcessor
-        jsonl_processors = [ObjectDimensionsProcessor(), ObjectThemeProcessor()]
+        # the theme first: its values are converted like those of the objects (percentages, numbers)
+        jsonl_processors = [ObjectThemeProcessor(), ObjectDimensionsProcessor()]
         device_processor = DeviceProcessor(device, jsonl_processors, self._variable_manager)
 
         # feed device specific data to the processor

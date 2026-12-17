@@ -90,6 +90,17 @@ class TestCheck:
         errors = [issue for issue in issues if issue.severity == Severity.ERROR]
         assert [(issue.message, issue.line) for issue in errors] == [("p9b1: x is not a number: {{ nope }}", 1)]
 
+    def test_a_percentage_in_the_theme_is_no_error(self, cfg_root):
+        # GIVEN
+        (cfg_root / "theme.yaml").write_text('theme:\n  obj:\n    btn:\n      w: "50%"\n')
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn"}\n')
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        assert issues == []
+
     def test_unknown_template_variables_are_warnings(self, cfg_root):
         # GIVEN
         write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ no_such_variable }}"}\n')

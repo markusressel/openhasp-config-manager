@@ -34,6 +34,8 @@ is deployed as
 - A property that the object has itself, also one computed by a template, wins over the theme. The theme can't remove a
   property, only set it.
 - The theme also applies to the objects of [parts](parts.md).
+- Its values are sent like those of an object (see [Numbers and text](objects.md#numbers-and-text)): `w: "50%"` is
+  half the width of the screen in pixels, and `radius: "8"` the number 8.
 - It is added after the templates of the object are rendered, so other objects don't see it: `p1b2.bg_color` doesn't
   exist. A template can read the theme as a variable: `"{{ theme.obj.btn.bg_color }}"`.
 - The theme doesn't change openHASP's own theme (`hasp.theme` in `config.json`): it only adds properties to objects.

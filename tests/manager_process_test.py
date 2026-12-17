@@ -262,3 +262,19 @@ class TestWhatCheckCallsAnError:
         # THEN
         output = tmp_path / "output" / "test_device" / "editor.jsonl"
         assert json.loads(output.read_text()) == {"page": 9, "id": 1, "obj": "label", "text": "{{ nope }}"}
+
+
+class TestTheme:
+    def test_percentages_and_numbers_of_the_theme_are_converted_like_those_of_objects(self, tmp_path):
+        # GIVEN
+        cfg_root = copy_test_config(tmp_path, {"theme.yaml": 'theme:\n  obj:\n    btn:\n      w: "50%"\n      radius: "8"\n'})
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn"}\n')
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        manager.process(device)
+
+        # THEN: the screen of the test device is rotated, 480 wide
+        output = tmp_path / "output" / "test_device" / "editor.jsonl"
+        assert json.loads(output.read_text()) == {"page": 9, "id": 1, "obj": "btn", "w": 240, "radius": 8}
