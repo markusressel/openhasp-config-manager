@@ -220,12 +220,11 @@
   font-weight: 600;
 }
 
-.md-sidebar--primary .md-nav__link--active {
+/* The box of the page you are on (and of a section's index page): Zensical draws it with its own padding; only its
+   color and corners are the GUI's. No margin or padding here, that shifted the box out of line. */
+.md-nav--primary .md-nav__item .md-nav__link--active {
   background-color: var(--ohcm-tint);
   border-radius: var(--ohcm-radius-small);
-  padding: 0.1rem 0.4rem;
-  margin-left: -0.4rem;
-  margin-right: 0.4rem;
 }
 
 /* Code: the fields of the GUI (sunken, with a border) */
