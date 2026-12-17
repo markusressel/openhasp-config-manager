@@ -142,8 +142,8 @@ template is computed first, so `"{{ b{{ anchor }}.y }}"` in the part is `"{{ b4.
 - `check` and a deployment report the errors of an `!include` at its line: a missing file, a loop of includes, unknown
   variables, two objects with the same page and id. Errors of included objects are reported at their line in the part,
   with the `!include`s that led there.
-- `vars -p` on the folder of a part reports the parameters its defaults use (`y` above) as unknown: they only exist in
-  an instance.
+- `vars -p` on the folder of a part prints its defaults. Those that use a parameter (`y` above) are printed as they are
+  written, because the parameters only exist in an instance, and a last line names these parameters.
 - In the GUI, included objects show on the pages like all others. You change them in the part or in the `vars` of the
   `!include`, both of which the GUI can edit, see [Parts in the GUI](../guides/gui.md#parts).
 

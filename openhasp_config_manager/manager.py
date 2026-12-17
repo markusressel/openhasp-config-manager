@@ -1,7 +1,7 @@
 import re
 import shutil
 from pathlib import Path
-from typing import Any, Dict, List, Set, Optional
+from typing import Any, Dict, FrozenSet, List, Set, Optional, Tuple
 
 import orjson
 
@@ -38,7 +38,7 @@ from openhasp_config_manager.processing.references import (
     matching_names,
     use_binary_images,
 )
-from openhasp_config_manager.processing.template_rendering import render_variables
+from openhasp_config_manager.processing.template_rendering import UnknownVariableError, render_variables
 from openhasp_config_manager.processing.variables import VariableManager
 from openhasp_config_manager.validation.cmd import CmdFileValidator
 from openhasp_config_manager.validation.device_validator import DeviceValidator
@@ -686,11 +686,34 @@ class ConfigManager:
             raise ValueError(f"'{variable}' must be a list of file name patterns, found: {patterns}")
         return patterns
 
-    def variables_of_path(self, path: Path, device_name: Optional[str] = None) -> Dict[str, Any]:
+    def variables_of_path_with_parameters(
+        self, path: Path, device_name: Optional[str] = None
+    ) -> Tuple[Dict[str, Any], FrozenSet[str]]:
+        """
+        Like `variables_of_path`, for a folder whose variables may use names that are not variables there, e.g. the defaults of a
+        part, which use the parameters of its instance (`{{ y + 22 }}`): the variables that use them stay as they are written.
+        :return: the variables, and the names they use that are not variables of the path
+        :raises TemplateRenderError: if a variable can't be computed for another reason (e.g. `a.nope` of an `a` that exists)
+        :raises ValueError: like `variables_of_path`
+        """
+        unknown: FrozenSet[str] = frozenset()
+        while True:
+            try:
+                return self.variables_of_path(path, device_name, unknown), unknown
+            except UnknownVariableError as ex:
+                if "." in ex.unknown or ex.unknown in unknown:
+                    raise
+                unknown = unknown | {ex.unknown}
+
+    def variables_of_path(
+        self, path: Path, device_name: Optional[str] = None, missing: FrozenSet[str] = frozenset()
+    ) -> Dict[str, Any]:
         """
         :param path: a file or folder of the config directory
         :param device_name: the device to compute the variables of a path outside of the devices for: they get the variables of
             the device folder and `device`, like the files of the common folder do on that device
+        :param missing: names the variables may use that are not known for the path: the variables that use them stay as they
+            are written (see `render_variables`)
         :return: the variables of the YAML files for the path, computed (see `VariableManager.get_vars`): with `device` if the path is
             in the folder of a device or a device is given. Without a device, the variables that use `device` stay as they are
             written.
@@ -705,15 +728,15 @@ class ConfigManager:
                 raise ValueError(f"The path is in the folder of the device '{folder}', not of '{device_name}'")
             config = self._read_config(Path(devices, folder))
             context = None if config is None else {"device": config.openhasp_config_manager.device}
-            return self._variable_manager.get_vars(Path(path), context)
+            return self._variable_manager.get_vars(Path(path), context, missing)
         if device_name is None:
-            return self._variable_manager.get_vars(Path(path), missing=frozenset({"device"}))
+            return self._variable_manager.get_vars(Path(path), missing=missing | {"device"})
         device_path = Path(self.cfg_root, DEVICES_FOLDER_NAME, device_name)
         config = self._read_config(device_path) if device_path.is_dir() else None
         if config is None:
             raise ValueError(f"Unknown device: {device_name}")
         variables = self._variable_manager.get_raw_vars_with_device(Path(path), device_path)
-        return render_variables(variables, {"device": config.openhasp_config_manager.device})
+        return render_variables(variables, {"device": config.openhasp_config_manager.device}, missing)
 
     def _binary_image_names(self, device: Device, components: List[Component]) -> Set[str]:
         """

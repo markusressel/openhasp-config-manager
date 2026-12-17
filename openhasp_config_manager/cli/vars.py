@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from openhasp_config_manager.console import error, echo
+from openhasp_config_manager.console import error, echo, warn
 from openhasp_config_manager.manager import ConfigManager
 from openhasp_config_manager.processing.variables import VariableManager
 
@@ -31,8 +31,14 @@ async def c_vars(config_dir: Path, path: str, device: Optional[str] = None):
         variable_manager.read()
         # nothing is written: the output directory is only needed by the manager
         config_manager = ConfigManager(config_dir, Path("./nonexistent"), variable_manager)
-        variables = config_manager.variables_of_path(Path(config_dir, path), device)
+        variables, parameters = config_manager.variables_of_path_with_parameters(Path(config_dir, path), device)
         formatted = await _format_variables(variables)
         echo(formatted)
+        if parameters:
+            # e.g. the defaults of a part, which use the parameters of its instances
+            warn(
+                f"Printed as written: the variables that use {', '.join(sorted(parameters))}, which are no variables here "
+                f"(parameters of a part?)"
+            )
     except Exception as ex:
         error(str(ex))

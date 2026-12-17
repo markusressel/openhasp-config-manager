@@ -79,7 +79,9 @@ rendered.
 
 ### vars
 
-Prints the variables that the files of a folder see, with their computed values. See
+Prints the variables that the files of a folder see, with their computed values. A variable that uses a name that is no
+variable there, like a parameter of a [part](../configuration/parts.md#the-variables-of-a-part), is printed as it is
+written, and a last line names these names. See
 [Variables](../configuration/variables.md#printing-the-variables-of-a-folder).
 
 ```shell

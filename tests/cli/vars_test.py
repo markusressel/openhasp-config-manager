@@ -56,6 +56,32 @@ class TestVars:
         assert result.exit_code == 0, result.output
         assert "margin: 6\n" in result.output
 
+    def test_the_defaults_of_a_part_that_use_its_parameters(self, cfg_root):
+        # GIVEN: a default of a part uses `y`, a parameter of its instances
+        (cfg_root / "common/parts/tile").mkdir(parents=True)
+        (cfg_root / "common/parts/tile/tile.yaml").write_text('tile:\n  value_y: "{{ y + 22 }}"\n  h: 40\n  w: "{{ margin * 2 }}"\n')
+
+        # WHEN
+        result = CliRunner().invoke(cli, ["vars", "-c", str(cfg_root), "-p", "common/parts/tile"])
+
+        # THEN: those are printed as written, the others computed
+        assert result.exit_code == 0, result.output
+        assert "tile.value_y: {{ y + 22 }}\n" in result.output
+        assert "tile.h: 40\n" in result.output
+        assert "tile.w: 8\n" in result.output
+        assert "the variables that use y, which are no variables here" in result.output
+        assert "ERROR" not in result.output
+
+    def test_an_unknown_name_below_a_variable_is_still_an_error(self, cfg_root):
+        # GIVEN
+        (cfg_root / "common/typo.vars.yaml").write_text('width: "{{ card.nope }}"\ncard:\n  w: 1\n')
+
+        # WHEN
+        result = CliRunner().invoke(cli, ["vars", "-c", str(cfg_root), "-p", "common"])
+
+        # THEN
+        assert "Unknown variable 'card.nope'" in result.output
+
     def test_an_unknown_device(self, cfg_root):
         # WHEN
         result = CliRunner().invoke(cli, ["vars", "-c", str(cfg_root), "-p", "common", "-d", "nope"])
