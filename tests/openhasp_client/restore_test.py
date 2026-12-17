@@ -41,6 +41,16 @@ class TestRestoreFromFiles(TestBase):
             ("run", "/online.cmd"),
         ]
 
+    async def test_the_pages_file_of_openhasp_0_7_is_run(self, tmp_path, monkeypatch):
+        # GIVEN: openHASP 0.7 writes the drive letter of LVGL into `hasp.pages`
+        client, commands = self._client(tmp_path, monkeypatch, ["pages.jsonl"], pages="L:/pages.jsonl", startpage=None)
+
+        # WHEN
+        await client.restore_from_files()
+
+        # THEN
+        assert commands == [("clearpage", "all"), ("run", "/pages.jsonl")]
+
     async def test_files_that_are_not_on_the_plate_are_skipped(self, tmp_path, monkeypatch):
         # GIVEN
         client, commands = self._client(tmp_path, monkeypatch, ["boot.cmd"], pages="/pages.jsonl", startpage=1)

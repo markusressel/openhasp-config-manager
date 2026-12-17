@@ -103,7 +103,8 @@ its MQTT connection comes and goes, `mqtt_on.cmd` and `mqtt_off.cmd` (see the
 - these files from the top of the device folder. In a subfolder or in `common`, such a file gets a flattened name
   (`common_boot.cmd`), and the plate doesn't run it by itself,
 - the command files and JSONL files they run, e.g. `run L:/0_home_page.cmd`, and the files those run,
-- the file that `hasp.pages` in `config.json` names (`/pages.jsonl` by default), if the top of the device folder has it,
+- the file that `hasp.pages` in `config.json` names (`L:/pages.jsonl` on openHASP 0.7, `/pages.jsonl` before), if the top
+  of the device folder has it,
 - the images and fonts these files use (see [Images and fonts](images-and-fonts.md)).
 
 A JSONL file that nothing runs stays on your computer. It can still be a part that other files include, see

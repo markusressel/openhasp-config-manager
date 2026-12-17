@@ -352,8 +352,8 @@ class OpenHaspClient:
         files = await self.get_files()
         hasp = self._device.config.hasp
         await self.clear_all_pages()
-        if hasp.pages and hasp.pages.lstrip("/") in files:
-            await self.command(keyword="run", params=f"/{hasp.pages.lstrip('/')}")
+        if hasp.pages_file is not None and hasp.pages_file in files:
+            await self.command(keyword="run", params=f"/{hasp.pages_file}")
         if hasp.startpage is not None:
             await self.set_page(hasp.startpage)
         for script in ["boot.cmd", "online.cmd"]:

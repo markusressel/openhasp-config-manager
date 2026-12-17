@@ -121,6 +121,28 @@ class TestConfigManager(TestBase):
             {"page": 9, "id": 1, "obj": "label", "text": "42"},
         ]
 
+    @pytest.mark.parametrize("pages", ["L:/pages.jsonl", "/pages.jsonl", "pages.jsonl"])
+    def test_the_hasp_pages_file_is_found_in_every_spelling(self, tmp_path, pages):
+        # GIVEN: `hasp.pages` as openHASP 0.7 writes it (`L:/`), as older versions do (`/`), and without either
+        cfg_root = copy_test_config(tmp_path, {"devices/test_device/pages.jsonl": '{"page": 9, "id": 1, "obj": "label"}\n'})
+        _set_hasp_pages(cfg_root, pages)
+        manager = _manager(cfg_root, tmp_path / "output")
+
+        # WHEN
+        for device in manager.analyze():
+            manager.process(device)
+
+        # THEN
+        assert (tmp_path / "output" / "test_device" / "pages.jsonl").is_file()
+
+
+def _set_hasp_pages(cfg_root: Path, value: str):
+    config_file = cfg_root / "devices" / "test_device" / "config.json"
+    config = json.loads(config_file.read_text())
+    config["hasp"]["pages"] = value
+    config_file.write_text(json.dumps(config))
+
+
 def _set_file_name_limit(cfg_root: Path, value):
     config_file = cfg_root / "devices" / "test_device" / "config.json"
     config = json.loads(config_file.read_text())

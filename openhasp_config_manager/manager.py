@@ -141,10 +141,8 @@ class ConfigManager:
 
     @staticmethod
     def _compute_component_path_of_pages_config_value(device_cfg_dir_root: Path, config: Config) -> Optional[Path]:
-        sub_path = config.hasp.pages[1:]
-        sub_path = sub_path.removeprefix("L:/")
-        sub_path = sub_path.removeprefix("/")
-        if len(sub_path) <= 0:
+        sub_path = config.hasp.pages_file
+        if sub_path is None:
             return None
         path = Path(device_cfg_dir_root, sub_path)
         relative_path = path.relative_to(device_cfg_dir_root)
