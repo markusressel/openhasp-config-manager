@@ -55,7 +55,8 @@ colors:
 ```
 
 On `kitchen`, `colors.accent` is `#00BCD4` and `colors.text` stays `#FFFFFF`. A list or a single value is replaced as a
-whole. Give each name one file per folder: when two files of the same folder define it, which one wins is not defined.
+whole. The files of one folder are merged in the order of their names, so when `a.yaml` and `b.yaml` both define a
+name, `b.yaml` wins. [`check`](../reference/cli.md#check) warns about such a name: give each name one file per folder.
 
 The files in `common` see the variables of the plate, so a `common/about_page.jsonl` with `about.page_title` shows the
 title of each plate. A part gets variables of its own as well, see [The variables of a part](parts.md#the-variables-of-a-part).

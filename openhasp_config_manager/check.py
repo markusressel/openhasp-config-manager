@@ -22,6 +22,7 @@ from openhasp_config_manager.processing.jsonl.includes import (
     IncludedObjectError,
     describe_step,
 )
+from openhasp_config_manager.gui.domain.variables.definitions import VariableDefinitions
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,7 @@ def check_config(config_manager: ConfigManager, device_name: Optional[str] = Non
             issues += _check_device(config_manager, config_dir, all_devices, device)
         if device_name is None:
             issues += _check_unused_variables(config_dir, devices)
+        issues += _check_variables_defined_twice(config_dir)
     return [device.name for device in devices], sorted(issues, key=lambda issue: issue.severity != Severity.ERROR)
 
 
@@ -95,6 +97,35 @@ def _check_unused_variables(config_dir: Path, devices: List[Device]) -> List[Iss
         for path, found in sorted(unused.items())
         for issue in found.issues
     ]
+
+
+def _check_variables_defined_twice(config_dir: Path) -> List[Issue]:
+    """
+    The variables that two YAML files of the same folder define: the files are merged in the order of their names, so the
+    last one wins. Reported at the definition that wins.
+    """
+    definitions = VariableDefinitions(config_dir)
+    issues = []
+    # the files of a folder in the order of their names
+    by_folder: Dict[Path, List[Path]] = {}
+    for variable_file in definitions.variable_files():
+        by_folder.setdefault(variable_file.parent, []).append(variable_file)
+    for files in by_folder.values():
+        # the name of a variable -> the file that defines it so far
+        defined_in: Dict[str, Path] = {}
+        for variable_file in sorted(files):
+            if not definitions.is_readable(variable_file):
+                continue
+            for leaf in definitions.leaves(variable_file):
+                earlier = defined_in.get(leaf.name)
+                if earlier is not None:
+                    message = (
+                        f"'{leaf.name}' is also defined in {earlier.name} of the same folder: "
+                        f"{variable_file.name} wins, because its name comes later"
+                    )
+                    issues.append(Issue(Severity.WARNING, message, file=relative(variable_file, config_dir), line=leaf.line))
+                defined_in[leaf.name] = variable_file
+    return issues
 
 
 def check_device_files(config_manager: ConfigManager, device_name: str) -> List[Issue]:

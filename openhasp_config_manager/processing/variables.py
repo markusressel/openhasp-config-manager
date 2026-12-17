@@ -171,7 +171,8 @@ class VariableManager:
         :return: a variable dictionary
         """
         result = {}
-        path_var_files = list(path.glob("*.yaml"))
+        # in the order of their names: when two files define the same name, the last one wins
+        path_var_files = sorted(path.glob("*.yaml"))
         for file in path_var_files:
             if not file.is_file():
                 continue

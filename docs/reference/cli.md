@@ -48,7 +48,8 @@ openhasp-config-manager check [-c DIR] [-d DEVICE] [--json]
 ```
 
 It prints what a deployment would fail on, and the problems the GUI shows: duplicate ids, objects outside of the
-screen, unknown template variables. When it checks all plates, it lists the variables that no plate uses as hints.
+screen, unknown template variables, a name that two YAML files of one folder define. When it checks all plates, it lists
+the variables that no plate uses as hints.
 
 | Option | What it does |
 |---|---|

@@ -49,6 +49,20 @@ class TestCheck:
         assert issue.message == "p9b2 is outside of the screen: right by 70 px"
         assert (issue.device, issue.file, issue.line, issue.object) == ("test_device", f"{DEVICE_DIR}/editor.jsonl", 2, "p9b2")
 
+    def test_a_name_that_two_files_of_a_folder_define_is_a_warning(self, cfg_root):
+        # GIVEN
+        (cfg_root / "a.yaml").write_text("colors:\n  text: red\n")
+        (cfg_root / "b.yaml").write_text("other: 1\ncolors:\n  text: blue\n")
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN: the one that wins
+        [issue] = issues
+        assert issue.severity == Severity.WARNING
+        assert issue.message == "'colors.text' is also defined in a.yaml of the same folder: b.yaml wins, because its name comes later"
+        assert (issue.file, issue.line) == ("b.yaml", 3)
+
     def test_unknown_template_variables_are_warnings(self, cfg_root):
         # GIVEN
         write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ no_such_variable }}"}\n')

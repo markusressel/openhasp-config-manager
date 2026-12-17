@@ -24,6 +24,20 @@ class TestVariableManager(TestBase):
             "key_also_present_in_device_vars": "test_device_value",
         }
 
+    def test_two_files_of_a_folder_with_the_same_name_the_last_by_name_wins(self, tmp_path, monkeypatch):
+        # GIVEN: two files of a folder define the same name, and the file system lists them in reverse order
+        (tmp_path / "a.yaml").write_text("name: a\n")
+        (tmp_path / "b.yaml").write_text("name: b\n")
+        glob = Path.glob
+        monkeypatch.setattr(Path, "glob", lambda self, pattern: reversed(sorted(glob(self, pattern))))
+        variable_manager = VariableManager(tmp_path)
+
+        # WHEN
+        variable_manager.read()
+
+        # THEN
+        assert variable_manager.get_vars(tmp_path / "page.jsonl")["name"] == "b"
+
     def test_a_resolved_path_while_the_config_directory_is_relative(self, tmp_path, monkeypatch):
         # GIVEN: the config directory given relative to the working directory (`gui -c ./configs`)
         monkeypatch.chdir(self.cfg_root.parent)
