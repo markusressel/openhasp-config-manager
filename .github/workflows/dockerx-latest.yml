@@ -14,7 +14,37 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  # whether the change touches more than the documentation: the jobs below are skipped for a change of only the docs
+  # (a skipped job counts as passed for required checks). Only pull requests and pushes to a branch are filtered: a
+  # tag (a release) or a manual run builds everything.
+  changes:
+    if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4.0.3
+        id: filter
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!*.md'
+              - '!zensical.toml'
+              - '!scripts/check-terms.py'
+              - '!.github/workflows/docs.yml'
+              - '!.github/workflows/codespell.yml'
+
   buildx:
+    needs: changes
+    # also when the check of the changes didn't run (a tag, a manual run) or failed
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     #strategy:
     #  fail-fast: false
