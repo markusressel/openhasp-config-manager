@@ -6,8 +6,37 @@ on:
   pull_request:
 
 jobs:
+  # whether the change touches more than the documentation: the jobs below are skipped for a change of only the docs
+  # (a skipped job counts as passed for the required checks). Tags don't run it, so a release builds everything.
+  changes:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4.0.3
+        id: filter
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!docs/**'
+              - '!*.md'
+              - '!zensical.toml'
+              - '!scripts/check-terms.py'
+              - '!.github/workflows/docs.yml'
+              - '!.github/workflows/codespell.yml'
+
   # the core package without any optional dependencies: tests/gui, tests/ad and tests/haad are skipped
   core:
+    needs: changes
+    # also when the check of the changes didn't run (a tag) or failed
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     strategy:
       max-parallel: 4
@@ -34,6 +63,9 @@ jobs:
 
   # the editor: pip install 'openhasp-config-manager[gui]'
   gui:
+    needs: changes
+    # also when the check of the changes didn't run (a tag) or failed
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     env:
       QT_QPA_PLATFORM: offscreen
@@ -59,6 +91,9 @@ jobs:
 
   # openhasp_config_manager.ad runs inside AppDaemon, which pins older versions of some dependencies and doesn't support Python 3.14
   ad:
+    needs: changes
+    # also when the check of the changes didn't run (a tag) or failed
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
