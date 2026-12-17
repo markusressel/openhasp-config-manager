@@ -23,6 +23,7 @@ from openhasp_config_manager.processing.jsonl.includes import (
     describe_step,
 )
 from openhasp_config_manager.gui.domain.variables.definitions import VariableDefinitions
+from openhasp_config_manager.openhasp_client.model.configuration.config import masked_password_message, masked_passwords
 
 
 @dataclass(frozen=True)
@@ -146,7 +147,12 @@ _VALIDATION_FAILED = "Validation failed: "
 
 
 def _check_device(config_manager: ConfigManager, config_dir: Path, devices: List[Device], device: Device) -> List[Issue]:
-    issues = _check_files(config_manager, config_dir, devices, device)
+    config_file = relative(Path(device.path, "config.json"), config_dir)
+    issues = [
+        Issue(Severity.ERROR, masked_password_message(key), device=device.name, file=config_file)
+        for key in masked_passwords(device.config)
+    ]
+    issues += _check_files(config_manager, config_dir, devices, device)
     if any(component.name == BOOT_CMD for component in device.cmd):
         try:
             pages = _check_pages(config_manager, config_dir, devices, device)

@@ -66,8 +66,8 @@ for the files of `common`.
 ## Passwords
 
 The plate writes `********` instead of the passwords into the `config.json` you download. Replace them in the `mqtt`
-and `http` sections with the real ones: openhasp-config-manager logs in with them, and fails with a masked one. A
-password section that is still masked when it is sent to the plate doesn't change the password there.
+and `http` sections with the real ones: openhasp-config-manager logs in with them. `check` reports a password that is
+still masked as an error that names its key (`http.pass`), and a deployment stops before it logs in.
 
 !!! warning "The passwords are in plain text"
     `config.json` holds the passwords of your Wi-Fi, your MQTT broker and the web page of the plate in plain text.

@@ -1,12 +1,13 @@
 from dataclasses import replace
 from typing import Dict, List, Set
 
+import pytest
 
 from openhasp_config_manager.deployment import _delete_after_restart
 from openhasp_config_manager.manager import ConfigManager
 from openhasp_config_manager.openhasp_client.webservice_client import FileInUseError
 from openhasp_config_manager.processing.variables import VariableManager
-from openhasp_config_manager.uploader import ConfigUploader
+from openhasp_config_manager.uploader import ConfigUploader, MaskedPasswordError
 from tests import TestBase
 
 
@@ -192,6 +193,21 @@ class TestConfigUploader(TestBase):
         # THEN
         assert result.config_changed
         assert client.mqtt_config.password == "new"
+
+    async def test_a_masked_password_in_the_local_config_is_refused_before_anything_is_sent(self, tmp_path):
+        # GIVEN: the config.json as it was downloaded from the plate
+        device = self._processed_device(tmp_path)
+        device.config.http = replace(device.config.http, password="********")
+        client = FakeClient(device)
+
+        # WHEN
+        with pytest.raises(MaskedPasswordError) as error:
+            await ConfigUploader(tmp_path, client).upload_changes(device)
+
+        # THEN
+        assert "'http.pass'" in str(error.value)
+        assert "replace it with the real password" in str(error.value)
+        assert client.uploaded == []
 
     async def test_idle_timeouts_are_applied_to_the_running_plate(self, tmp_path):
         # GIVEN the plate has other idle timeouts, like haad leaves them

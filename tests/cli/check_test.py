@@ -101,6 +101,23 @@ class TestCheck:
         # THEN
         assert issues == []
 
+    def test_a_masked_password_is_an_error(self, cfg_root):
+        # GIVEN: the passwords as openHASP writes them into a downloaded config.json
+        config_file = cfg_root / DEVICE_DIR / "config.json"
+        config = json.loads(config_file.read_text())
+        config["mqtt"]["pass"] = "********"
+        config["http"]["pass"] = "********"
+        config_file.write_text(json.dumps(config))
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        assert [(issue.severity, issue.file) for issue in issues] == [(Severity.ERROR, f"{DEVICE_DIR}/config.json")] * 2
+        assert "'mqtt.pass'" in issues[0].message
+        assert "'http.pass'" in issues[1].message
+        assert "replace it with the real password" in issues[0].message
+
     def test_unknown_template_variables_are_warnings(self, cfg_root):
         # GIVEN
         write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ no_such_variable }}"}\n')

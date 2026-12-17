@@ -5,6 +5,11 @@ from typing import List, Optional, Tuple
 
 from openhasp_config_manager import util
 from openhasp_config_manager.console import print_diff_to_console, info, warn
+from openhasp_config_manager.openhasp_client.model.configuration.config import (
+    is_masked_password,
+    masked_password_message,
+    masked_passwords,
+)
 from openhasp_config_manager.openhasp_client.model.device import Device
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
 from openhasp_config_manager.openhasp_client.webservice_client import FileInUseError
@@ -47,6 +52,17 @@ class UploadResult:
         )
 
 
+class MaskedPasswordError(ValueError):
+    """A password of the `config.json` of a device is masked: logging in with it would fail."""
+
+
+def _refuse_masked_passwords(device: Device):
+    """:raises MaskedPasswordError: if a password of the device is masked, before anything logs in with it"""
+    masked = masked_passwords(device.config)
+    if masked:
+        raise MaskedPasswordError(f"{device.name}: " + "; ".join(masked_password_message(key) for key in masked))
+
+
 class ConfigUploader:
     def __init__(self, output_root: Path, openhasp_client: OpenHaspClient):
         self._api_client = openhasp_client
@@ -65,6 +81,7 @@ class ConfigUploader:
 
     async def upload_changes(self, device: Device, purge: bool = False, print_diff: bool = False) -> UploadResult:
         """Like `upload`, but tells what changed, to decide how the plate has to load it."""
+        _refuse_masked_passwords(device)
         result = UploadResult()
 
         if purge:
@@ -189,6 +206,7 @@ class ConfigUploader:
 
     async def obsolete_files(self, device: Device) -> List[str]:
         """:return: the files which are on the device, but not present in the generated output"""
+        _refuse_masked_passwords(device)
         file_names = ["config.json"]
         for file in device.output_dir.iterdir():
             file_names.append(file.name)
@@ -294,7 +312,7 @@ class ConfigUploader:
         """
         if current == wanted:
             return True
-        masked = bool(current.password) and set(current.password) == {"*"}
+        masked = is_masked_password(current.password)
         if not masked or replace(current, password=wanted.password) != wanted:
             return False
         file = self._password_checksum_file(device, section)
