@@ -44,7 +44,15 @@ async def test_the_hasp_config_is_read_from_the_api_of_the_plate(monkeypatch):
 
     async def reply(**kwargs):
         requests.append(kwargs["url"])
-        return {"startpage": 1, "startdim": 255, "theme": 5, "color1": "#0079e6", "color2": "#e60000", "font": "", "pages": "L:/pages.jsonl"}
+        return {
+            "startpage": 1,
+            "startdim": 255,
+            "theme": 5,
+            "color1": "#0079e6",
+            "color2": "#e60000",
+            "font": "",
+            "pages": "L:/pages.jsonl",
+        }
 
     monkeypatch.setattr(client, "_do_request", reply)
 

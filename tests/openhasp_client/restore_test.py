@@ -58,7 +58,9 @@ class TestRestoreFromFiles(TestBase):
 
     async def test_the_pages_file_of_the_plate_is_run_not_the_local_one(self, tmp_path, monkeypatch):
         # GIVEN: a deployment doesn't send `hasp`: the plate loads its own pages file when it starts
-        client, commands = self._client(tmp_path, monkeypatch, ["pages.jsonl", "local.jsonl"], pages="/pages.jsonl", startpage=None)
+        client, commands = self._client(
+            tmp_path, monkeypatch, ["pages.jsonl", "local.jsonl"], pages="/pages.jsonl", startpage=None
+        )
         client._device.config.hasp = dataclasses.replace(client._device.config.hasp, pages="/local.jsonl")
 
         # WHEN

@@ -60,7 +60,9 @@ class TestCheck:
         # THEN: the one that wins
         [issue] = issues
         assert issue.severity == Severity.WARNING
-        assert issue.message == "'colors.text' is also defined in a.yaml of the same folder: b.yaml wins, because its name comes later"
+        assert issue.message == (
+            "'colors.text' is also defined in a.yaml of the same folder: b.yaml wins, because its name comes later"
+        )
         assert (issue.file, issue.line) == ("b.yaml", 3)
 
     def test_two_files_with_the_same_name_on_the_plate_are_an_error(self, cfg_root):

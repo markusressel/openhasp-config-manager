@@ -831,7 +831,10 @@ class _ConfigSection(dict):
 
     def __init__(self, data: dict, file: Path, path: str = ""):
         super().__init__(
-            {key: _ConfigSection(value, file, f"{path}{key}.") if isinstance(value, dict) else value for key, value in data.items()}
+            {
+                key: _ConfigSection(value, file, f"{path}{key}.") if isinstance(value, dict) else value
+                for key, value in data.items()
+            }
         )
         self._file = file
         self._path = path

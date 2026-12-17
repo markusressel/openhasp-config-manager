@@ -59,7 +59,9 @@ class TestVars:
     def test_the_defaults_of_a_part_that_use_its_parameters(self, cfg_root):
         # GIVEN: a default of a part uses `y`, a parameter of its instances
         (cfg_root / "common/parts/tile").mkdir(parents=True)
-        (cfg_root / "common/parts/tile/tile.yaml").write_text('tile:\n  value_y: "{{ y + 22 }}"\n  h: 40\n  w: "{{ margin * 2 }}"\n')
+        (cfg_root / "common/parts/tile/tile.yaml").write_text(
+            'tile:\n  value_y: "{{ y + 22 }}"\n  h: 40\n  w: "{{ margin * 2 }}"\n'
+        )
 
         # WHEN
         result = CliRunner().invoke(cli, ["vars", "-c", str(cfg_root), "-p", "common/parts/tile"])

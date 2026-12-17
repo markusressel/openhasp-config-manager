@@ -22,7 +22,9 @@ def object_errors(obj: Dict) -> List[str]:
     :return: one message per error, e.g. `p1b2: x is not a number: {{ nope }}`
     """
     name = f"p{obj.get('page')}b{obj.get('id')}"
-    return [f"{name}: {key} is not a number: {obj[key]}" for key in GEOMETRY_PROPERTIES if key in obj and not _is_number(obj[key])]
+    return [
+        f"{name}: {key} is not a number: {obj[key]}" for key in GEOMETRY_PROPERTIES if key in obj and not _is_number(obj[key])
+    ]
 
 
 class JsonlObjectValidator(Validator):
