@@ -124,7 +124,8 @@ To send `{{` to the plate as it is, wrap it in Jinja2's `raw`: `"{% raw %}{{ tex
 parse, two objects with the same page and id, an id outside of 0 to 254, objects outside of the screen.
 
 A template that uses a name that doesn't exist is only a warning of `check`: a deployment uploads the template as it is
-written, `{{ name }}`, so the plate shows it. In a numeric property it is an error of `check`, and a property of a name
-that doesn't exist (`{{ nope.x }}`) stops the deployment. See [`check`](../reference/cli.md#check).
+written, `{{ name }}`, so the plate shows it. In `x`, `y`, `w` and `h` it is an error: a value there that is not a number
+stops `generate` and a deployment, like a property of a name that doesn't exist (`{{ nope.x }}`). See
+[`check`](../reference/cli.md#check).
 
 The theme adds its properties after the templates are rendered, see [Theme](theme.md).

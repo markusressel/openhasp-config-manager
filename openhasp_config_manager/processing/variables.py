@@ -86,7 +86,17 @@ class VariableManager:
         """
         return self._get_vars_for_path(path)
 
-    def _get_vars_for_path(self, path: Path) -> Dict[str, Any]:
+    def get_raw_vars_with_device(self, path: Path, device_path: Path) -> Dict[str, Any]:
+        """
+        :param path: a file or folder outside of the device folders, e.g. in the common folder
+        :param device_path: the folder of the device the path is used for
+        :return: the variables of the path like `get_raw_vars`, with those of the device folder over them, as a file of the common
+            folder sees them on that device: the deeper folder wins, so `common` and its subfolders win over the root, and the
+            device folder over both. The root is not merged again with the device folder, so it can't override `common`.
+        """
+        return merge_dict_recursive(self.get_raw_vars(path), self._get_vars_for_path(device_path, include_root=False))
+
+    def _get_vars_for_path(self, path: Path, include_root: bool = True) -> Dict[str, Any]:
         """
         Returns the variable definitions and values for a given path.
 
@@ -95,9 +105,12 @@ class VariableManager:
         will override the ones that might be present higher up the path.
 
         :param path: the path context to use for variable evaluation
+        :param include_root: whether to include the variables of the config directory itself, or only those of the folders
+            below it
         :return: a map of "variable name" -> "variable value given the path context"
         """
         result = {}
+        root_depth = len(self._cfg_root.parts)
 
         relative_path = self._in_cfg_root(path)
         if relative_path.is_file():
@@ -110,6 +123,8 @@ class VariableManager:
                 current_path = Path(subfolder)
             else:
                 current_path = Path(current_path, subfolder)
+            if not include_root and len(current_path.parts) <= root_depth:
+                continue
             current_path_str = str(current_path)
             result = merge_dict_recursive(result, self._path_vars.get(current_path_str, {}))
 
@@ -156,7 +171,8 @@ class VariableManager:
         :return: a variable dictionary
         """
         result = {}
-        path_var_files = list(path.glob("*.yaml"))
+        # in the order of their names: when two files define the same name, the last one wins
+        path_var_files = sorted(path.glob("*.yaml"))
         for file in path_var_files:
             if not file.is_file():
                 continue

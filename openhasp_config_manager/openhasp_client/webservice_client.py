@@ -44,6 +44,23 @@ class WebserviceClient:
             url=self._base_url + "reboot",
         )
 
+    async def get_hasp_config(self) -> HaspConfig:
+        """:return: the "HASP" configuration of the plate, e.g. the pages file it loads when it starts"""
+        data = await self._do_request(
+            method=GET,
+            url=self._base_url + "api/config/hasp/",
+        )
+
+        return HaspConfig(
+            startpage=data["startpage"],
+            startdim=data["startdim"],
+            theme=data["theme"],
+            color1=data["color1"],
+            color2=data["color2"],
+            font=data["font"],
+            pages=data["pages"],
+        )
+
     async def set_hasp_config(self, config: HaspConfig):
         """
         Set the "HASP" configuration

@@ -48,14 +48,16 @@ openhasp-config-manager check [-c DIR] [-d DEVICE] [--json]
 ```
 
 It prints what a deployment would fail on, and the problems the GUI shows: duplicate ids, objects outside of the
-screen, unknown template variables. When it checks all plates, it lists the variables that no plate uses as hints.
+screen, unknown template variables, a name that two YAML files of one folder define. When it checks all plates, it lists
+the variables that no plate uses as hints.
 
 | Option | What it does |
 |---|---|
 | `-d`, `--device` | Check only this plate. |
 | `--json` | Print the result as JSON. |
 
-It exits with 1 if there are errors.
+It exits with 1 if there are errors. `generate` and a deployment stop at the first of these errors; a warning doesn't
+stop them.
 
 ### preview
 
@@ -77,7 +79,9 @@ rendered.
 
 ### vars
 
-Prints the variables that the files of a folder see, with their computed values. See
+Prints the variables that the files of a folder see, with their computed values. A variable that uses a name that is no
+variable there, like a parameter of a [part](../configuration/parts.md#the-variables-of-a-part), is printed as it is
+written, and a last line names these names. See
 [Variables](../configuration/variables.md#printing-the-variables-of-a-folder).
 
 ```shell

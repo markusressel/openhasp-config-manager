@@ -6,7 +6,7 @@ import pytest
 from openhasp_config_manager.manager import ConfigManager
 from openhasp_config_manager.processing.variables import VariableManager
 from tests import TestBase
-from tests.helpers import copy_test_config
+from tests.helpers import copy_test_config, write_page
 
 
 class TestConfigManager(TestBase):
@@ -121,6 +121,28 @@ class TestConfigManager(TestBase):
             {"page": 9, "id": 1, "obj": "label", "text": "42"},
         ]
 
+    @pytest.mark.parametrize("pages", ["L:/pages.jsonl", "/pages.jsonl", "pages.jsonl"])
+    def test_the_hasp_pages_file_is_found_in_every_spelling(self, tmp_path, pages):
+        # GIVEN: `hasp.pages` as openHASP 0.7 writes it (`L:/`), as older versions do (`/`), and without either
+        cfg_root = copy_test_config(tmp_path, {"devices/test_device/pages.jsonl": '{"page": 9, "id": 1, "obj": "label"}\n'})
+        _set_hasp_pages(cfg_root, pages)
+        manager = _manager(cfg_root, tmp_path / "output")
+
+        # WHEN
+        for device in manager.analyze():
+            manager.process(device)
+
+        # THEN
+        assert (tmp_path / "output" / "test_device" / "pages.jsonl").is_file()
+
+
+def _set_hasp_pages(cfg_root: Path, value: str):
+    config_file = cfg_root / "devices" / "test_device" / "config.json"
+    config = json.loads(config_file.read_text())
+    config["hasp"]["pages"] = value
+    config_file.write_text(json.dumps(config))
+
+
 def _set_file_name_limit(cfg_root: Path, value):
     config_file = cfg_root / "devices" / "test_device" / "config.json"
     config = json.loads(config_file.read_text())
@@ -171,3 +193,88 @@ class TestFileNameLimit(TestBase):
         with pytest.raises(Exception, match="must not exceed 31 characters, but was 32: home_thirty_two_characters.jsonl"):
             for device in manager.analyze():
                 manager.process(device)
+
+
+class TestFileNameCollisions:
+    def test_two_paths_that_flatten_to_the_same_name_are_an_error(self, tmp_path):
+        # GIVEN
+        cfg_root = copy_test_config(
+            tmp_path,
+            {
+                "devices/test_device/a_b/c.jsonl": '{"page": 9, "id": 1, "obj": "label"}\n',
+                "devices/test_device/a/b_c.jsonl": '{"page": 9, "id": 2, "obj": "label"}\n',
+            },
+        )
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        with pytest.raises(ValueError) as error:
+            manager.process(device)
+
+        # THEN
+        assert str(error.value) == (
+            "The files devices/test_device/a/b_c.jsonl and devices/test_device/a_b/c.jsonl have the same name on the plate, "
+            "'a_b_c.jsonl': rename one of them"
+        )
+
+    def test_a_file_of_the_device_with_the_name_of_a_file_of_common(self, tmp_path):
+        # GIVEN
+        cfg_root = copy_test_config(tmp_path, {"devices/test_device/common_online.cmd": "\n"})
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        collisions = manager.file_name_collisions(device)
+
+        # THEN
+        assert collisions == [
+            "The files common/online.cmd and devices/test_device/common_online.cmd have the same name on the plate, "
+            "'common_online.cmd': rename one of them"
+        ]
+
+
+class TestWhatCheckCallsAnError:
+    def test_generate_refuses_an_unknown_name_in_x(self, tmp_path):
+        # GIVEN: `check` reports "x is not a number" as an error
+        cfg_root = copy_test_config(tmp_path)
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn", "x": "{{ nope }}"}\n')
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        with pytest.raises(Exception) as error:
+            manager.process(device)
+
+        # THEN
+        assert "p9b1: x is not a number: {{ nope }}" in str(error.value)
+
+    def test_an_unknown_name_in_a_text_is_still_uploaded_as_written(self, tmp_path):
+        # GIVEN: a warning of `check`
+        cfg_root = copy_test_config(tmp_path)
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ nope }}"}\n')
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        manager.process(device)
+
+        # THEN
+        output = tmp_path / "output" / "test_device" / "editor.jsonl"
+        assert json.loads(output.read_text()) == {"page": 9, "id": 1, "obj": "label", "text": "{{ nope }}"}
+
+
+class TestTheme:
+    def test_percentages_and_numbers_of_the_theme_are_converted_like_those_of_objects(self, tmp_path):
+        # GIVEN
+        cfg_root = copy_test_config(tmp_path, {"theme.yaml": 'theme:\n  obj:\n    btn:\n      w: "50%"\n      radius: "8"\n'})
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn"}\n')
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        manager.process(device)
+
+        # THEN: the screen of the test device is rotated, 480 wide
+        output = tmp_path / "output" / "test_device" / "editor.jsonl"
+        assert json.loads(output.read_text()) == {"page": 9, "id": 1, "obj": "btn", "w": 240, "radius": 8}

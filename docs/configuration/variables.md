@@ -33,8 +33,8 @@ The folder of a YAML file decides which files see its variables:
 - A file in a folder applies to the files in that folder and its subfolders: in `devices/my_device/` to all files of
   that plate, in `devices/my_device/home/` only to the files of `home`.
 - The files in `common` see the variables of `common` and its subfolders, and those of the plate they are deployed to:
-  the root and its device folder, not the subfolders of the device folder. The variables of the plate win, also those
-  of the root: a name of the root can't be overridden in `common`.
+  the root and its device folder, not the subfolders of the device folder. `common` and its subfolders win over the
+  root, and the device folder wins over `common`.
 
 When two folders define the same name, the deeper folder wins. Mappings are merged key by key, so a plate overrides
 only the keys it names:
@@ -55,7 +55,8 @@ colors:
 ```
 
 On `kitchen`, `colors.accent` is `#00BCD4` and `colors.text` stays `#FFFFFF`. A list or a single value is replaced as a
-whole. Give each name one file per folder: when two files of the same folder define it, which one wins is not defined.
+whole. The files of one folder are merged in the order of their names, so when `a.yaml` and `b.yaml` both define a
+name, `b.yaml` wins. [`check`](../reference/cli.md#check) warns about such a name: give each name one file per folder.
 
 The files in `common` see the variables of the plate, so a `common/about_page.jsonl` with `about.page_title` shows the
 title of each plate. A part gets variables of its own as well, see [The variables of a part](parts.md#the-variables-of-a-part).

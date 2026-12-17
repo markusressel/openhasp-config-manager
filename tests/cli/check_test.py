@@ -49,6 +49,92 @@ class TestCheck:
         assert issue.message == "p9b2 is outside of the screen: right by 70 px"
         assert (issue.device, issue.file, issue.line, issue.object) == ("test_device", f"{DEVICE_DIR}/editor.jsonl", 2, "p9b2")
 
+    def test_a_name_that_two_files_of_a_folder_define_is_a_warning(self, cfg_root):
+        # GIVEN
+        (cfg_root / "a.yaml").write_text("colors:\n  text: red\n")
+        (cfg_root / "b.yaml").write_text("other: 1\ncolors:\n  text: blue\n")
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN: the one that wins
+        [issue] = issues
+        assert issue.severity == Severity.WARNING
+        assert issue.message == (
+            "'colors.text' is also defined in a.yaml of the same folder: b.yaml wins, because its name comes later"
+        )
+        assert (issue.file, issue.line) == ("b.yaml", 3)
+
+    def test_two_files_with_the_same_name_on_the_plate_are_an_error(self, cfg_root):
+        # GIVEN
+        (cfg_root / DEVICE_DIR / "a_b").mkdir()
+        (cfg_root / DEVICE_DIR / "a_b" / "c.jsonl").write_text('{"page": 9, "id": 1, "obj": "label"}\n')
+        (cfg_root / DEVICE_DIR / "a").mkdir()
+        (cfg_root / DEVICE_DIR / "a" / "b_c.jsonl").write_text('{"page": 9, "id": 2, "obj": "label"}\n')
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        [issue] = issues
+        assert issue.severity == Severity.ERROR
+        assert "devices/test_device/a/b_c.jsonl and devices/test_device/a_b/c.jsonl" in issue.message
+        assert "'a_b_c.jsonl'" in issue.message
+
+    def test_an_unknown_name_in_x_is_one_error(self, cfg_root):
+        # GIVEN
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn", "x": "{{ nope }}"}\n')
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN: the validation of a deployment fails on it too, but it is reported once, at its line
+        errors = [issue for issue in issues if issue.severity == Severity.ERROR]
+        assert [(issue.message, issue.line) for issue in errors] == [("p9b1: x is not a number: {{ nope }}", 1)]
+
+    def test_a_percentage_in_the_theme_is_no_error(self, cfg_root):
+        # GIVEN
+        (cfg_root / "theme.yaml").write_text('theme:\n  obj:\n    btn:\n      w: "50%"\n')
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn"}\n')
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        assert issues == []
+
+    def test_a_masked_password_is_an_error(self, cfg_root):
+        # GIVEN: the passwords as openHASP writes them into a downloaded config.json
+        config_file = cfg_root / DEVICE_DIR / "config.json"
+        config = json.loads(config_file.read_text())
+        config["mqtt"]["pass"] = "********"
+        config["http"]["pass"] = "********"
+        config_file.write_text(json.dumps(config))
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        assert [(issue.severity, issue.file) for issue in issues] == [(Severity.ERROR, f"{DEVICE_DIR}/config.json")] * 2
+        assert "'mqtt.pass'" in issues[0].message
+        assert "'http.pass'" in issues[1].message
+        assert "replace it with the real password" in issues[0].message
+
+    def test_a_missing_key_of_config_json_is_named_with_its_section_and_file(self, cfg_root):
+        # GIVEN
+        config_file = cfg_root / DEVICE_DIR / "config.json"
+        config = json.loads(config_file.read_text())
+        del config["gui"]["bcklinv"]
+        config_file.write_text(json.dumps(config))
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        [issue] = issues
+        assert issue.severity == Severity.ERROR
+        assert issue.message.endswith(f"{DEVICE_DIR}/config.json: the key 'gui.bcklinv' is missing")
+
     def test_unknown_template_variables_are_warnings(self, cfg_root):
         # GIVEN
         write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ no_such_variable }}"}\n')

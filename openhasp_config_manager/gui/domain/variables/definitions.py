@@ -123,7 +123,8 @@ class VariableDefinitions:
         file = file.resolve()
         chains = [self._folders(file.parent)]
         if device_path is not None and file.is_relative_to(self._config_dir / COMMON_FOLDER_NAME):
-            chains.insert(0, self._folders(device_path))
+            # the device folder wins over the common folder, which wins over the root (see `get_raw_vars_with_device`)
+            chains.insert(0, self._folders(device_path)[1:])
         result = []
         for folders in chains:
             for folder in reversed(folders):

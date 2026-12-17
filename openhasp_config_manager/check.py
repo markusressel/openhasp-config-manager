@@ -22,6 +22,8 @@ from openhasp_config_manager.processing.jsonl.includes import (
     IncludedObjectError,
     describe_step,
 )
+from openhasp_config_manager.gui.domain.variables.definitions import VariableDefinitions
+from openhasp_config_manager.openhasp_client.model.configuration.config import masked_password_message, masked_passwords
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,7 @@ def check_config(config_manager: ConfigManager, device_name: Optional[str] = Non
             issues += _check_device(config_manager, config_dir, all_devices, device)
         if device_name is None:
             issues += _check_unused_variables(config_dir, devices)
+        issues += _check_variables_defined_twice(config_dir)
     return [device.name for device in devices], sorted(issues, key=lambda issue: issue.severity != Severity.ERROR)
 
 
@@ -97,6 +100,35 @@ def _check_unused_variables(config_dir: Path, devices: List[Device]) -> List[Iss
     ]
 
 
+def _check_variables_defined_twice(config_dir: Path) -> List[Issue]:
+    """
+    The variables that two YAML files of the same folder define: the files are merged in the order of their names, so the
+    last one wins. Reported at the definition that wins.
+    """
+    definitions = VariableDefinitions(config_dir)
+    issues = []
+    # the files of a folder in the order of their names
+    by_folder: Dict[Path, List[Path]] = {}
+    for variable_file in definitions.variable_files():
+        by_folder.setdefault(variable_file.parent, []).append(variable_file)
+    for files in by_folder.values():
+        # the name of a variable -> the file that defines it so far
+        defined_in: Dict[str, Path] = {}
+        for variable_file in sorted(files):
+            if not definitions.is_readable(variable_file):
+                continue
+            for leaf in definitions.leaves(variable_file):
+                earlier = defined_in.get(leaf.name)
+                if earlier is not None:
+                    message = (
+                        f"'{leaf.name}' is also defined in {earlier.name} of the same folder: "
+                        f"{variable_file.name} wins, because its name comes later"
+                    )
+                    issues.append(Issue(Severity.WARNING, message, file=relative(variable_file, config_dir), line=leaf.line))
+                defined_in[leaf.name] = variable_file
+    return issues
+
+
 def check_device_files(config_manager: ConfigManager, device_name: str) -> List[Issue]:
     """
     What a deployment of a device fails on, all of it (a deployment stops at the first error), with how to fix it.
@@ -111,11 +143,22 @@ def check_device_files(config_manager: ConfigManager, device_name: str) -> List[
         return _check_files(config_manager, config_dir, devices, device)
 
 
+_VALIDATION_FAILED = "Validation failed: "
+
+
 def _check_device(config_manager: ConfigManager, config_dir: Path, devices: List[Device], device: Device) -> List[Issue]:
-    issues = _check_files(config_manager, config_dir, devices, device)
+    config_file = relative(Path(device.path, "config.json"), config_dir)
+    issues = [
+        Issue(Severity.ERROR, masked_password_message(key), device=device.name, file=config_file)
+        for key in masked_passwords(device.config)
+    ]
+    issues += _check_files(config_manager, config_dir, devices, device)
     if any(component.name == BOOT_CMD for component in device.cmd):
         try:
-            issues += _check_pages(config_manager, config_dir, devices, device)
+            pages = _check_pages(config_manager, config_dir, devices, device)
+            # an error of an object that stops the validation is reported with its line by the pages
+            reported = {issue.message for issue in pages}
+            issues = [issue for issue in issues if issue.message.removeprefix(_VALIDATION_FAILED) not in reported] + pages
         except Exception as ex:
             # the errors of the files already tell why
             if not any(issue.severity == Severity.ERROR for issue in issues):
@@ -135,7 +178,7 @@ def _check_files(config_manager: ConfigManager, config_dir: Path, devices: List[
         file = relative(error.path, config_dir) if error.line is not None else None
         return [Issue(Severity.ERROR, error.message, device=device.name, file=file, line=error.line, hints=error.hints)]
 
-    issues = []
+    issues = [Issue(Severity.ERROR, message, device=device.name) for message in config_manager.file_name_collisions(device)]
     explained: Dict[Tuple[str, Optional[int], str], Tuple[List[str], List[str]]] = {}
     for component in components:
         file = relative(component.path, config_dir)
@@ -164,7 +207,7 @@ def _check_files(config_manager: ConfigManager, config_dir: Path, devices: List[
         try:
             validator.validate(component, output)
         except Exception as ex:
-            issues.append(Issue(Severity.ERROR, f"Validation failed: {ex}", device=device.name, file=file))
+            issues.append(Issue(Severity.ERROR, f"{_VALIDATION_FAILED}{ex}", device=device.name, file=file))
     for (file, line, message), (needed_by, hints) in explained.items():
         message += f" (needed by {', '.join(sorted(needed_by))})" if needed_by else ""
         issues.append(Issue(Severity.ERROR, message, device=device.name, file=file, line=line, hints=tuple(hints)))

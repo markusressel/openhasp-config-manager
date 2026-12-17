@@ -68,6 +68,17 @@ class TestDefinitions(TestBase):
         # but not for the files of other folders
         assert definitions.find("pages.media", tmp_path / "devices" / "other" / "p.jsonl", device) is None
 
+    def test_common_files_see_the_definition_of_the_common_folder_over_the_root(self, tmp_path):
+        # GIVEN
+        _write(tmp_path, {"global.vars.yaml": "title: root\n", "common/common.vars.yaml": "title: common\n"})
+        definitions = VariableDefinitions(tmp_path)
+
+        # WHEN
+        found = definitions.find("title", tmp_path / "common" / "header.jsonl", tmp_path / "devices" / "plate")
+
+        # THEN: like the deployment, the deeper folder wins
+        assert found.path == tmp_path / "common" / "common.vars.yaml"
+
     def test_a_changed_file_is_read_again_and_a_broken_one_is_skipped(self, tmp_path):
         _write(tmp_path, {"global.vars.yaml": "a: 1\n", "other.yaml": "b: [unclosed\n"})
         definitions = VariableDefinitions(tmp_path)

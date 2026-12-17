@@ -84,8 +84,9 @@ This flattened name is the one you write in command files (`run L:/0_home_0_head
 directory instead: an [`!include`](parts.md#the-include-object) (`common/parts/tile/tile.jsonl`) and `vars -p`
 (`devices/touch_down_1/0_home`).
 
-Two files whose paths flatten to the same name, like `a_b/c.jsonl` and `a/b_c.jsonl`, overwrite each other without a
-warning: give them different names.
+Two files whose paths flatten to the same name, like `a_b/c.jsonl` and `a/b_c.jsonl`, or `common/x.jsonl` and
+`common_x.jsonl` in a device folder, would overwrite each other on the plate. `check`, `generate` and a deployment
+report them as an error that names both files: give them different names.
 
 ### The length of a file name
 
@@ -103,7 +104,8 @@ its MQTT connection comes and goes, `mqtt_on.cmd` and `mqtt_off.cmd` (see the
 - these files from the top of the device folder. In a subfolder or in `common`, such a file gets a flattened name
   (`common_boot.cmd`), and the plate doesn't run it by itself,
 - the command files and JSONL files they run, e.g. `run L:/0_home_page.cmd`, and the files those run,
-- the file that `hasp.pages` in `config.json` names (`/pages.jsonl` by default), if the top of the device folder has it,
+- the file that `hasp.pages` in `config.json` names (`L:/pages.jsonl` on openHASP 0.7, `/pages.jsonl` before), if the top
+  of the device folder has it,
 - the images and fonts these files use (see [Images and fonts](images-and-fonts.md)).
 
 A JSONL file that nothing runs stays on your computer. It can still be a part that other files include, see

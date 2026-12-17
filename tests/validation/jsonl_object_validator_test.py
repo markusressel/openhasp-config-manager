@@ -1,5 +1,7 @@
 import textwrap
 
+import pytest
+
 from openhasp_config_manager.validation.jsonl import JsonlObjectValidator
 from tests import TestBase
 
@@ -107,3 +109,14 @@ class TestJsonlObjectValidator(TestBase):
                 str(ex)
                 == "Invalid 'align' integer value: '4', must be one of: ['left', 'center', 'right', 'auto', 0, 1, 2, 3]"
             )
+
+    def test_a_position_that_is_no_number_is_an_error(self):
+        # GIVEN: a template with an unknown name stays as it is written
+        under_test = JsonlObjectValidator()
+
+        # WHEN
+        with pytest.raises(AssertionError) as error:
+            under_test.validate(data='{"page": 1, "id": 2, "obj": "btn", "x": "{{ nope }}"}')
+
+        # THEN: the error `check` reports
+        assert str(error.value) == "p1b2: x is not a number: {{ nope }}"

@@ -14,6 +14,7 @@ from openhasp_config_manager.openhasp_client.model.component import (
 )
 from openhasp_config_manager.openhasp_client.model.configuration.config import Config
 from openhasp_config_manager.openhasp_client.model.device import Device
+from openhasp_config_manager.const import COMMON_FOLDER_NAME
 from openhasp_config_manager.processing.errors import mark_error_source
 from openhasp_config_manager.processing.jsonl import JsonlObjectProcessor
 from openhasp_config_manager.processing.jsonl.includes import (
@@ -36,7 +37,7 @@ from openhasp_config_manager.processing.template_rendering import (
     render_variables,
 )
 from openhasp_config_manager.processing.variables import VariableManager
-from openhasp_config_manager.util import add_missing_keys, merge_dict_into, merge_dict_recursive, merge_dict_shared
+from openhasp_config_manager.util import add_missing_keys, merge_dict_into, merge_dict_shared
 
 # the name of an object in the variables, `p1b2`
 _OBJECT_NAME = re.compile(r"p\d+b\d+")
@@ -410,13 +411,19 @@ class DeviceProcessor:
         """
         key = str(path)
         if key not in self._path_variables:
-            variables = self._variable_manager.get_raw_vars(path)
-            if "/common/" in key:
-                # for common components, also include device specific, top-level variables
-                variables = merge_dict_recursive(variables, self._variable_manager.get_raw_vars(self._device.path))
+            if self._is_in_common_folder(path):
+                # a file of the common folder also sees the variables of the device folder
+                variables = self._variable_manager.get_raw_vars_with_device(path, self._device.path)
+            else:
+                variables = self._variable_manager.get_raw_vars(path)
             device = self._device.config.openhasp_config_manager.device
             self._path_variables[key] = {**render_variables(variables, {"device": device}), "device": device}
         return self._path_variables[key]
+
+    def _is_in_common_folder(self, path: Path) -> bool:
+        """:return: whether the path is in the common folder of the config directory (not in any folder named `common`)"""
+        common = Path(self.config_dir, COMMON_FOLDER_NAME)
+        return Path(path).is_relative_to(common) or Path(path).resolve().is_relative_to(common.resolve())
 
     def _object_map(self, objects: List[ExpandedObject]) -> Tuple[Dict[str, dict], Dict[str, Dict[str, Any]]]:
         """

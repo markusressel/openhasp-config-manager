@@ -1,7 +1,7 @@
 import re
 import shutil
 from pathlib import Path
-from typing import Any, Dict, List, Set, Optional
+from typing import Any, Dict, FrozenSet, List, Set, Optional, Tuple
 
 import orjson
 
@@ -38,9 +38,8 @@ from openhasp_config_manager.processing.references import (
     matching_names,
     use_binary_images,
 )
-from openhasp_config_manager.processing.template_rendering import render_variables
+from openhasp_config_manager.processing.template_rendering import UnknownVariableError, render_variables
 from openhasp_config_manager.processing.variables import VariableManager
-from openhasp_config_manager.util import merge_dict_recursive
 from openhasp_config_manager.validation.cmd import CmdFileValidator
 from openhasp_config_manager.validation.device_validator import DeviceValidator
 from openhasp_config_manager.validation.jsonl import JsonlObjectValidator
@@ -141,10 +140,8 @@ class ConfigManager:
 
     @staticmethod
     def _compute_component_path_of_pages_config_value(device_cfg_dir_root: Path, config: Config) -> Optional[Path]:
-        sub_path = config.hasp.pages[1:]
-        sub_path = sub_path.removeprefix("L:/")
-        sub_path = sub_path.removeprefix("/")
-        if len(sub_path) <= 0:
+        sub_path = config.hasp.pages_file
+        if sub_path is None:
             return None
         path = Path(device_cfg_dir_root, sub_path)
         relative_path = path.relative_to(device_cfg_dir_root)
@@ -298,7 +295,7 @@ class ConfigManager:
         config_file = Path(device_path, CONFIG_FILE_NAME)
         if config_file.exists() and config_file.is_file():
             content = config_file.read_text()
-            loaded = orjson.loads(content)
+            loaded = _ConfigSection(orjson.loads(content), config_file)
 
             gui_config = self._parse_gui_config(loaded["gui"])
             is_screen_rotated = gui_config.rotate % 2 == 1
@@ -422,7 +419,34 @@ class ConfigManager:
         """
         self._generate_output(device)
 
+    def file_name_collisions(self, device: Device) -> List[str]:
+        """
+        :return: an error for each name on the plate that two files of the device flatten to (see `_read_components`), e.g.
+            `a_b/c.jsonl` and `a/b_c.jsonl` or `common/x.jsonl` and `common_x.jsonl` of the device folder: one of them would
+            overwrite the other
+        """
+        paths: Dict[str, List[Path]] = {}
+        for component in [*device.jsonl, *device.cmd, *device.images, *device.fonts]:
+            paths.setdefault(component.name, []).append(Path(component.path))
+        cfg_root = Path(self.cfg_root).resolve()
+        return [
+            f"The files {' and '.join(self._display_path(path, cfg_root) for path in sorted(found))} have the same name on the "
+            f"plate, '{name}': rename one of them"
+            for name, found in sorted(paths.items())
+            if len(found) > 1
+        ]
+
+    @staticmethod
+    def _display_path(path: Path, cfg_root: Path) -> str:
+        try:
+            return path.resolve().relative_to(cfg_root).as_posix()
+        except ValueError:
+            return path.as_posix()
+
     def _generate_output(self, device: Device):
+        collisions = self.file_name_collisions(device)
+        if collisions:
+            raise ValueError("; ".join(collisions))
         self._clear_output(device)
 
         device_processor = self.create_device_processor(device)
@@ -464,7 +488,8 @@ class ConfigManager:
         :return: a DeviceProcessor instance
         """
         # prepare DeviceProcessor
-        jsonl_processors = [ObjectDimensionsProcessor(), ObjectThemeProcessor()]
+        # the theme first: its values are converted like those of the objects (percentages, numbers)
+        jsonl_processors = [ObjectThemeProcessor(), ObjectDimensionsProcessor()]
         device_processor = DeviceProcessor(device, jsonl_processors, self._variable_manager)
 
         # feed device specific data to the processor
@@ -661,11 +686,34 @@ class ConfigManager:
             raise ValueError(f"'{variable}' must be a list of file name patterns, found: {patterns}")
         return patterns
 
-    def variables_of_path(self, path: Path, device_name: Optional[str] = None) -> Dict[str, Any]:
+    def variables_of_path_with_parameters(
+        self, path: Path, device_name: Optional[str] = None
+    ) -> Tuple[Dict[str, Any], FrozenSet[str]]:
+        """
+        Like `variables_of_path`, for a folder whose variables may use names that are not variables there, e.g. the defaults of a
+        part, which use the parameters of its instance (`{{ y + 22 }}`): the variables that use them stay as they are written.
+        :return: the variables, and the names they use that are not variables of the path
+        :raises TemplateRenderError: if a variable can't be computed for another reason (e.g. `a.nope` of an `a` that exists)
+        :raises ValueError: like `variables_of_path`
+        """
+        unknown: FrozenSet[str] = frozenset()
+        while True:
+            try:
+                return self.variables_of_path(path, device_name, unknown), unknown
+            except UnknownVariableError as ex:
+                if "." in ex.unknown or ex.unknown in unknown:
+                    raise
+                unknown = unknown | {ex.unknown}
+
+    def variables_of_path(
+        self, path: Path, device_name: Optional[str] = None, missing: FrozenSet[str] = frozenset()
+    ) -> Dict[str, Any]:
         """
         :param path: a file or folder of the config directory
         :param device_name: the device to compute the variables of a path outside of the devices for: they get the variables of
             the device folder and `device`, like the files of the common folder do on that device
+        :param missing: names the variables may use that are not known for the path: the variables that use them stay as they
+            are written (see `render_variables`)
         :return: the variables of the YAML files for the path, computed (see `VariableManager.get_vars`): with `device` if the path is
             in the folder of a device or a device is given. Without a device, the variables that use `device` stay as they are
             written.
@@ -680,17 +728,15 @@ class ConfigManager:
                 raise ValueError(f"The path is in the folder of the device '{folder}', not of '{device_name}'")
             config = self._read_config(Path(devices, folder))
             context = None if config is None else {"device": config.openhasp_config_manager.device}
-            return self._variable_manager.get_vars(Path(path), context)
+            return self._variable_manager.get_vars(Path(path), context, missing)
         if device_name is None:
-            return self._variable_manager.get_vars(Path(path), missing=frozenset({"device"}))
+            return self._variable_manager.get_vars(Path(path), missing=missing | {"device"})
         device_path = Path(self.cfg_root, DEVICES_FOLDER_NAME, device_name)
         config = self._read_config(device_path) if device_path.is_dir() else None
         if config is None:
             raise ValueError(f"Unknown device: {device_name}")
-        variables = merge_dict_recursive(
-            self._variable_manager.get_raw_vars(Path(path)), self._variable_manager.get_raw_vars(device_path)
-        )
-        return render_variables(variables, {"device": config.openhasp_config_manager.device})
+        variables = self._variable_manager.get_raw_vars_with_device(Path(path), device_path)
+        return render_variables(variables, {"device": config.openhasp_config_manager.device}, missing)
 
     def _binary_image_names(self, device: Device, components: List[Component]) -> Set[str]:
         """
@@ -778,3 +824,20 @@ class ConfigManager:
     def _clear_output(device: Device):
         if device.output_dir.exists():
             shutil.rmtree(device.output_dir)
+
+
+class _ConfigSection(dict):
+    """A section of a `config.json` whose missing keys are errors that name the key with its section, and the file."""
+
+    def __init__(self, data: dict, file: Path, path: str = ""):
+        super().__init__(
+            {
+                key: _ConfigSection(value, file, f"{path}{key}.") if isinstance(value, dict) else value
+                for key, value in data.items()
+            }
+        )
+        self._file = file
+        self._path = path
+
+    def __missing__(self, key):
+        raise ValueError(f"{self._file}: the key '{self._path}{key}' is missing")
