@@ -374,7 +374,7 @@ def shell(config_dir: Path, device: str):
 @click.option(*get_option_names(PARAM_MQTT_PATH), required=True, help=get_option_help(PARAM_MQTT_PATH))
 def listen(config_dir: Path, device: str, path: str):
     """
-    Sends a state update request to a device.
+    Prints the MQTT messages that a device sends.
     """
     asyncio.run(c_listen(config_dir, device, path))
 

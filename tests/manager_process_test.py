@@ -97,6 +97,30 @@ class TestConfigManager(TestBase):
         ]
 
 
+    def test_the_hasp_pages_file_is_preprocessed_like_the_files_a_cmd_file_runs(self, tmp_path):
+        # GIVEN: the file that `hasp.pages` names has a comment, an object over several lines and a template
+        cfg_root = copy_test_config(
+            tmp_path,
+            {
+                "devices/test_device/pages.jsonl": (
+                    "// the pages of the plate\n"
+                    '{"page": 9, "id": 1, "obj": "label",\n'
+                    ' "text": "{{ 20 + 22 }}"}\n'
+                ),
+            },
+        )
+        manager = _manager(cfg_root, tmp_path / "output")
+
+        # WHEN
+        for device in manager.analyze():
+            manager.process(device)
+
+        # THEN
+        output = tmp_path / "output" / "test_device" / "pages.jsonl"
+        assert [json.loads(line) for line in output.read_text().splitlines()] == [
+            {"page": 9, "id": 1, "obj": "label", "text": "42"},
+        ]
+
 def _set_file_name_limit(cfg_root: Path, value):
     config_file = cfg_root / "devices" / "test_device" / "config.json"
     config = json.loads(config_file.read_text())
