@@ -8,3 +8,5 @@ openhasp-configs
 tests/test_output
 *.pclprof
 .coverage
+# the documentation site, built by `just docs`
+site/

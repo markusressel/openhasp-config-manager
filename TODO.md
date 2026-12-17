@@ -24,11 +24,11 @@ Open work and known issues. Done items are removed; the git history has them.
 
 - [ ] The window in Qt Quick starts 40-60 ms later than the earlier window in Qt Widgets did (0.67 s against 0.61-0.63 s warm
   on the test config, offscreen): the QML of the window (130 ms, against 90-100 ms of the earlier window) and its first frame,
-  `docs/qt-quick-migration.md` (Log, Phase 3 and its review).
+  `docs/development/qt-quick-migration.md` (Log, Phase 3 and its review).
 
 ## 2. Editor
 
-- [ ] Move the GUI to Qt Quick: `docs/qt-quick-migration.md` (its table "Where we are" says what is next).
+- [ ] Move the GUI to Qt Quick: `docs/development/qt-quick-migration.md` (its table "Where we are" says what is next).
 
 - [ ] Compare the preview with the plate: the defaults in `gui/domain/default_theme.py` were measured on a plate, not read from
   openHASP's theme source. Check them against the theme code of openHASP 0.7 (and its LVGL version) per object, part and state, and
@@ -49,8 +49,8 @@ Open work and known issues. Done items are removed; the git history has them.
 
 ## 3. Parts (`!include`) in the editor
 
-Included objects are shown and read-only, except in a part tab (see `docs/include-directive.md` and
-`docs/tabs-and-shared-drafts.md`). Next:
+Included objects are shown and read-only, except in a part tab (see `docs/development/include-directive.md` and
+`docs/development/tabs-and-shared-drafts.md`). Next:
 
 - [ ] The part tab of a part that no page includes (a part on its own) shows templates that refer to objects of its page (`b4.w` of
   a card) unresolved: offer to show it on a page of the device, with the objects of that page in its references.
@@ -66,9 +66,9 @@ Included objects are shown and read-only, except in a part tab (see `docs/includ
   (`touch_down_1`): about 0.45 s per edit of a property or of `vars`, most of it in `jsonl_template_variables` (expanding and
   copying the variables of every file). An edit in a part tab takes 0.4 to 0.8 s there. With several devices open this adds up: an
   edit of a shared file renders every open device that shows it at once (`PlateSession._sync`); render the devices in the
-  background tabs debounced, or when their Live preview or tab needs them (`docs/tabs-and-shared-drafts.md`, Part 1).
+  background tabs debounced, or when their Live preview or tab needs them (`docs/development/tabs-and-shared-drafts.md`, Part 1).
 
-## 4. Tabs and the shared draft (`docs/tabs-and-shared-drafts.md`)
+## 4. Tabs and the shared draft (`docs/development/tabs-and-shared-drafts.md`)
 
 Left over from the implementation:
 
@@ -109,9 +109,9 @@ into JSONL objects.
 - [ ] `check.py` (CLI, no Qt) imports the editor's domain from `gui/domain/` (`draft/session`, `draft/files`, `problems`,
   `gui_state.relative`). It works because `gui/domain` is Qt-free, but the layering is upside down: move the Qt-free model of the
   pages (draft, problems, page objects) out of `gui/`, into `openhasp_config_manager/model/` (the Qt-free model that
-  code-defined pages use, `docs/config-model-api.md`).
+  code-defined pages use, `docs/development/config-model-api.md`).
 
-## 8. The config model (`docs/config-model-api.md`)
+## 8. The config model (`docs/development/config-model-api.md`)
 
 The first slice (`ConfigModel.load()`, `variables()`, `expand_part()`, `render_part()`, the `Part` leaf) is done. Next, as pages need it:
 

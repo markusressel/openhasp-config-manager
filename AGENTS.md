@@ -4,10 +4,11 @@ openhasp-config-manager manages the configuration of [openHASP](https://www.open
 directory: it preprocesses `*.jsonl`/`*.cmd` files (Jinja2 templates, variables), validates them and deploys them over MQTT/HTTP.
 It also contains an async client for plates, a PyQt6 GUI (page layout editor), and integrations for AppDaemon and haad.
 
-User documentation lives in `README.md`. Known issues and plans live in `TODO.md`. How a release is published (PyPI, Docker,
+User documentation lives in the documentation site, `docs/` (see "Documentation"); `README.md` is the entry point on GitHub
+and PyPI and links to it. Known issues and plans live in `TODO.md`. How a release is published (PyPI, Docker,
 AUR) is in `RELEASING.md`; the release notes are made from the pull requests (see "Release notes").
 
-The GUI is in Qt Quick. `docs/qt-quick-migration.md` tells how it replaced Qt Widgets and has the contracts of its parts: read it
+The GUI is in Qt Quick. `docs/development/qt-quick-migration.md` tells how it replaced Qt Widgets and has the contracts of its parts: read it
 before a change of the GUI's structure.
 
 ## Ecosystem
@@ -39,6 +40,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
 | Check a config directory     | `.venv/bin/openhasp-config-manager check -c <dir> [--json]` (`check.py`) |
 | Format                       | `just format`                                               |
 | Docker image                 | `just docker-latest`                                        |
+| Documentation site           | `just docs` (strict build, like CI), `just docs-serve` (preview on port 8001) |
 
 `codespell` runs in CI; add false positives to `.codespellignore`.
 
@@ -74,7 +76,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   because a collection in the asyncio thread would delete Qt objects in reference cycles there and crash Qt. Don't turn it back on.
 - Templates: everything that renders or inspects a Jinja2 template goes through `processing/template_rendering.py` (nested templates,
   unknown variables staying as written, ...). Don't use `jinja2` directly elsewhere; test new cases there.
-- Directives (`!include`, README "Including objects", design in `docs/include-directive.md`): `processing/jsonl/includes.py` expands
+- Directives (`!include`, `docs/configuration/parts.md`, design in `docs/development/include-directive.md`): `processing/jsonl/includes.py` expands
   them (`expand_includes`) before the object references are resolved, so the object map of `pXbY` contains the included objects,
   each with the scope of its instance. Every expanded object has an `ObjectOrigin` (part file, line, chain of `IncludeStep`s);
   report problems of included objects at the part with that chain (`check.py`, the GUI). A part only counts through its instances:
@@ -95,7 +97,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   `app.drafts.config_draft`), shared by the sessions of all devices: a file is loaded once, an edit of a shared file (common
   page, part) through one session is rendered again by every other session that shows it (they report it as a `DraftChange`
   too), and the files of a device (`devices/<name>/`) are only its own.
-- **Tabs** (design in `docs/tabs-and-shared-drafts.md`): one tab per open device above the preview (`app.tabs`, `Tabs` in
+- **Tabs** (design in `docs/development/tabs-and-shared-drafts.md`): one tab per open device above the preview (`app.tabs`, `Tabs` in
   `gui/quick/shared/tabs.py`; loading a device and what a change on disk does are in `tab_loading.py`), each with its own
   `EditorState` and what was loaded of the device (`Tab`), so switching tabs loads nothing. "Edit the part" opens a part tab
   (`PartTab`, one per part and device, `Tabs.edit_part`) with its own editor and `PartFocus`; its undo scope is the part and the
@@ -108,7 +110,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   on how an edit was made, and restores only the files of its step). Like IntelliJ, the history belongs to the files: a session
   undoes the newest step that changed a file it shows (also one made through another device), never steps of only the own
   files of other devices. A step of several files is undone as a whole, only if it is the newest in each of them, otherwise
-  it is refused (`UndoRefusedError`); redo likewise (Part 2 of `docs/tabs-and-shared-drafts.md`). Group the changes of one user
+  it is refused (`UndoRefusedError`); redo likewise (Part 2 of `docs/development/tabs-and-shared-drafts.md`). Group the changes of one user
   action with `with session.edit("Move 3 objects"):`, and pass a `merge_key` for actions repeated in a row (typing into a property,
   nudging). An edit operation of the editor (`ObjectActions` in `gui/quick/shared/object_actions.py`, the properties, ...) needs no
   undo code of its own, only the grouping. Save writes every changed file of the `ConfigDraft` (`DraftActions.save`,
@@ -151,7 +153,7 @@ Changes to public APIs of `openhasp_config_manager.haad` or `openhasp_config_man
   editor explains why (`ObjectActions.report_locked`), and "Use pixels for x/y" (`ObjectActions.use_pixel_positions`) replaces them
   only when the user asks. Keep this for new edit operations.
 - **Files**: new objects go into the target file chosen in the Files view (`EditorState.set_target_component`;
-  `gui/domain/file_tree.py` follows the folder structure of `README.md`), by default the device's own file
+  `gui/domain/file_tree.py` follows the folder structure of `docs/configuration/index.md`), by default the device's own file
   (`default_target_component`), never a shared `common/` file unless the device has none: saving a shared file changes every
   device that loads it.
 - **File operations** of the Files view (new file/folder, rename, move, delete to the trash): `gui/domain/file_operations.py` makes a
@@ -303,13 +305,13 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
   one, else the start screen; the recent list, kept by `gui/qtcore/recent_config_dirs.py`). `gui/quick/launch.py`
   (`Launcher`) shows the start screen (`Start.qml`) or the window of a directory, and replaces the window (a new `App`)
   when `app.config.switch_to` asks for another one; `Shell.open_directory` asks about unsaved changes first.
-- **Shared state has one owner** (`gui/quick/shared/`, design in `docs/qt-quick-phase-1b.md`): `app.config` (the config
+- **Shared state has one owner** (`gui/quick/shared/`, design in `docs/development/qt-quick-phase-1b.md`): `app.config` (the config
   directory, the watcher, loading), `app.drafts` (`ConfigDraft`, the sessions), `app.tabs` (tabs, their `EditorState`,
   `app.tabs.editor` is never null), `app.plates` (connections, `PlateLink`s, Live preview). Parts read and call them; they
   ask the user through `app.asker` (`Dialogs`, `FakeDialogs` in tests) and check the tab again after the answer. Python that
   follows the active editor uses `ActiveEditor` (`follow.py`). Tests of them, without a window: `tests/gui/quick/shared/`
   (`make_app`).
-- **The shell and the parts** ("Contracts for Phase 2" in `docs/qt-quick-migration.md`): `app.shell`
+- **The shell and the parts** ("Contracts for Phase 2" in `docs/development/qt-quick-migration.md`): `app.shell`
   (`window/shell.py`) registers the menus' commands, sends the Edit menu to the part with the focus, closes the window;
   `app.draftActions` saves, reverts and deploys; `app.statusBar`; the state file is `window/state_file.py`. Each part is a
   `PartBackend` (`gui/quick/part.py`) in its own package (`app.preview`, `properties`, `code`, `files`, `devices`, `liveDevice`,
@@ -363,6 +365,33 @@ labels (`.github/release.yml`).
   descriptions, and a guide. Write `/tmp/notes.md` as it says: the headings of Keep a Changelog, one entry per change
   users notice, an image for a visible change where it helps. Check it with `releasekit release notes --notes
   /tmp/notes.md`.
+
+## Documentation
+
+The site https://markusressel.github.io/openhasp-config-manager/ is built with Zensical (`zensical.toml`) from `docs/` and
+published by `.github/workflows/docs.yml` on every push to main.
+
+- `just docs` builds it into `site/` like CI: `zensical build --clean --strict` (a broken link or anchor fails) and
+  `scripts/check-terms.py`. `just docs-serve` previews it on http://localhost:8001 with live reload.
+- Sections are folders, as in the navigation: `getting-started/` (install, first steps), `configuration/` (the config
+  directory and every file and key in it), `guides/` (one goal from start to end: the GUI, deploying, Home Assistant, ...),
+  `reference/` (every command and option), `development/` (the design documents: how it works inside and why). A new page
+  goes into the folder of its kind and into `nav` of `zensical.toml`.
+- The home page says what it is, why, and shows one example and the GUI; no defaults or edge cases. Each detail has one
+  home, and other pages link to it. Write for someone who meets openHASP plates and this tool for the first time: full
+  sentences, a term explained with an example the first time it appears.
+- Links between pages are relative (`../configuration/parts.md#the-include-object`, anchors as the site makes them); links
+  to files outside `docs/` are absolute GitHub URLs. `docs/images/` and `docs/screenshots/` are also used by the README,
+  the splash screen and the app icon: keep their paths.
+- Notes use the site's admonitions (`!!! note`, `!!! warning "Title"`), not GitHub's `> [!NOTE]`; the README is for
+  GitHub and keeps `> [!NOTE]`.
+- `docs/javascripts/terms.js` links the first mention of a term on each page to the section that explains it. A new config
+  key, command or concept with a section of its own gets an entry; `just docs` checks the targets. Write the term the same
+  way everywhere, so it is found.
+- The colors of the site are those of the GUI (`docs/stylesheets/extra.css` names the token of each): when the tokens in
+  `gui/domain/tokens.py` change, change them there too.
+- Docs change with the code: a pull request that changes behaviour, a command or option, a config key or a default updates
+  the matching pages in the same pull request (`reference/cli.md` for commands, `configuration/` for the config format).
 
 ## Agent guidelines
 

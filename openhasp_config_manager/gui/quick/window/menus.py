@@ -327,7 +327,7 @@ def help_menu() -> Entry:
 
 def window_menus(views: Sequence[tuple[str, str]], recent: Sequence[str] = ()) -> list[Entry]:
     """
-    The menus of the window (`docs/qt-quick-phase-1b.md`, §3); `views` are the tool windows (name, title) in the order of the View menu,
+    The menus of the window (`docs/development/qt-quick-phase-1b.md`, §3); `views` are the tool windows (name, title) in the order of the View menu,
     `recent` the config directories of File > Open recent.
     """
     return [file_menu(recent), edit_menu(), page_menu(), plate_menu(), view_menu(views), help_menu()]

@@ -1,5 +1,5 @@
 """
-Folding as a projection of a file (Spike 2 of the move to Qt Quick, `docs/qt-quick-migration.md`): the editor shows a *view text* in which every folded range of the file is replaced
+Folding as a projection of a file (Spike 2 of the move to Qt Quick, `docs/development/qt-quick-migration.md`): the editor shows a *view text* in which every folded range of the file is replaced
 by a placeholder, and converts positions, lines and edits between the view and the file. The file's text is the truth; the
 view is computed from it. Undo and redo work on the file's text, because folding changes the view's text and the undo of the
 text widget can't tell a fold from an edit. Qt-free.

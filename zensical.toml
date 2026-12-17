@@ -1,0 +1,102 @@
+# The documentation site, built with Zensical (https://zensical.org):
+#   just docs-serve        # preview on http://localhost:8001
+#   just docs              # zensical build --clean --strict and scripts/check-terms.py, like CI
+# .github/workflows/docs.yml publishes it to GitHub Pages on every push to main.
+
+[project]
+site_name = "openhasp-config-manager"
+site_description = "Design, check and deploy the pages of all your openHASP plates from one config directory"
+site_author = "Markus Ressel"
+site_url = "https://markusressel.github.io/openhasp-config-manager/"
+repo_url = "https://github.com/markusressel/openhasp-config-manager"
+repo_name = "markusressel/openhasp-config-manager"
+edit_uri = "edit/main/docs/"
+copyright = "Copyright &copy; Markus Ressel, AGPL-3.0-or-later"
+docs_dir = "docs"
+site_dir = "site"
+# The colors of the GUI, see the comment at the top of the file.
+extra_css = ["stylesheets/extra.css"]
+# The first mention of a term on a page links to the section that explains it, see the comment at the top of the file.
+extra_javascript = ["javascripts/terms.js"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    { "Install" = "getting-started/install.md" },
+    { "First steps" = "getting-started/first-steps.md" },
+  ] },
+  { "Configuration" = [
+    "configuration/index.md",
+    { "Plate settings (config.json)" = "configuration/config-json.md" },
+    { "Objects and templates" = "configuration/objects.md" },
+    { "Variables" = "configuration/variables.md" },
+    { "Theme" = "configuration/theme.md" },
+    { "Parts and !include" = "configuration/parts.md" },
+    { "Images and fonts" = "configuration/images-and-fonts.md" },
+  ] },
+  { "Guides" = [
+    { "The GUI" = "guides/gui.md" },
+    { "Deploying to plates" = "guides/deploying.md" },
+    { "Working with an LLM" = "guides/llm.md" },
+    { "Home Assistant and AppDaemon" = "guides/home-assistant.md" },
+    { "Using it from Python" = "guides/python.md" },
+    { "FAQ" = "guides/faq.md" },
+  ] },
+  { "Reference" = [
+    { "Commands" = "reference/cli.md" },
+  ] },
+  { "Development" = [
+    "development/index.md",
+    { "Parts and the include directive" = "development/include-directive.md" },
+    { "The config model API" = "development/config-model-api.md" },
+    { "Tabs and shared drafts" = "development/tabs-and-shared-drafts.md" },
+    { "The move to Qt Quick" = "development/qt-quick-migration.md" },
+    { "Qt Quick, phase 1b" = "development/qt-quick-phase-1b.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+# The icon of the app without its animation: a moving slider in the header would draw the eye from the text.
+logo = "images/icon.svg"
+favicon = "images/icon.svg"
+# The GUI uses the font of the desktop for text, and Roboto Mono for code and logs (code_font_family in
+# openhasp_config_manager/gui/quick/theme.py). Noto Sans is the desktop font of the screenshots.
+font.text = "Noto Sans"
+font.code = "Roboto Mono"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"

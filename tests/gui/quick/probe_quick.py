@@ -1,5 +1,5 @@
 """
-The whole window against the baseline of the widget window it replaced ("Baseline" in `docs/qt-quick-migration.md`): the
+The whole window against the baseline of the widget window it replaced ("Baseline" in `docs/development/qt-quick-migration.md`): the
 window built, a device loaded, switching pages, resizing the window and the memory, offscreen, with the views the window
 opens at first (Devices, Files, Code); and the start, from the start of the process to the first frame, warm. Not collected by pytest (no `_test` in the name); run it on purpose, twice, and take the second numbers:
 

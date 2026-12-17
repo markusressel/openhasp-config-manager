@@ -5,7 +5,7 @@ window read and drive it (`app.tabs.editor` is the one of the active tab).
 
 Not here: zoom, fit, scrolling and the `RuntimeState` of Interact mode (the preview keeps them per tab), overlays.
 
-For QML every property is a complete value (see `docs/qt-quick-phase-1b.md`, `EditorState`); Python code reads the plain
+For QML every property is a complete value (see `docs/development/qt-quick-phase-1b.md`, `EditorState`); Python code reads the plain
 attributes (`session`, `current_index`, `selected`, ...).
 """
 

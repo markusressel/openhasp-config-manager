@@ -1,4 +1,4 @@
-"""`Part`: the parts of the config directory in code-defined layouts (README §4.4.2, docs/config-model-api.md)."""
+"""`Part`: the parts of the config directory in code-defined layouts (README §4.4.2, docs/development/config-model-api.md)."""
 
 import shutil
 import textwrap
