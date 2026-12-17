@@ -7,47 +7,68 @@ A release is published to:
 | Where                         | How                                                                                         |
 |-------------------------------|---------------------------------------------------------------------------------------------|
 | PyPI                          | [Upload Python Package](.github/workflows/python_publish.yaml), for the tag (trusted publishing) |
-| GitHub release of the tag     | the same workflow, with the notes in `.github/release-notes/<version>.md` (or generated ones) |
+| GitHub release of the tag     | releasekit, with the notes written for the release; it creates the tag                       |
 | Docker image `ghcr.io/markusressel/openhasp-config-manager:<version>` | [Docker Image](.github/workflows/dockerx-latest.yml), for the tag |
 | AUR: `openhasp-config-manager`, `openhasp-config-manager-gui` | by hand, with releasekit (below)                                     |
 
 ## Cutting a release
 
-1. **Set the version** in `pyproject.toml` (`version = "0.11.0"`) and write the release notes into
-   `.github/release-notes/0.11.0.md`. Commit and push to `main`.
+Releases are cut with releasekit, the maintainer's release tool, configured in [`releasekit.toml`](releasekit.toml).
+The text of a release is written once per release (see "Release notes" in [AGENTS.md](AGENTS.md)).
 
-2. **Tag and push:**
+1. **Write the release notes.** Collect the changes since the last release:
 
    ```shell
-   git tag 0.11.0
-   git push origin 0.11.0
+   releasekit release changes -o /tmp/changes.md
    ```
 
-   The workflows publish to PyPI, create the GitHub release and build the Docker image. The
+   It lists the merged pull requests with their labels and descriptions (dependency updates by title only), the
+   commits without a pull request, and a guide for the notes. Write `/tmp/notes.md` from it, by hand or with an AI
+   assistant: a few sentences on the highlights, then `### Upgrade notes` (from the "Breaking changes / upgrade notes"
+   of the pull requests labeled `breaking-change`), `### Added`, `### Fixed` and the other headings of Keep a
+   Changelog that apply. `releasekit release notes --notes /tmp/notes.md` shows how the release will look. Without
+   notes, the release gets GitHub's generated list of the pull requests.
+
+2. **Prepare** on an up-to-date `main` without local changes:
+
+   ```shell
+   releasekit release prepare 0.13.0
+   ```
+
+   It sets the version in `pyproject.toml`, runs `uv lock`, shows the diff, and commits and pushes it to `main` after
+   you confirm.
+
+3. **Publish** once CI has passed for that commit:
+
+   ```shell
+   releasekit release publish 0.13.0 --notes /tmp/notes.md
+   ```
+
+   It shows the notes of step 1 (with icons, absolute links and the list of all pull requests added) and creates the
+   GitHub release after you confirm, which creates the tag. The tag starts the workflows: they publish to PyPI and build the Docker image. The
    [AUR package](.github/workflows/aur.yml) workflow builds the AUR packages from the tag in an Arch Linux container,
    installs them there and runs them; it fails if the tag isn't the version in `pyproject.toml`.
 
-3. **Publish the AUR packages** once that workflow has passed. On an Arch Linux machine with your AUR SSH key and
-   releasekit, the maintainer's release tool (configured in [`releasekit.toml`](releasekit.toml)):
+   releasekit waits for the [Upload Python Package](.github/workflows/python_publish.yaml) workflow, then publishes
+   the AUR packages: it updates your AUR clone (`openhasp-config-manager` in releasekit's AUR directory; a missing
+   clone is created), takes the PKGBUILD from the tag, sets `pkgver` and `pkgrel`, downloads the sources (the files
+   from PyPI must match the checksums of the PKGBUILD), fills in the checksum of the tag's tarball (`updpkgsums`),
+   test-builds the packages in a temporary directory (`makepkg --syncdeps --rmdeps`: pacman asks to install the
+   missing dependencies and removes them afterwards), generates `.SRCINFO`, shows the diff and pushes after you
+   confirm. Answering "no" restores the clone; so does an error. Run `releasekit release publish 0.13.0` again to go
+   on: it continues from the existing release.
 
-   ```shell
-   releasekit aur publish 0.11.0     # or: just aur-publish 0.11.0
-   ```
+   Last, it sets the PKGBUILD and `.SRCINFO` in this repository to the released version (`pkgver=0.13.0`,
+   `pkgrel=1`) and pushes them after you confirm, so they show what the AUR has. The checksum of the release stays
+   `SKIP`: releasekit fills in the real one.
 
-   It updates your AUR clone (`openhasp-config-manager` in releasekit's AUR directory; a missing clone is created),
-   takes the PKGBUILD from the tag, sets `pkgver` and `pkgrel`, downloads the sources (the files from PyPI must match
-   the checksums of the PKGBUILD), fills in the checksum of the tag's tarball (`updpkgsums`), test-builds the packages
-   in a temporary directory (`makepkg --syncdeps --rmdeps`: pacman asks to install the missing dependencies and
-   removes them afterwards), generates `.SRCINFO`, shows the diff and pushes after you confirm. Answering "no"
-   restores the clone; so does an error.
+   To publish only the AUR packages of an existing tag: `releasekit aur publish 0.13.0` (or `just aur-publish
+   0.13.0`). A packaging-only fix of a released version: raise `pkgrel` in the PKGBUILD in this repository, commit
+   and push, and run `releasekit aur publish <version> --ref origin/main`; it takes the `pkgrel` from there while the
+   PKGBUILD has that version.
 
-   A packaging-only fix of a released version: raise `pkgrel` in the PKGBUILD in this repository, commit and push,
-   and run `releasekit aur publish <version> --ref origin/main`; it takes the `pkgrel` from there while the PKGBUILD
-   has that version.
-
-4. **Bump the PKGBUILD in this repository** to the released version (`pkgver=0.11.0`, `pkgrel=1`), regenerate its
-   `.SRCINFO` (`makepkg --printsrcinfo > .SRCINFO` in `packaging/aur/openhasp-config-manager`) and commit, so it shows
-   what the AUR has. The checksum of the release stays `SKIP`: releasekit fills in the real one.
+A tag pushed by hand still publishes to PyPI; the workflow then creates the GitHub release with GitHub's generated
+notes.
 
 The first time, nothing has to be done on the AUR website: the first push of `releasekit aur publish` creates the
 package base `openhasp-config-manager` with both packages.

@@ -5,7 +5,7 @@ directory: it preprocesses `*.jsonl`/`*.cmd` files (Jinja2 templates, variables)
 It also contains an async client for plates, a PyQt6 GUI (page layout editor), and integrations for AppDaemon and haad.
 
 User documentation lives in `README.md`. Known issues and plans live in `TODO.md`. How a release is published (PyPI, Docker,
-AUR) is in `RELEASING.md`.
+AUR) is in `RELEASING.md`; the release notes are made from the pull requests (see "Release notes").
 
 The GUI is in Qt Quick. `docs/qt-quick-migration.md` tells how it replaced Qt Widgets and has the contracts of its parts: read it
 before a change of the GUI's structure.
@@ -346,6 +346,23 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
   directory (the autouse fixture `isolated`); other tests that use `QSettings` (directly or through `App`, `UiSessionStore`,
   `ToolWindows`, the Files, Code or Live device backend, ...) need the `settings` fixture, and headless runs of the app outside of
   pytest need `XDG_CONFIG_HOME` set to a temporary directory.
+
+## Release notes
+
+The text of a release is written once per release, from the pull requests since the release before (see `RELEASING.md`).
+Without written notes, releasekit uses GitHub's generated list of the pull requests, sorted into sections by their
+labels (`.github/release.yml`).
+
+- Write the title of a pull request for users, in sentence case, saying what changes for them (e.g. "Show the version
+  and the versions of Python and Qt in Help > About"): the notes are written from it, and it is the line in the list of
+  all pull requests.
+- Its labels (`bug`, `enhancement`, `documentation`, `breaking-change`, ...) choose its section in that list.
+- A breaking change describes what users have to do in the "Breaking changes / upgrade notes" section of the pull
+  request. It goes into the notes under `### Upgrade notes`.
+- To write the notes, `releasekit release changes -o /tmp/changes.md` collects the pull requests with their
+  descriptions, and a guide. Write `/tmp/notes.md` as it says: the headings of Keep a Changelog, one entry per change
+  users notice, an image for a visible change where it helps. Check it with `releasekit release notes --notes
+  /tmp/notes.md`.
 
 ## Agent guidelines
 
