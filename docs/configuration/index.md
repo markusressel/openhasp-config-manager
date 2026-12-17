@@ -54,9 +54,7 @@ its MQTT connection comes and goes, `mqtt_on.cmd` and `mqtt_off.cmd`. openhasp-c
 
 - these files from the device folder,
 - the command files and JSONL files they run, e.g. `run L:/0_home_page.cmd`, and the files those run,
-- the file that `hasp.pages` in `config.json` names (`/pages.jsonl` by default), if the device folder has it. It is
-  uploaded as it is, without line breaks, comments or templates: write it as plain JSONL, or run your files from
-  `boot.cmd` instead,
+- the file that `hasp.pages` in `config.json` names (`/pages.jsonl` by default), if the device folder has it,
 - the images and fonts these files use (see [Images and fonts](images-and-fonts.md)).
 
 A JSONL file that nothing runs stays on your computer. It can still be a part that other files include, see

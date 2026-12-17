@@ -170,8 +170,7 @@ openhasp-config-manager listen [-c DIR] [-d DEVICE] -p PATH
 |---|---|
 | `-p`, `--path` | The MQTT sub-path to listen to, e.g. `state/#`. Required. |
 
-`<device>` is the `name` in the `mqtt` section of the plate's `config.json`. The help of the command says "Sends a
-state update request to a device", which is a mistake in its text.
+`<device>` is the `name` in the `mqtt` section of the plate's `config.json`.
 
 ### logs
 
