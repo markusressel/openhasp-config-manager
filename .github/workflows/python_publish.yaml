@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Set up uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.2
       - name: Build
         run: uv build
       # trusted publishing (OIDC), like pypa/gh-action-pypi-publish before
