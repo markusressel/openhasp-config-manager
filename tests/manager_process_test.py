@@ -193,3 +193,42 @@ class TestFileNameLimit(TestBase):
         with pytest.raises(Exception, match="must not exceed 31 characters, but was 32: home_thirty_two_characters.jsonl"):
             for device in manager.analyze():
                 manager.process(device)
+
+
+class TestFileNameCollisions:
+    def test_two_paths_that_flatten_to_the_same_name_are_an_error(self, tmp_path):
+        # GIVEN
+        cfg_root = copy_test_config(
+            tmp_path,
+            {
+                "devices/test_device/a_b/c.jsonl": '{"page": 9, "id": 1, "obj": "label"}\n',
+                "devices/test_device/a/b_c.jsonl": '{"page": 9, "id": 2, "obj": "label"}\n',
+            },
+        )
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        with pytest.raises(ValueError) as error:
+            manager.process(device)
+
+        # THEN
+        assert str(error.value) == (
+            "The files devices/test_device/a/b_c.jsonl and devices/test_device/a_b/c.jsonl have the same name on the plate, "
+            "'a_b_c.jsonl': rename one of them"
+        )
+
+    def test_a_file_of_the_device_with_the_name_of_a_file_of_common(self, tmp_path):
+        # GIVEN
+        cfg_root = copy_test_config(tmp_path, {"devices/test_device/common_online.cmd": "\n"})
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        collisions = manager.file_name_collisions(device)
+
+        # THEN
+        assert collisions == [
+            "The files common/online.cmd and devices/test_device/common_online.cmd have the same name on the plate, "
+            "'common_online.cmd': rename one of them"
+        ]

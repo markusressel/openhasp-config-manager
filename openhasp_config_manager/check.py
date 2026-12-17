@@ -166,7 +166,7 @@ def _check_files(config_manager: ConfigManager, config_dir: Path, devices: List[
         file = relative(error.path, config_dir) if error.line is not None else None
         return [Issue(Severity.ERROR, error.message, device=device.name, file=file, line=error.line, hints=error.hints)]
 
-    issues = []
+    issues = [Issue(Severity.ERROR, message, device=device.name) for message in config_manager.file_name_collisions(device)]
     explained: Dict[Tuple[str, Optional[int], str], Tuple[List[str], List[str]]] = {}
     for component in components:
         file = relative(component.path, config_dir)

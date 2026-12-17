@@ -84,8 +84,9 @@ This flattened name is the one you write in command files (`run L:/0_home_0_head
 directory instead: an [`!include`](parts.md#the-include-object) (`common/parts/tile/tile.jsonl`) and `vars -p`
 (`devices/touch_down_1/0_home`).
 
-Two files whose paths flatten to the same name, like `a_b/c.jsonl` and `a/b_c.jsonl`, overwrite each other without a
-warning: give them different names.
+Two files whose paths flatten to the same name, like `a_b/c.jsonl` and `a/b_c.jsonl`, or `common/x.jsonl` and
+`common_x.jsonl` in a device folder, would overwrite each other on the plate. `check`, `generate` and a deployment
+report them as an error that names both files: give them different names.
 
 ### The length of a file name
 

@@ -419,7 +419,34 @@ class ConfigManager:
         """
         self._generate_output(device)
 
+    def file_name_collisions(self, device: Device) -> List[str]:
+        """
+        :return: an error for each name on the plate that two files of the device flatten to (see `_read_components`), e.g.
+            `a_b/c.jsonl` and `a/b_c.jsonl` or `common/x.jsonl` and `common_x.jsonl` of the device folder: one of them would
+            overwrite the other
+        """
+        paths: Dict[str, List[Path]] = {}
+        for component in [*device.jsonl, *device.cmd, *device.images, *device.fonts]:
+            paths.setdefault(component.name, []).append(Path(component.path))
+        cfg_root = Path(self.cfg_root).resolve()
+        return [
+            f"The files {' and '.join(self._display_path(path, cfg_root) for path in sorted(found))} have the same name on the "
+            f"plate, '{name}': rename one of them"
+            for name, found in sorted(paths.items())
+            if len(found) > 1
+        ]
+
+    @staticmethod
+    def _display_path(path: Path, cfg_root: Path) -> str:
+        try:
+            return path.resolve().relative_to(cfg_root).as_posix()
+        except ValueError:
+            return path.as_posix()
+
     def _generate_output(self, device: Device):
+        collisions = self.file_name_collisions(device)
+        if collisions:
+            raise ValueError("; ".join(collisions))
         self._clear_output(device)
 
         device_processor = self.create_device_processor(device)

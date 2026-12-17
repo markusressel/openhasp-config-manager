@@ -63,6 +63,22 @@ class TestCheck:
         assert issue.message == "'colors.text' is also defined in a.yaml of the same folder: b.yaml wins, because its name comes later"
         assert (issue.file, issue.line) == ("b.yaml", 3)
 
+    def test_two_files_with_the_same_name_on_the_plate_are_an_error(self, cfg_root):
+        # GIVEN
+        (cfg_root / DEVICE_DIR / "a_b").mkdir()
+        (cfg_root / DEVICE_DIR / "a_b" / "c.jsonl").write_text('{"page": 9, "id": 1, "obj": "label"}\n')
+        (cfg_root / DEVICE_DIR / "a").mkdir()
+        (cfg_root / DEVICE_DIR / "a" / "b_c.jsonl").write_text('{"page": 9, "id": 2, "obj": "label"}\n')
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        [issue] = issues
+        assert issue.severity == Severity.ERROR
+        assert "devices/test_device/a/b_c.jsonl and devices/test_device/a_b/c.jsonl" in issue.message
+        assert "'a_b_c.jsonl'" in issue.message
+
     def test_unknown_template_variables_are_warnings(self, cfg_root):
         # GIVEN
         write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ no_such_variable }}"}\n')
