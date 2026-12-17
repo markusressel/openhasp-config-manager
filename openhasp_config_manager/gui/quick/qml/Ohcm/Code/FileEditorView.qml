@@ -224,7 +224,7 @@ FocusScope {
             font.pointSize: view.code.fontSize * Theme.scale
             tabStopDistance: metrics.advanceWidth(" ") * 2
 
-            // the keys of the window this editor uses itself (see "Keys" in the contracts of docs/qt-quick-migration.md)
+            // the keys of the window this editor uses itself (see "Keys" in the contracts of docs/development/qt-quick-migration.md)
             Keys.onShortcutOverride: event => {
                 const control = (event.modifiers & Qt.ControlModifier) !== 0
                 event.accepted = event.key === Qt.Key_Delete

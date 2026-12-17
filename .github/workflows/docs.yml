@@ -1,0 +1,53 @@
+# Publishes the documentation site (zensical.toml, docs/) to GitHub Pages on every push to main.
+# GitHub Pages must use "GitHub Actions" as its source (Settings > Pages > Build and deployment).
+name: Documentation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    paths:
+      - "docs/**"
+      - "zensical.toml"
+      - "scripts/check-terms.py"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# one deployment at a time, and the newest one wins
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: 3.x
+      - run: pip install zensical
+      # --strict: a broken link or anchor fails the build
+      - run: zensical build --clean --strict
+      # the links of docs/javascripts/terms.js, which the strict build cannot see
+      - run: python3 scripts/check-terms.py site
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

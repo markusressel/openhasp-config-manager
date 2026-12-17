@@ -926,7 +926,7 @@ In `haad-home/controllers/openhasp/`:
         its JSONL removed from flash (QUESTIONS.md 30). Instead, the first code-defined page is a new one: `page/alerts.py`
         (`AlertsPage`, demo alerts) as page 4 of `wt32sc01plus_2`.
 
-The config model (`docs/config-model-api.md`, first slice):
+The config model (`docs/development/config-model-api.md`, first slice):
 
 - [x] 14. `openhasp_config_manager/model/`: `ConfigModel.load(config_dir, device)`, `.device`, `.variables(path)`,
         `.expand_part(...)`, `.render_part(...)`; haad-home's `theme.py` reads the variables of the plate's device through it.

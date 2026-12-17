@@ -1,0 +1,404 @@
+/*
+ * The look of the GUI for the documentation. zensical.toml sets primary and accent to "custom", so these variables apply.
+ *
+ * Where the colors come from:
+ * - The two themes of the GUI, THEMES in openhasp_config_manager/gui/domain/tokens.py (handed to QML as Theme.colors by
+ *   gui/quick/theme.py): the dark scheme is its ThemeMode.DARK (One Dark), the light scheme its ThemeMode.LIGHT
+ *   (GitHub light). Each variable below says which token it is: surface (the window), raised (a card), sunken (a field),
+ *   chrome (the toolbar and the rails), border, control_border, text, text_muted, placeholder, accent, accent_hover,
+ *   on_accent, accent_tint (a selected row), error, warning, success, canvas (around the plate in the preview).
+ * - The radii and the control height: Radius and CONTROL_HEIGHT in the same file (SMALL 4, MEDIUM 6, LARGE 8, PILL 12).
+ * - The cyan and the amber of the brand: the app icon, docs/images/icon.svg (the knob of its slider and the dot of its
+ *   header #3ec7e6, its lit tile #ffb43f, the plate #1f2329 / #0d1014).
+ * - Syntax highlighting: One Dark in the dark scheme (the editor of the GUI in the dark theme), GitHub's Primer colors in
+ *   the light scheme.
+ */
+
+:root {
+  --ohcm-cyan: #3ec7e6;   /* icon.svg: the knob of the slider */
+  --ohcm-amber: #ffb43f;  /* icon.svg: the lit tile */
+  --ohcm-radius-small: 0.2rem;   /* Radius.SMALL, 4 px */
+  --ohcm-radius-medium: 0.3rem;  /* Radius.MEDIUM, 6 px */
+  --ohcm-radius-large: 0.4rem;   /* Radius.LARGE, 8 px */
+  --ohcm-radius-pill: 0.6rem;    /* Radius.PILL, 12 px */
+}
+
+/* Light: ThemeMode.LIGHT */
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #f6f8fa;                 /* surface */
+  --md-default-bg-color--light: #ffffffe6;        /* chrome */
+  --md-default-fg-color: #1f2328;                 /* text */
+  --md-default-fg-color--light: #59636e;          /* text_muted */
+  --md-default-fg-color--lighter: #818b98;        /* control_border */
+  --md-default-fg-color--lightest: #d0d7de;       /* border */
+  --md-typeset-color: #1f2328;                    /* text */
+  --md-primary-fg-color: #0969da;                 /* accent */
+  --md-primary-fg-color--light: #0860ca;          /* accent_hover */
+  --md-primary-fg-color--dark: #0969da;           /* accent */
+  --md-primary-bg-color: #ffffff;                 /* on_accent */
+  --md-primary-bg-color--light: #ffffffb3;
+  --md-accent-fg-color: #0860ca;                  /* accent_hover */
+  --md-accent-fg-color--transparent: #dce8f6;     /* accent_tint */
+  --md-typeset-a-color: #0969da;                  /* accent */
+  --md-code-bg-color: #ffffff;                    /* sunken: code sits in fields, as in the editor */
+  --md-code-fg-color: #1f2328;                    /* text */
+  --md-typeset-table-color: #d0d7de;              /* border */
+  --md-footer-bg-color: #ffffff;                  /* chrome */
+  --md-footer-bg-color--dark: #f6f8fa;            /* surface */
+  --md-footer-fg-color: #1f2328;                  /* text */
+  --md-footer-fg-color--light: #59636e;           /* text_muted */
+  --md-footer-fg-color--lighter: #818b98;         /* control_border */
+  --ohcm-raised: #ffffff;                         /* raised */
+  --ohcm-chrome: #ffffff;                         /* chrome */
+  --ohcm-border: #d0d7de;                         /* border */
+  --ohcm-muted: #59636e;                          /* text_muted */
+  --ohcm-tint: #dce8f6;                           /* accent_tint */
+  --ohcm-canvas: #d0d7de;                         /* canvas */
+  --ohcm-note: #0969da;                           /* accent */
+  --ohcm-tip: #1a7f37;                            /* success */
+  --ohcm-warning: #9a6700;                        /* warning */
+  --ohcm-danger: #cf222e;                         /* error */
+  --ohcm-track: #d0d7de;                          /* border: the track of the slider under a title */
+}
+
+/* Dark: ThemeMode.DARK */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #282c34;                 /* surface */
+  --md-default-bg-color--light: #21252be6;        /* chrome */
+  --md-default-bg-color--lighter: #2e333d;        /* raised */
+  --md-default-bg-color--lightest: #3b414d;       /* border */
+  --md-default-fg-color: #e6e6e6;                 /* text */
+  --md-default-fg-color--light: #a9b1bd;          /* text_muted */
+  --md-default-fg-color--lighter: #8f96a3;        /* placeholder */
+  --md-default-fg-color--lightest: #3b414d;       /* border */
+  --md-typeset-color: #e6e6e6;                    /* text */
+  --md-primary-fg-color: #61afef;                 /* accent */
+  --md-primary-fg-color--light: #7cbdf2;          /* accent_hover */
+  --md-primary-fg-color--dark: #61afef;           /* accent */
+  --md-primary-bg-color: #0d1117;                 /* on_accent */
+  --md-primary-bg-color--light: #0d1117b3;
+  --md-accent-fg-color: #7cbdf2;                  /* accent_hover */
+  --md-accent-fg-color--transparent: #303e4e;     /* accent_tint */
+  --md-typeset-a-color: #61afef;                  /* accent */
+  --md-code-bg-color: #21252b;                    /* sunken */
+  --md-code-fg-color: #e6e6e6;                    /* text */
+  --md-typeset-table-color: #3b414d;              /* border */
+  --md-footer-bg-color: #21252b;                  /* chrome */
+  --md-footer-bg-color--dark: #1e2127;            /* canvas */
+  --md-footer-fg-color: #e6e6e6;                  /* text */
+  --md-footer-fg-color--light: #a9b1bd;           /* text_muted */
+  --md-footer-fg-color--lighter: #8f96a3;         /* placeholder */
+  --ohcm-raised: #2e333d;                         /* raised */
+  --ohcm-chrome: #21252b;                         /* chrome */
+  --ohcm-border: #3b414d;                         /* border */
+  --ohcm-muted: #a9b1bd;                          /* text_muted */
+  --ohcm-tint: #303e4e;                           /* accent_tint */
+  --ohcm-canvas: #1e2127;                         /* canvas */
+  --ohcm-note: #61afef;                           /* accent */
+  --ohcm-tip: #98c379;                            /* success */
+  --ohcm-warning: #e5c07b;                        /* warning */
+  --ohcm-danger: #ef8891;                         /* error */
+  --ohcm-track: #3b414d;                          /* border */
+}
+
+/* Mermaid diagrams in the same colors */
+[data-md-color-scheme] {
+  --md-mermaid-font-family: var(--md-text-font-family), sans-serif;
+  --md-mermaid-node-bg-color: var(--ohcm-tint);
+  --md-mermaid-node-fg-color: var(--md-default-fg-color);
+  --md-mermaid-edge-color: var(--ohcm-muted);
+  --md-mermaid-label-bg-color: var(--md-default-bg-color);
+  --md-mermaid-label-fg-color: var(--md-default-fg-color);
+}
+
+/* Header: the toolbar of the GUI (chrome with a border), with the slider of the icon as a strip below it */
+.md-header {
+  background-color: var(--md-default-bg-color--light);
+  color: var(--md-default-fg-color);
+  border-bottom: 1px solid var(--ohcm-border);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+
+.md-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ohcm-cyan), var(--md-primary-fg-color) 35%, transparent 70%);
+}
+
+.md-header__button.md-logo img {
+  height: 1.7rem;
+  width: auto;
+}
+
+.md-header .md-search__input {
+  background-color: var(--md-code-bg-color);
+  border: 1px solid var(--ohcm-border);
+  border-radius: var(--ohcm-radius-medium);
+  color: var(--md-default-fg-color);
+}
+
+.md-header .md-search__input::placeholder,
+.md-header .md-search__icon {
+  color: var(--md-default-fg-color--light);
+}
+
+.md-tabs {
+  background-color: var(--ohcm-chrome);
+  color: var(--md-default-fg-color);
+}
+
+/* Titles: a slider under the title of each page, as the one of the icon (a cyan knob on a track) */
+.md-typeset h1 {
+  position: relative;
+  font-weight: 700;
+  color: var(--md-default-fg-color);
+  padding-bottom: 0.55em;
+}
+
+.md-typeset h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 4.5rem;
+  height: 0.2rem;
+  border-radius: 0.1rem;
+  background: linear-gradient(90deg, var(--ohcm-cyan) 0 1.6rem, var(--ohcm-track) 1.6rem);
+}
+
+.md-typeset h1::before {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  bottom: -0.2rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--ohcm-cyan);
+  box-shadow: 0 0 0 0.1rem var(--md-default-bg-color);
+}
+
+/* Sections: a small tile in the amber of the icon before each one */
+.md-typeset h2 {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.md-typeset h2::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 0.15em;
+  background: var(--ohcm-amber);
+}
+
+.md-typeset h3 {
+  font-weight: 600;
+}
+
+/* Navigation: the section titles as the labels of the properties view (small capitals), the current page as the
+   selected row of the file tree (accent_tint with the accent) */
+.md-nav--primary .md-nav__item--section > .md-nav__link {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: var(--md-primary-fg-color);
+  font-weight: 600;
+}
+
+.md-sidebar--primary .md-nav__link--active {
+  background-color: var(--ohcm-tint);
+  border-radius: var(--ohcm-radius-small);
+  padding: 0.1rem 0.4rem;
+  margin-left: -0.4rem;
+  margin-right: 0.4rem;
+}
+
+/* Code: the fields of the GUI (sunken, with a border) */
+.md-typeset pre > code {
+  border: 1px solid var(--ohcm-border);
+  border-radius: var(--ohcm-radius-medium);
+}
+
+.md-typeset :not(pre) > code {
+  border: 1px solid var(--ohcm-border);
+  border-radius: var(--ohcm-radius-small);
+}
+
+/* Tables: a card of the GUI, the header raised */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--ohcm-border);
+  border-radius: var(--ohcm-radius-large);
+  background-color: var(--ohcm-raised);
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset table:not([class]) tr:hover {
+  background-color: var(--ohcm-tint);
+  box-shadow: none;
+}
+
+/* Admonitions: the hint card of the properties view (raised, a border, its tone at the left) */
+.md-typeset .admonition,
+.md-typeset details {
+  --ohcm-alert: var(--ohcm-note);
+  border: 1px solid var(--ohcm-border);
+  border-left: 3px solid var(--ohcm-alert);
+  border-radius: var(--ohcm-radius-large);
+  background-color: var(--ohcm-raised);
+  box-shadow: none;
+}
+
+.md-typeset .admonition > .admonition-title,
+.md-typeset details > summary {
+  color: var(--ohcm-alert);
+  background-color: transparent;
+  font-weight: 700;
+}
+
+.md-typeset .admonition > .admonition-title::before,
+.md-typeset details > summary::before {
+  background-color: var(--ohcm-alert);
+}
+
+.md-typeset :is(.admonition, details):is(.tip, .hint, .success, .check, .done, .example) {
+  --ohcm-alert: var(--ohcm-tip);
+}
+
+.md-typeset :is(.admonition, details):is(.warning, .caution, .attention, .question, .help, .faq) {
+  --ohcm-alert: var(--ohcm-warning);
+}
+
+.md-typeset :is(.admonition, details):is(.danger, .error, .failure, .fail, .missing, .bug) {
+  --ohcm-alert: var(--ohcm-danger);
+}
+
+/* Buttons: the buttons of the GUI (CONTROL_HEIGHT 32 px, Radius.MEDIUM) */
+.md-typeset .md-button {
+  border-radius: var(--ohcm-radius-medium);
+  border-width: 1px;
+  padding: 0.35em 1.1em;
+}
+
+.md-typeset .md-button:not(.md-button--primary) {
+  background-color: var(--ohcm-raised);
+  border-color: var(--md-default-fg-color--lighter);  /* control_border */
+  color: var(--md-default-fg-color);
+}
+
+.md-typeset .md-button:not(.md-button--primary):hover {
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-fg-color);
+}
+
+.md-typeset .md-button--primary {
+  background-color: var(--md-primary-fg-color);
+  border-color: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.md-typeset .md-button--primary:hover {
+  background-color: var(--md-primary-fg-color--light);
+  border-color: var(--md-primary-fg-color--light);
+}
+
+/* Tabs of content blocks: the segmented control of the Code view (Source, Split, Rendered) */
+.md-typeset .tabbed-labels > label {
+  border-radius: var(--ohcm-radius-small) var(--ohcm-radius-small) 0 0;
+}
+
+/* Home page: the animated icon next to the introduction */
+.md-typeset .hero {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.md-typeset .hero > p:first-child {
+  flex: none;
+  margin: 0;
+}
+
+.md-typeset .hero img {
+  width: 7rem;
+  height: 7rem;
+}
+
+.md-typeset .hero p {
+  margin: 0 0 0.8em;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .hero {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+/* Screenshots: on the canvas of the preview, with the border of a card */
+.md-typeset img[src*="screenshots/"] {
+  border: 1px solid var(--ohcm-border);
+  border-radius: var(--ohcm-radius-large);
+  background-color: var(--ohcm-canvas);
+}
+
+/* Syntax highlighting: GitHub's Primer colors in the light scheme */
+[data-md-color-scheme="default"] {
+  --md-code-hl-keyword-color: #cf222e;
+  --md-code-hl-string-color: #0a3069;
+  --md-code-hl-comment-color: #59636e;
+  --md-code-hl-function-color: #8250df;
+  --md-code-hl-constant-color: #0550ae;
+  --md-code-hl-number-color: #0550ae;
+  --md-code-hl-variable-color: #953800;
+  --md-code-hl-special-color: #116329;
+  --md-code-hl-operator-color: #cf222e;
+  --md-code-hl-punctuation-color: #1f2328;
+  --md-code-hl-name-color: #1f2328;
+  --md-code-hl-generic-color: #59636e;
+}
+
+/* One Dark in the dark scheme */
+[data-md-color-scheme="slate"] {
+  --md-code-hl-keyword-color: #c678dd;
+  --md-code-hl-string-color: #98c379;
+  --md-code-hl-comment-color: #7f848e;
+  --md-code-hl-function-color: #61afef;
+  --md-code-hl-constant-color: #d19a66;
+  --md-code-hl-number-color: #d19a66;
+  --md-code-hl-variable-color: #e06c75;
+  --md-code-hl-special-color: #56b6c2;
+  --md-code-hl-operator-color: #56b6c2;
+  --md-code-hl-punctuation-color: #abb2bf;
+  --md-code-hl-name-color: #e06c75;
+  --md-code-hl-generic-color: #7f848e;
+}
+
+/* Links of docs/javascripts/terms.js: dotted, so the text doesn't turn into a sea of links */
+.md-typeset a.ohcm-term {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.md-typeset a.ohcm-term:hover {
+  text-decoration-style: solid;
+}

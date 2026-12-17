@@ -70,7 +70,7 @@ class PartFocus:
     def undo_scope(self) -> FrozenSet[str]:
         """
         The keys of the files whose changes the view undoes and marks as unsaved: the part, and the files with the `!include`s
-        that lead to the instance (Part 2 of `docs/tabs-and-shared-drafts.md`). Empty after part mode ended.
+        that lead to the instance (Part 2 of `docs/development/tabs-and-shared-drafts.md`). Empty after part mode ended.
         """
         if self.instance is None:
             return frozenset()

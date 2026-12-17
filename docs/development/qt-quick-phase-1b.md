@@ -1,6 +1,6 @@
 # Phase 1b of the move to Qt Quick: the window shell and the owners of shared state
 
-The design of Phase 1b of `docs/qt-quick-migration.md`, made before writing it (2026-12-05, base `dev/qml` 297b6e3). It assumes
+The design of Phase 1b of `docs/development/qt-quick-migration.md`, made before writing it (2026-12-05, base `dev/qml` 297b6e3). It assumes
 Phase 1a: `App`/`Dependencies`/`run_quick`, `Theme`, `KeyedListModel`, `errors.py`, `qtlog.py`, the style and controls modules,
 `tests/gui/quick` (`Ui`, `make_ui`). Module names below (`Ohcm`, `Ohcm.Controls`, `OhcmStyle`) follow what 1a chose. Line
 numbers refer to that base. Goal: afterwards five agents port the parts in parallel (preview, properties, code editor, files,
@@ -390,4 +390,4 @@ About 4.9k lines of Python, 1.5k of QML, 3.3k of tests (ported).
 - Phase 2 conflicts are prevented only if 1b registers every backend, QML module, menu entry and view beforehand.
 - Spike 3's to-dos (sizes read when a handle is let go, rails as `KeyedListModel`, `open_view`) belong to step 7. Floating
   windows are Phase 5. *As built* (after Phase 4a, branch `qt-quick/floating-tool-windows`): `ToolFloatingWindow`, see the
-  Log of `docs/qt-quick-migration.md`.
+  Log of `docs/development/qt-quick-migration.md`.

@@ -82,7 +82,7 @@ def _key(obj: Dict[str, Any]) -> ObjectKey:
     return obj.get("page"), obj.get("id")
 
 
-# Live preview runs on at most this many devices at once (see docs/tabs-and-shared-drafts.md, "Decisions")
+# Live preview runs on at most this many devices at once (see docs/development/tabs-and-shared-drafts.md, "Decisions")
 MAX_LIVE_PREVIEWS = 10
 
 

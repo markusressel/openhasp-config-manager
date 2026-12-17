@@ -3,7 +3,7 @@ The application in Qt Quick: `App`, the root object QML gets (`app` in `Main.qml
 window; `run_quick` shows the window (through `launch.Launcher`, which replaces it for another config directory) until it closes. Started with `openhasp-config-manager gui` (`cli/gui.py`).
 
 Each part of the window gets a backend here and its QML in a module of its own (`qml/Ohcm/<Part>`). The owners of shared
-state are direct attributes (`docs/qt-quick-phase-1b.md`): `config` (the config directory, its devices, changes on disk),
+state are direct attributes (`docs/development/qt-quick-phase-1b.md`): `config` (the config directory, its devices, changes on disk),
 `drafts` (Python only), `plates` (connections and Live preview), `tabs` (the tabs and their `EditorState`s), `dialogs`,
 `status` and `ui_session` (Python only); `commands` (the menus as data) and `toolWindows` (the views around the center).
 The window's own backends: `shell` (the menus' commands, focus, closing), `statusBar` and `draftActions`; `state_file`

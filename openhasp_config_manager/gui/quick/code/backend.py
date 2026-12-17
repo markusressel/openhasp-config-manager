@@ -3,7 +3,7 @@ The backend of the Code view (`app.code`): the files of the config directory as 
 code views of Android Studio: the source (the files as written, with their templates), the rendered JSONL of the file of
 the current tab (what its templates make of it), or both side by side. The editor of each file is a `FileEditor` (`file_editor.py`), and `CodeSync` (`sync.py`) keeps it in step with the draft of the active tab.
 
-The contract with the window (`docs/qt-quick-migration.md`, "Contracts for Phase 2"): `reveal(path, line)` (the shell opens
+The contract with the window (`docs/development/qt-quick-migration.md`, "Contracts for Phase 2"): `reveal(path, line)` (the shell opens
 the view first), `open_file`, `dirty_files`, `open_files`, `external_changes(paths)` (also on `config.changedOnDisk` and
 `config.written`), `follow(plan)` after a file operation, and the `editor` section of the state file (`state()`,
 `stateChanged`). Saving a tab writes the file, tells `config.wrote` and makes the pages follow (`tabs.reload_files`).

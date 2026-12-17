@@ -5,7 +5,7 @@ the objects of another .jsonl file (a "part"), with variables of its own and opt
 
     {"!include": "common/parts/tile.jsonl", "vars": {"id": 29, "caption": "Elapsed"}, "for": {"column": [0, 1]}}
 
-See `docs/include-directive.md` for the design: the variables of a part (`instance_scope`), ids, errors and where the objects
+See `docs/development/include-directive.md` for the design: the variables of a part (`instance_scope`), ids, errors and where the objects
 come from (`ObjectOrigin`).
 """
 

@@ -21,6 +21,15 @@ test *ARGS:
 test-haad:
     PYTHONPATH=../haad uv run --project ../haad pytest tests/haad --cov=openhasp_config_manager/haad --cov-branch --cov-report=term-missing --cov-fail-under=90
 
+# build the documentation site into site/ like CI: a broken link or anchor fails (see zensical.toml)
+docs:
+    uvx zensical build --clean --strict
+    python3 scripts/check-terms.py site
+
+# preview the documentation site with live reload
+docs-serve port="8001":
+    uvx zensical serve --dev-addr localhost:{{port}}
+
 # build the Docker image
 docker-latest:
     docker build . --file Dockerfile --tag ghcr.io/markusressel/openhasp-config-manager:latest

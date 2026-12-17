@@ -1,5 +1,5 @@
 """
-Flows across the parts of the window in Qt Quick (Phase 3 of `docs/qt-quick-migration.md`): the whole window, driven
+Flows across the parts of the window in Qt Quick (Phase 3 of `docs/development/qt-quick-migration.md`): the whole window, driven
 by real input through `Ui`, on a copy of the test config with two devices and a shared part (`two_devices`).
 """
 

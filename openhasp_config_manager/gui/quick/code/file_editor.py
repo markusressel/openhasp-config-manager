@@ -1,5 +1,5 @@
 """
-The editor of one open file in the Code view (`FileEditor`): a `TextEdit` of QML, which shows a projection of the file (Spike 2 of the move to Qt Quick, `docs/qt-quick-migration.md`).
+The editor of one open file in the Code view (`FileEditor`): a `TextEdit` of QML, which shows a projection of the file (Spike 2 of the move to Qt Quick, `docs/development/qt-quick-migration.md`).
 
 The file's text is the truth (`SourceBuffer.text`, the same as `FoldedText.text`); the `TextEdit` shows the view, in which
 every fold is replaced by its placeholder. Every hand-off converts: typing in the view becomes an edit of the file

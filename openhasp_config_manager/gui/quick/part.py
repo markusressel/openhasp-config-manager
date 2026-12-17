@@ -1,6 +1,6 @@
 """
 The backend of a part of the window (the preview, the properties, the code editor, the files, the devices): the base the
-parts of Phase 2 of the move to Qt Quick fill in (`docs/qt-quick-migration.md`, "Contracts for Phase 2").
+parts of Phase 2 of the move to Qt Quick fill in (`docs/development/qt-quick-migration.md`, "Contracts for Phase 2").
 
 A part says which actions of the Edit menu it does while it has the focus (`editable`: `undo`, `redo`, `cut`, `copy`,
 `paste`, `duplicate`, `remove`) and does them in `edit(action)`. Its QML root is a `PartScope { part: "<name>" }`

@@ -1,7 +1,8 @@
 # Design: `!include`, computed variables and shorter object references
 
 Status: implemented on `feature/include-directive`. This note records what was decided and why; the user documentation is in
-`README.md` ("Templating", "Variables & Scoping", "Including objects").
+[Objects and templates](../configuration/objects.md), [Variables](../configuration/variables.md) and
+[Parts and !include](../configuration/parts.md).
 
 ## Motivation
 
