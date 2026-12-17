@@ -28,7 +28,9 @@
       "MQTT broker": "guides/deploying/#what-a-plate-needs",
       "Interact mode": "guides/gui/#edit-and-interact",
       "Live preview": "guides/gui/#deploy-and-the-plate",
-      "binary image": "configuration/images-and-fonts/#binary-images"
+      "binary image": "configuration/images-and-fonts/#binary-images",
+      "page 0": "configuration/objects/#objects-on-every-page",
+      "instance": "configuration/parts/"
     },
     "code": {
       "!include": "configuration/parts/#the-include-object",
@@ -45,6 +47,7 @@
       "binary_images": "configuration/images-and-fonts/#binary-images",
       "boot.cmd": "configuration/#which-files-a-plate-gets",
       "hasp.pages": "configuration/#which-files-a-plate-gets",
+      "pages.jsonl": "configuration/#an-existing-pagesjsonl",
       "check": "reference/cli/#check",
       "preview": "reference/cli/#preview",
       "generate": "reference/cli/#generate",

@@ -13,8 +13,10 @@ deploy, what happens on the plate and how to send commands to a plate without a 
     openhasp-config-manager cmd -d plate35 -C service -p "start http"
     ```
 
-- For `cmd`, `state` and `listen`: an MQTT broker that both the plate and your computer reach. openhasp-config-manager
-  uses the broker and the user of the `mqtt` section of `config.json`, so you don't need an MQTT client of your own.
+- An MQTT broker that both the plate and your computer reach: for `cmd`, `state` and `listen`, and for making the plate
+  load the new files after a deployment. openhasp-config-manager uses the broker and the user of the `mqtt` section of
+  `config.json`, so you don't need an MQTT client of your own. Without a broker, `deploy --restart` restarts the plate
+  over HTTP instead.
 
 ## Deploy
 
