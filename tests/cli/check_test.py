@@ -79,6 +79,17 @@ class TestCheck:
         assert "devices/test_device/a/b_c.jsonl and devices/test_device/a_b/c.jsonl" in issue.message
         assert "'a_b_c.jsonl'" in issue.message
 
+    def test_an_unknown_name_in_x_is_one_error(self, cfg_root):
+        # GIVEN
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn", "x": "{{ nope }}"}\n')
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN: the validation of a deployment fails on it too, but it is reported once, at its line
+        errors = [issue for issue in issues if issue.severity == Severity.ERROR]
+        assert [(issue.message, issue.line) for issue in errors] == [("p9b1: x is not a number: {{ nope }}", 1)]
+
     def test_unknown_template_variables_are_warnings(self, cfg_root):
         # GIVEN
         write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ no_such_variable }}"}\n')

@@ -1,10 +1,28 @@
-from typing import Dict
+from typing import Any, Dict, List
 
 import orjson as orjson
 from py_range_parse import Range
 
 from openhasp_config_manager.validation import Validator
 from openhasp_config_manager.validation.property_values import ALIGN_NAMES, ALIGN_NUMBERS
+
+
+# where an object is and how large: a value that is no number can't be drawn (e.g. a template with an unknown name, which stays
+# as it is written)
+GEOMETRY_PROPERTIES = ("x", "y", "w", "h")
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def object_errors(obj: Dict) -> List[str]:
+    """
+    The errors of a rendered object that `check` reports and that stop a deployment (the rule of both, see `find_problems`).
+    :return: one message per error, e.g. `p1b2: x is not a number: {{ nope }}`
+    """
+    name = f"p{obj.get('page')}b{obj.get('id')}"
+    return [f"{name}: {key} is not a number: {obj[key]}" for key in GEOMETRY_PROPERTIES if key in obj and not _is_number(obj[key])]
 
 
 class JsonlObjectValidator(Validator):
@@ -24,6 +42,10 @@ class JsonlObjectValidator(Validator):
         input_page = input.get("page", None)
         input_id = input.get("id", None)
         self.__remember_page_id_combo(input_page, input_id, input)
+
+        errors = object_errors(input)
+        if errors:
+            raise AssertionError(errors[0])
 
         if input_id is not None:
             valid_range = Range(0, 254)

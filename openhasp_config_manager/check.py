@@ -142,11 +142,17 @@ def check_device_files(config_manager: ConfigManager, device_name: str) -> List[
         return _check_files(config_manager, config_dir, devices, device)
 
 
+_VALIDATION_FAILED = "Validation failed: "
+
+
 def _check_device(config_manager: ConfigManager, config_dir: Path, devices: List[Device], device: Device) -> List[Issue]:
     issues = _check_files(config_manager, config_dir, devices, device)
     if any(component.name == BOOT_CMD for component in device.cmd):
         try:
-            issues += _check_pages(config_manager, config_dir, devices, device)
+            pages = _check_pages(config_manager, config_dir, devices, device)
+            # an error of an object that stops the validation is reported with its line by the pages
+            reported = {issue.message for issue in pages}
+            issues = [issue for issue in issues if issue.message.removeprefix(_VALIDATION_FAILED) not in reported] + pages
         except Exception as ex:
             # the errors of the files already tell why
             if not any(issue.severity == Severity.ERROR for issue in issues):
@@ -195,7 +201,7 @@ def _check_files(config_manager: ConfigManager, config_dir: Path, devices: List[
         try:
             validator.validate(component, output)
         except Exception as ex:
-            issues.append(Issue(Severity.ERROR, f"Validation failed: {ex}", device=device.name, file=file))
+            issues.append(Issue(Severity.ERROR, f"{_VALIDATION_FAILED}{ex}", device=device.name, file=file))
     for (file, line, message), (needed_by, hints) in explained.items():
         message += f" (needed by {', '.join(sorted(needed_by))})" if needed_by else ""
         issues.append(Issue(Severity.ERROR, message, device=device.name, file=file, line=line, hints=tuple(hints)))

@@ -6,7 +6,7 @@ import pytest
 from openhasp_config_manager.manager import ConfigManager
 from openhasp_config_manager.processing.variables import VariableManager
 from tests import TestBase
-from tests.helpers import copy_test_config
+from tests.helpers import copy_test_config, write_page
 
 
 class TestConfigManager(TestBase):
@@ -232,3 +232,33 @@ class TestFileNameCollisions:
             "The files common/online.cmd and devices/test_device/common_online.cmd have the same name on the plate, "
             "'common_online.cmd': rename one of them"
         ]
+
+
+class TestWhatCheckCallsAnError:
+    def test_generate_refuses_an_unknown_name_in_x(self, tmp_path):
+        # GIVEN: `check` reports "x is not a number" as an error
+        cfg_root = copy_test_config(tmp_path)
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "btn", "x": "{{ nope }}"}\n')
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        with pytest.raises(Exception) as error:
+            manager.process(device)
+
+        # THEN
+        assert "p9b1: x is not a number: {{ nope }}" in str(error.value)
+
+    def test_an_unknown_name_in_a_text_is_still_uploaded_as_written(self, tmp_path):
+        # GIVEN: a warning of `check`
+        cfg_root = copy_test_config(tmp_path)
+        write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ nope }}"}\n')
+        manager = _manager(cfg_root, tmp_path / "output")
+        (device,) = manager.analyze()
+
+        # WHEN
+        manager.process(device)
+
+        # THEN
+        output = tmp_path / "output" / "test_device" / "editor.jsonl"
+        assert json.loads(output.read_text()) == {"page": 9, "id": 1, "obj": "label", "text": "{{ nope }}"}

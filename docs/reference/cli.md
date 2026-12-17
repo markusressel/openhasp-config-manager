@@ -56,7 +56,8 @@ the variables that no plate uses as hints.
 | `-d`, `--device` | Check only this plate. |
 | `--json` | Print the result as JSON. |
 
-It exits with 1 if there are errors.
+It exits with 1 if there are errors. `generate` and a deployment stop at the first of these errors; a warning doesn't
+stop them.
 
 ### preview
 
