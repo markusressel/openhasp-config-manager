@@ -7,18 +7,29 @@ A release is published to:
 | Where                         | How                                                                                         |
 |-------------------------------|---------------------------------------------------------------------------------------------|
 | PyPI                          | [Upload Python Package](.github/workflows/python_publish.yaml), for the tag (trusted publishing) |
-| GitHub release of the tag     | releasekit, with GitHub's generated notes; it creates the tag                                |
+| GitHub release of the tag     | releasekit, with the notes written for the release; it creates the tag                       |
 | Docker image `ghcr.io/markusressel/openhasp-config-manager:<version>` | [Docker Image](.github/workflows/dockerx-latest.yml), for the tag |
 | AUR: `openhasp-config-manager`, `openhasp-config-manager-gui` | by hand, with releasekit (below)                                     |
 
 ## Cutting a release
 
 Releases are cut with releasekit, the maintainer's release tool, configured in [`releasekit.toml`](releasekit.toml).
-The text of a release is GitHub's list of the pull requests since the release before, sorted by their labels (see
-"Release notes" in [AGENTS.md](AGENTS.md)). Collect the upgrade notes of the pull requests labeled `breaking-change`
-first: `gh pr list --state merged --label breaking-change --search "merged:>$(git log -1 --format=%cI $(git describe --tags --abbrev=0))"`.
+The text of a release is written once per release (see "Release notes" in [AGENTS.md](AGENTS.md)).
 
-1. **Prepare** on an up-to-date `main` without local changes:
+1. **Write the release notes.** Collect the changes since the last release:
+
+   ```shell
+   releasekit release changes -o /tmp/changes.md
+   ```
+
+   It lists the merged pull requests with their labels and descriptions (dependency updates by title only), the
+   commits without a pull request, and a guide for the notes. Write `/tmp/notes.md` from it, by hand or with an AI
+   assistant: a few sentences on the highlights, then `### Upgrade notes` (from the "Breaking changes / upgrade notes"
+   of the pull requests labeled `breaking-change`), `### Added`, `### Fixed` and the other headings of Keep a
+   Changelog that apply. `releasekit release notes --notes /tmp/notes.md` shows how the release will look. Without
+   notes, the release gets GitHub's generated list of the pull requests.
+
+2. **Prepare** on an up-to-date `main` without local changes:
 
    ```shell
    releasekit release prepare 0.13.0
@@ -27,14 +38,14 @@ first: `gh pr list --state merged --label breaking-change --search "merged:>$(gi
    It sets the version in `pyproject.toml`, runs `uv lock`, shows the diff, and commits and pushes it to `main` after
    you confirm.
 
-2. **Publish** once CI has passed for that commit:
+3. **Publish** once CI has passed for that commit:
 
    ```shell
-   releasekit release publish 0.13.0 --edit
+   releasekit release publish 0.13.0 --notes /tmp/notes.md
    ```
 
-   It opens GitHub's generated release notes in your editor: add the upgrade notes at the top. Then it shows them and
-   creates the GitHub release after you confirm, which creates the tag. The tag starts the workflows: they publish to PyPI and build the Docker image. The
+   It shows the notes of step 1 (with icons, absolute links and the list of all pull requests added) and creates the
+   GitHub release after you confirm, which creates the tag. The tag starts the workflows: they publish to PyPI and build the Docker image. The
    [AUR package](.github/workflows/aur.yml) workflow builds the AUR packages from the tag in an Arch Linux container,
    installs them there and runs them; it fails if the tag isn't the version in `pyproject.toml`.
 

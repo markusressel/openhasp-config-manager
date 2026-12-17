@@ -349,15 +349,20 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
 
 ## Release notes
 
-The text of a release is GitHub's generated list of the pull requests since the release before, sorted into sections
-by their labels (`.github/release.yml`); releasekit creates the release with it (see `RELEASING.md`).
+The text of a release is written once per release, from the pull requests since the release before (see `RELEASING.md`).
+Without written notes, releasekit uses GitHub's generated list of the pull requests, sorted into sections by their
+labels (`.github/release.yml`).
 
-- The title of a pull request is its line in the release notes: write it for users, in sentence case, saying what
-  changes for them (e.g. "Show the version and the versions of Python and Qt in Help > About").
-- Its labels (`bug`, `enhancement`, `documentation`, `breaking-change`, ...) choose the section.
-- A breaking change (a renamed option, a removed command, a new requirement) describes what users have to do in the
-  description of the pull request, under "Breaking changes / upgrade notes". The maintainer copies it into the release
-  notes with `releasekit release publish X --edit`.
+- Write the title of a pull request for users, in sentence case, saying what changes for them (e.g. "Show the version
+  and the versions of Python and Qt in Help > About"): the notes are written from it, and it is the line in the list of
+  all pull requests.
+- Its labels (`bug`, `enhancement`, `documentation`, `breaking-change`, ...) choose its section in that list.
+- A breaking change describes what users have to do in the "Breaking changes / upgrade notes" section of the pull
+  request. It goes into the notes under `### Upgrade notes`.
+- To write the notes, `releasekit release changes -o /tmp/changes.md` collects the pull requests with their
+  descriptions, and a guide. Write `/tmp/notes.md` as it says: the headings of Keep a Changelog, one entry per change
+  users notice, an image for a visible change where it helps. Check it with `releasekit release notes --notes
+  /tmp/notes.md`.
 
 ## Agent guidelines
 
