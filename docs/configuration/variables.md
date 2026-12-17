@@ -33,8 +33,8 @@ The folder of a YAML file decides which files see its variables:
 - A file in a folder applies to the files in that folder and its subfolders: in `devices/my_device/` to all files of
   that plate, in `devices/my_device/home/` only to the files of `home`.
 - The files in `common` see the variables of `common` and its subfolders, and those of the plate they are deployed to:
-  the root and its device folder, not the subfolders of the device folder. The variables of the plate win, also those
-  of the root: a name of the root can't be overridden in `common`.
+  the root and its device folder, not the subfolders of the device folder. `common` and its subfolders win over the
+  root, and the device folder wins over `common`.
 
 When two folders define the same name, the deeper folder wins. Mappings are merged key by key, so a plate overrides
 only the keys it names:

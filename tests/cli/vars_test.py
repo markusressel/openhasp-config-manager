@@ -45,6 +45,17 @@ class TestVars:
         assert result.exit_code == 0, result.output
         assert "card.w: 460\n" in result.output
 
+    def test_the_common_folder_wins_over_the_root_with_a_device(self, cfg_root):
+        # GIVEN
+        (cfg_root / "common/margin.vars.yaml").write_text("margin: 6\n")
+
+        # WHEN
+        result = CliRunner().invoke(cli, ["vars", "-c", str(cfg_root), "-p", "common", "-d", "test_device"])
+
+        # THEN: like for the files of the common folder on that device
+        assert result.exit_code == 0, result.output
+        assert "margin: 6\n" in result.output
+
     def test_an_unknown_device(self, cfg_root):
         # WHEN
         result = CliRunner().invoke(cli, ["vars", "-c", str(cfg_root), "-p", "common", "-d", "nope"])

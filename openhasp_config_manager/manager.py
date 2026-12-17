@@ -40,7 +40,6 @@ from openhasp_config_manager.processing.references import (
 )
 from openhasp_config_manager.processing.template_rendering import render_variables
 from openhasp_config_manager.processing.variables import VariableManager
-from openhasp_config_manager.util import merge_dict_recursive
 from openhasp_config_manager.validation.cmd import CmdFileValidator
 from openhasp_config_manager.validation.device_validator import DeviceValidator
 from openhasp_config_manager.validation.jsonl import JsonlObjectValidator
@@ -685,9 +684,7 @@ class ConfigManager:
         config = self._read_config(device_path) if device_path.is_dir() else None
         if config is None:
             raise ValueError(f"Unknown device: {device_name}")
-        variables = merge_dict_recursive(
-            self._variable_manager.get_raw_vars(Path(path)), self._variable_manager.get_raw_vars(device_path)
-        )
+        variables = self._variable_manager.get_raw_vars_with_device(Path(path), device_path)
         return render_variables(variables, {"device": config.openhasp_config_manager.device})
 
     def _binary_image_names(self, device: Device, components: List[Component]) -> Set[str]:
