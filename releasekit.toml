@@ -6,7 +6,6 @@ default_branch = "main"
 [release]
 version_files = [{ path = "pyproject.toml", pattern = '^version = "(.*)"$' }]
 after_version = [["uv", "lock", "--quiet"]]
-changelog = "CHANGELOG.md"
 # publishes to PyPI; the GitHub release is created by releasekit before
 workflow = "python_publish.yaml"
 install = "**Install or update:** `pip install --upgrade openhasp-config-manager` (with `[gui]` for the GUI), or `yay -S openhasp-config-manager openhasp-config-manager-gui` from the AUR."

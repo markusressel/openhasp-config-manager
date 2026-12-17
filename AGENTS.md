@@ -5,7 +5,7 @@ directory: it preprocesses `*.jsonl`/`*.cmd` files (Jinja2 templates, variables)
 It also contains an async client for plates, a PyQt6 GUI (page layout editor), and integrations for AppDaemon and haad.
 
 User documentation lives in `README.md`. Known issues and plans live in `TODO.md`. How a release is published (PyPI, Docker,
-AUR) is in `RELEASING.md`; user-visible changes go into `CHANGELOG.md` (see "Writing the changelog").
+AUR) is in `RELEASING.md`; the release notes are made from the pull requests (see "Release notes").
 
 The GUI is in Qt Quick. `docs/qt-quick-migration.md` tells how it replaced Qt Widgets and has the contracts of its parts: read it
 before a change of the GUI's structure.
@@ -347,39 +347,17 @@ The window is in Qt Quick (`gui/quick`, started by the `gui` command). These rul
   `ToolWindows`, the Files, Code or Live device backend, ...) need the `settings` fixture, and headless runs of the app outside of
   pytest need `XDG_CONFIG_HOME` set to a temporary directory.
 
-## Writing the changelog
+## Release notes
 
-`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); its section of a version is the text
-of the GitHub release (releasekit adds icons, absolute links and the list of pull requests, see `RELEASING.md`). Every
-pull request with a change users notice adds its entry to `## [Unreleased]`. Write it for someone who uses the project
-and decides whether to update:
+The text of a release is GitHub's generated list of the pull requests since the release before, sorted into sections
+by their labels (`.github/release.yml`); releasekit creates the release with it (see `RELEASING.md`).
 
-- Each entry starts with a bold lead-in, a short noun phrase in sentence case with a period inside the bold, then one
-  to three sentences: what changes for the user, with the option or command in backticks. At most about four lines
-  of 120 characters.
-- Details have their home in the README or `docs/`: link them (relative, `README.md#installation`) instead of
-  repeating edge cases or how it works. What someone must do after the update stays complete in the entry.
-- The pull request at the end, as a reference link: `([#163])`, several as `([#12], [#15])`; the definitions
-  (`[#163]: https://github.com/markusressel/openhasp-config-manager/pull/163`) sit with the links at the end of the
-  file. The number exists only once the pull request does: add it in a commit right after `gh pr create`.
-- The headings, each at most once per version, in this order: `### Upgrade notes`, `### Added`, `### Changed`,
-  `### Deprecated`, `### Removed`, `### Fixed`, `### Security`. `### Upgrade notes` is for what users have to do after
-  updating (a breaking change: a renamed option, a removed command, a new requirement); it makes the next version a
-  major one. releasekit refuses other headings.
-- Under the heading of a released version, before the first `###`, one to three sentences name its highlights.
-- An image is optional, for a headline feature that users see (e.g. a new view of the GUI):
-  `![The About popover](docs/assets/releases/0.13.0-about.webp)` on its own line after the entry, indented like the
-  entry's text. Keep it small (WebP or PNG, under about 300 KB):
-  it stays in the git history.
-
-Example:
-
-```markdown
-### Added
-
-- **Help > About.** *Help > About openhasp-config-manager* in the GUI shows the version, links to GitHub and the
-  versions of Python, Qt and PyQt for a bug report. ([#339])
-```
+- The title of a pull request is its line in the release notes: write it for users, in sentence case, saying what
+  changes for them (e.g. "Show the version and the versions of Python and Qt in Help > About").
+- Its labels (`bug`, `enhancement`, `documentation`, `breaking-change`, ...) choose the section.
+- A breaking change (a renamed option, a removed command, a new requirement) describes what users have to do in the
+  description of the pull request, under "Breaking changes / upgrade notes". The maintainer copies it into the release
+  notes with `releasekit release publish X --edit`.
 
 ## Agent guidelines
 

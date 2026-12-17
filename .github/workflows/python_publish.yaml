@@ -24,8 +24,8 @@ jobs:
       - name: Publish to PyPI
         run: uv publish --trusted-publishing always
 
-  # `releasekit release publish` creates the GitHub release with the notes of CHANGELOG.md, which creates the tag. A tag
-  # pushed by hand gets a release with GitHub's generated notes.
+  # `releasekit release publish` creates the GitHub release, which creates the tag. A tag pushed by hand gets a release
+  # with GitHub's generated notes here.
   release:
     needs: deploy
     runs-on: ubuntu-latest
