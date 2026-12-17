@@ -6,7 +6,7 @@ its screen, and it [deploys changes to the settings](#changing-the-settings-of-t
 
 openhasp-config-manager needs the sections `wifi`, `mqtt`, `http`, `gui`, `hasp`, `debug` and `telnet` of the file, so
 start with the whole file of the plate, not an empty one. Without one of them, the commands stop with an error that
-names the missing key. From these sections it uses:
+names the file and the missing key with its section, e.g. `gui.bcklinv`. From these sections it uses:
 
 - `http.user` and `http.pass`: the login of the plate's web page, for uploads and screenshots,
 - the broker, user and password in `mqtt`, and `mqtt.name`, the name of the plate in its MQTT topics: for the commands

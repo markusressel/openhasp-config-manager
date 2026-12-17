@@ -295,7 +295,7 @@ class ConfigManager:
         config_file = Path(device_path, CONFIG_FILE_NAME)
         if config_file.exists() and config_file.is_file():
             content = config_file.read_text()
-            loaded = orjson.loads(content)
+            loaded = _ConfigSection(orjson.loads(content), config_file)
 
             gui_config = self._parse_gui_config(loaded["gui"])
             is_screen_rotated = gui_config.rotate % 2 == 1
@@ -824,3 +824,17 @@ class ConfigManager:
     def _clear_output(device: Device):
         if device.output_dir.exists():
             shutil.rmtree(device.output_dir)
+
+
+class _ConfigSection(dict):
+    """A section of a `config.json` whose missing keys are errors that name the key with its section, and the file."""
+
+    def __init__(self, data: dict, file: Path, path: str = ""):
+        super().__init__(
+            {key: _ConfigSection(value, file, f"{path}{key}.") if isinstance(value, dict) else value for key, value in data.items()}
+        )
+        self._file = file
+        self._path = path
+
+    def __missing__(self, key):
+        raise ValueError(f"{self._file}: the key '{self._path}{key}' is missing")

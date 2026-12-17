@@ -118,6 +118,21 @@ class TestCheck:
         assert "'http.pass'" in issues[1].message
         assert "replace it with the real password" in issues[0].message
 
+    def test_a_missing_key_of_config_json_is_named_with_its_section_and_file(self, cfg_root):
+        # GIVEN
+        config_file = cfg_root / DEVICE_DIR / "config.json"
+        config = json.loads(config_file.read_text())
+        del config["gui"]["bcklinv"]
+        config_file.write_text(json.dumps(config))
+
+        # WHEN
+        _, issues = _check(cfg_root)
+
+        # THEN
+        [issue] = issues
+        assert issue.severity == Severity.ERROR
+        assert issue.message.endswith(f"{DEVICE_DIR}/config.json: the key 'gui.bcklinv' is missing")
+
     def test_unknown_template_variables_are_warnings(self, cfg_root):
         # GIVEN
         write_page(cfg_root, '{"page": 9, "id": 1, "obj": "label", "text": "{{ no_such_variable }}"}\n')
