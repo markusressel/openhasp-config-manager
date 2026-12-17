@@ -7,47 +7,59 @@ A release is published to:
 | Where                         | How                                                                                         |
 |-------------------------------|---------------------------------------------------------------------------------------------|
 | PyPI                          | [Upload Python Package](.github/workflows/python_publish.yaml), for the tag (trusted publishing) |
-| GitHub release of the tag     | the same workflow, with the notes in `.github/release-notes/<version>.md` (or generated ones) |
+| GitHub release of the tag     | releasekit, with the notes of the version in [`CHANGELOG.md`](CHANGELOG.md); it creates the tag |
 | Docker image `ghcr.io/markusressel/openhasp-config-manager:<version>` | [Docker Image](.github/workflows/dockerx-latest.yml), for the tag |
 | AUR: `openhasp-config-manager`, `openhasp-config-manager-gui` | by hand, with releasekit (below)                                     |
 
 ## Cutting a release
 
-1. **Set the version** in `pyproject.toml` (`version = "0.11.0"`) and write the release notes into
-   `.github/release-notes/0.11.0.md`. Commit and push to `main`.
+Releases are cut with releasekit, the maintainer's release tool, configured in [`releasekit.toml`](releasekit.toml).
+Every pull request with a user-visible change adds its entry to the section `[Unreleased]` of
+[`CHANGELOG.md`](CHANGELOG.md) (see "Writing the changelog" in [AGENTS.md](AGENTS.md)); that section becomes the text
+of the release.
 
-2. **Tag and push:**
+1. **Prepare** on an up-to-date `main` without local changes:
 
    ```shell
-   git tag 0.11.0
-   git push origin 0.11.0
+   releasekit release prepare          # or: releasekit release prepare 0.13.0
    ```
 
-   The workflows publish to PyPI, create the GitHub release and build the Docker image. The
+   Without a version, it proposes one from `[Unreleased]`: the major version for `### Upgrade notes`, the minor
+   version for `### Added`, else the patch version. It sets the version in `pyproject.toml`, runs `uv lock`, makes
+   `[Unreleased]` the dated section of the version, shows the diff, and commits and pushes it to `main` after you
+   confirm. `releasekit release notes` shows the notes of `[Unreleased]` beforehand.
+
+2. **Publish** once CI has passed for that commit:
+
+   ```shell
+   releasekit release publish 0.13.0
+   ```
+
+   It shows the release notes (`--edit` opens them in your editor first) and creates the GitHub release after you
+   confirm, which creates the tag. The tag starts the workflows: they publish to PyPI and build the Docker image. The
    [AUR package](.github/workflows/aur.yml) workflow builds the AUR packages from the tag in an Arch Linux container,
    installs them there and runs them; it fails if the tag isn't the version in `pyproject.toml`.
 
-3. **Publish the AUR packages** once that workflow has passed. On an Arch Linux machine with your AUR SSH key and
-   releasekit, the maintainer's release tool (configured in [`releasekit.toml`](releasekit.toml)):
+   releasekit waits for the [Upload Python Package](.github/workflows/python_publish.yaml) workflow, then publishes
+   the AUR packages: it updates your AUR clone (`openhasp-config-manager` in releasekit's AUR directory; a missing
+   clone is created), takes the PKGBUILD from the tag, sets `pkgver` and `pkgrel`, downloads the sources (the files
+   from PyPI must match the checksums of the PKGBUILD), fills in the checksum of the tag's tarball (`updpkgsums`),
+   test-builds the packages in a temporary directory (`makepkg --syncdeps --rmdeps`: pacman asks to install the
+   missing dependencies and removes them afterwards), generates `.SRCINFO`, shows the diff and pushes after you
+   confirm. Answering "no" restores the clone; so does an error. Run `releasekit release publish 0.13.0` again to go
+   on: it continues from the existing release.
 
-   ```shell
-   releasekit aur publish 0.11.0     # or: just aur-publish 0.11.0
-   ```
+   Last, it sets the PKGBUILD and `.SRCINFO` in this repository to the released version (`pkgver=0.13.0`,
+   `pkgrel=1`) and pushes them after you confirm, so they show what the AUR has. The checksum of the release stays
+   `SKIP`: releasekit fills in the real one.
 
-   It updates your AUR clone (`openhasp-config-manager` in releasekit's AUR directory; a missing clone is created),
-   takes the PKGBUILD from the tag, sets `pkgver` and `pkgrel`, downloads the sources (the files from PyPI must match
-   the checksums of the PKGBUILD), fills in the checksum of the tag's tarball (`updpkgsums`), test-builds the packages
-   in a temporary directory (`makepkg --syncdeps --rmdeps`: pacman asks to install the missing dependencies and
-   removes them afterwards), generates `.SRCINFO`, shows the diff and pushes after you confirm. Answering "no"
-   restores the clone; so does an error.
+   To publish only the AUR packages of an existing tag: `releasekit aur publish 0.13.0` (or `just aur-publish
+   0.13.0`). A packaging-only fix of a released version: raise `pkgrel` in the PKGBUILD in this repository, commit
+   and push, and run `releasekit aur publish <version> --ref origin/main`; it takes the `pkgrel` from there while the
+   PKGBUILD has that version.
 
-   A packaging-only fix of a released version: raise `pkgrel` in the PKGBUILD in this repository, commit and push,
-   and run `releasekit aur publish <version> --ref origin/main`; it takes the `pkgrel` from there while the PKGBUILD
-   has that version.
-
-4. **Bump the PKGBUILD in this repository** to the released version (`pkgver=0.11.0`, `pkgrel=1`), regenerate its
-   `.SRCINFO` (`makepkg --printsrcinfo > .SRCINFO` in `packaging/aur/openhasp-config-manager`) and commit, so it shows
-   what the AUR has. The checksum of the release stays `SKIP`: releasekit fills in the real one.
+A tag pushed by hand still publishes to PyPI; the workflow then creates the GitHub release with GitHub's generated
+notes.
 
 The first time, nothing has to be done on the AUR website: the first push of `releasekit aur publish` creates the
 package base `openhasp-config-manager` with both packages.

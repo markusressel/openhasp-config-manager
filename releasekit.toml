@@ -1,7 +1,17 @@
-# AUR publishing with releasekit (see RELEASING.md).
+# Releases and AUR publishing with releasekit (see RELEASING.md).
 
 [project]
 default_branch = "main"
+
+[release]
+version_files = [{ path = "pyproject.toml", pattern = '^version = "(.*)"$' }]
+after_version = [["uv", "lock", "--quiet"]]
+changelog = "CHANGELOG.md"
+# publishes to PyPI; the GitHub release is created by releasekit before
+workflow = "python_publish.yaml"
+install = "**Install or update:** `pip install --upgrade openhasp-config-manager` (with `[gui]` for the GUI), or `yay -S openhasp-config-manager openhasp-config-manager-gui` from the AUR."
+# set the PKGBUILD (and its .SRCINFO) of this repository to the released version after publishing
+bump_pkgbuilds = true
 
 [[aur.packages]]
 # one package base with the packages openhasp-config-manager and openhasp-config-manager-gui
