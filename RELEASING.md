@@ -9,7 +9,7 @@ A release is published to:
 | PyPI                          | [Upload Python Package](.github/workflows/python_publish.yaml), for the tag (trusted publishing) |
 | GitHub release of the tag     | the same workflow, with the notes in `.github/release-notes/<version>.md` (or generated ones) |
 | Docker image `ghcr.io/markusressel/openhasp-config-manager:<version>` | [Docker Image](.github/workflows/dockerx-latest.yml), for the tag |
-| AUR: `openhasp-config-manager`, `openhasp-config-manager-gui` | by hand, with `packaging/aur/publish.sh` (below)                    |
+| AUR: `openhasp-config-manager`, `openhasp-config-manager-gui` | by hand, with releasekit (below)                                     |
 
 ## Cutting a release
 
@@ -27,28 +27,30 @@ A release is published to:
    [AUR package](.github/workflows/aur.yml) workflow builds the AUR packages from the tag in an Arch Linux container,
    installs them there and runs them; it fails if the tag isn't the version in `pyproject.toml`.
 
-3. **Publish the AUR packages** once that workflow has passed. On an Arch Linux machine with your AUR SSH key:
+3. **Publish the AUR packages** once that workflow has passed. On an Arch Linux machine with your AUR SSH key and
+   releasekit, the maintainer's release tool (configured in [`releasekit.toml`](releasekit.toml)):
 
    ```shell
-   packaging/aur/publish.sh 0.11.0     # or: just aur-publish 0.11.0, or in ~/programming/AUR: just publish-openhasp-config-manager 0.11.0
+   releasekit aur publish 0.11.0     # or: just aur-publish 0.11.0
    ```
 
-   The script updates your AUR clone (`$AUR_DIR/openhasp-config-manager`, default `AUR_DIR=~/programming/AUR`; a
-   missing clone is created), sets `pkgver` and `pkgrel` in a temporary copy of the PKGBUILD, downloads the sources
-   (the files from PyPI must match the checksums of the PKGBUILD), fills in the checksum of the tag's tarball
-   (`updpkgsums`), test-builds the packages (`makepkg --syncdeps --rmdeps`: pacman asks to install the missing
-   dependencies and removes them afterwards), generates `.SRCINFO`, shows the diff and pushes after you confirm.
-   Nothing in the clone changes before that. See `packaging/aur/publish.sh --help` for options.
+   It updates your AUR clone (`openhasp-config-manager` in releasekit's AUR directory; a missing clone is created),
+   takes the PKGBUILD from the tag, sets `pkgver` and `pkgrel`, downloads the sources (the files from PyPI must match
+   the checksums of the PKGBUILD), fills in the checksum of the tag's tarball (`updpkgsums`), test-builds the packages
+   in a temporary directory (`makepkg --syncdeps --rmdeps`: pacman asks to install the missing dependencies and
+   removes them afterwards), generates `.SRCINFO`, shows the diff and pushes after you confirm. Answering "no"
+   restores the clone; so does an error.
 
-   A packaging-only fix of a released version: raise `pkgrel` in the PKGBUILD in this repository, commit, and run
-   `packaging/aur/publish.sh <version>`; it takes the `pkgrel` from here while the PKGBUILD has that version.
+   A packaging-only fix of a released version: raise `pkgrel` in the PKGBUILD in this repository, commit and push,
+   and run `releasekit aur publish <version> --ref origin/main`; it takes the `pkgrel` from there while the PKGBUILD
+   has that version.
 
 4. **Bump the PKGBUILD in this repository** to the released version (`pkgver=0.11.0`, `pkgrel=1`), regenerate its
    `.SRCINFO` (`makepkg --printsrcinfo > .SRCINFO` in `packaging/aur/openhasp-config-manager`) and commit, so it shows
-   what the AUR has. The checksum of the release stays `SKIP`: `publish.sh` fills in the real one.
+   what the AUR has. The checksum of the release stays `SKIP`: releasekit fills in the real one.
 
-The first time, nothing has to be done on the AUR website: the first push of `publish.sh` creates the package base
-`openhasp-config-manager` with both packages.
+The first time, nothing has to be done on the AUR website: the first push of `releasekit aur publish` creates the
+package base `openhasp-config-manager` with both packages.
 
 ## AUR packages
 

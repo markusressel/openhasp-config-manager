@@ -1,0 +1,14 @@
+# AUR publishing with releasekit (see RELEASING.md).
+
+[project]
+default_branch = "main"
+
+[[aur.packages]]
+# one package base with the packages openhasp-config-manager and openhasp-config-manager-gui
+name = "openhasp-config-manager"
+dir = "packaging/aur/openhasp-config-manager"
+# the files from PyPI must match the checksums of the PKGBUILD before updpkgsums fills in the one of the release
+verify_sources = true
+# pacman asks to install the missing dependencies (the GUI's too, and python-build etc. to build) and removes them
+# afterwards
+makepkg_flags = ["--syncdeps", "--rmdeps"]

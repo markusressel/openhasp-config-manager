@@ -1,7 +1,7 @@
 # Maintainer: markusressel <mail+archlinuxaur@markusressel.de>
 #
 # This file is maintained in https://github.com/markusressel/openhasp-config-manager/tree/main/packaging/aur/openhasp-config-manager
-# and published to the AUR with packaging/aur/publish.sh (see RELEASING.md). Don't edit it on the AUR directly.
+# and published to the AUR with releasekit (see RELEASING.md). Don't edit it on the AUR directly.
 #
 # Built from the source of the release tag, for the system's Python. The dependencies that Arch Linux has are taken
 # from its repositories. The ones it doesn't have (or not in the version needed) are pure Python and installed from
@@ -45,7 +45,7 @@ noextract=("aiomqtt-${_aiomqtt}-py3-none-any.whl"
            "py_range_parse-${_py_range_parse}-py3-none-any.whl"
            "telnetlib3-${_telnetlib3}-py3-none-any.whl"
            "segno-${_segno}-py3-none-any.whl")
-# the first one (the release) is filled in by publish.sh
+# the first one (the release) is filled in by releasekit
 sha256sums=('SKIP'
             'fd58c3593160e4d475d90ce911cdfc4239cd64de96b0ba22edf6c86bd7afa278'
             'fe11726763a58b0fc376525440bc3bb07d39b4c1ee84809ad12b2f719f461ca5'
