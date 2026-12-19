@@ -10,7 +10,7 @@ from openhasp_config_manager.gui.domain.file_tree import used_files
 from openhasp_config_manager.gui.domain.draft.page_objects import get_page_objects
 from openhasp_config_manager.gui.domain.draft.session import PlateSession
 from openhasp_config_manager.gui.domain.file_errors import explain_file_error
-from openhasp_config_manager.gui.domain.problems import Severity, find_problems, object_name
+from openhasp_config_manager.gui.domain.problems import Severity, device_font_files, find_problems, object_name
 from openhasp_config_manager.gui.domain.variables.unused import find_unused_variables
 from openhasp_config_manager.gui.domain.variables.usages import DeviceFiles, VariableUsages
 from openhasp_config_manager.manager import ConfigManager
@@ -240,7 +240,11 @@ def _check_pages(config_manager: ConfigManager, config_dir: Path, devices: List[
     screen = device.config.openhasp_config_manager.device.screen
     pages = sorted({obj["page"] for objects in session.working_objects.values() for obj in objects if "page" in obj})
     for page in pages:
-        problems = find_problems(get_page_objects(session.working_objects, index=page), screen.width, screen.height)
+        problems = find_problems(
+            get_page_objects(session.working_objects, index=page), screen.width, screen.height,
+            font_files=device_font_files(device),
+            font_charset=device.config.openhasp_config_manager.device.font_charset,
+        )
         for problem in problems:
             issues.append(_object_issue(session, problem.obj, problem.severity, problem.message, device, config_dir))
 

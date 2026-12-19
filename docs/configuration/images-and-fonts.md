@@ -58,6 +58,24 @@ The default font of the plate, `hasp.font` in `config.json`, counts as a use as 
 deployment doesn't send the `hasp` section, though: set the font in the web page of the plate. A font that has no file
 in the config directory only produces a warning, because it might already be on the plate.
 
+### Characters the fonts don't have
+
+The plate shows nothing for a character its font doesn't have: `"text": "10:20–10:40"` (with an en dash) shows "10:2010:40".
+The fonts of the firmware have far fewer characters than the fonts on your computer. In openHASP 0.7.0-rc13 built for
+`latin1`, the built-in fonts (12, 16, 24, 32) have ASCII, most of Latin-1 (not e.g. `§ © « » ½`), `Ğ ğ İ ı Œ œ Ş ş Š š Ž ž ẞ • €`
+and the icons; the TrueType font of the other sizes has a few more, and the pixel font (8) only ASCII. None of them has
+`– — ‘ ’ “ ” …` or emoji.
+
+`check` and the GUI report a text with such a character as an error, with a replacement the font can show (`-` for a dash,
+straight quotes, `...`, letters without their accents). The haad integration replaces them itself in the texts it sends
+(pushed pages, bound values, `set_text()`), and logs a warning once per object and characters; the font of an object from the
+plate's flash is only known when haad sets it. Texts in a font file of your config (`.ttf`, `.bin`) are not checked.
+
+The firmware is built for one character set, which decides the characters of its built-in fonts, and the plate doesn't
+report which one: `device.font_charset` in [the section `openhasp_config_manager`](config-json.md#the-character-set-of-the-fonts)
+of `config.json` says it (`latin1` by default, the only one whose characters are included yet; `scripts/plate_glyphs.py`
+adds others).
+
 ## Files that no config file uses
 
 Some files are used only by MQTT commands from an automation, so no config file names them. List them in the variable

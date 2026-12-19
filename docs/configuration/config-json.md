@@ -45,6 +45,7 @@ stays on your computer: the plate never sees it.
 | `device.ip` | The IP address (or host name) of the plate. Uploads and screenshots go there over HTTP, logs over telnet. |
 | `device.screen.width`, `device.screen.height` | The size of the screen in pixels, as the panel is built (most are portrait), before rotation. When `gui.rotate` is odd (1 or 3, or 5 or 7 when mirrored), openhasp-config-manager swaps them. |
 | `device.max_file_name_length` | Optional: the longest file name the plate accepts, 255 by default. |
+| `device.font_charset` | Optional: the character set the firmware of the plate is built for, `latin1` by default. |
 
 The templates of your files see this section as `device`, after the rotation: `device.screen.width` is the width of the
 screen as the plate shows it, and `device.ip` and `device.max_file_name_length` are there too. See
@@ -62,6 +63,19 @@ characters, add the limit to the section:
 
 next to `ip` and `screen`. A deployment and the GUI then check that limit. The GUI uses the smallest limit of all plates
 for the files of `common`.
+
+### The character set of the fonts
+
+The firmware of a plate is built for one character set, which decides the characters of its built-in fonts, and the
+plate doesn't report which one. `check`, the GUI and the haad integration use it to find the characters a text can't
+show (see [Characters the fonts don't have](images-and-fonts.md#characters-the-fonts-dont-have)):
+
+```json
+"font_charset": "latin1"
+```
+
+next to `ip` and `screen`. `latin1` is the default and the only character set whose characters are included yet; any
+other value is an error.
 
 ## Passwords
 
