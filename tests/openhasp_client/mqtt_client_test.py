@@ -1,4 +1,7 @@
 import asyncio
+from types import SimpleNamespace
+
+from aiomqtt import Topic
 
 from openhasp_config_manager.openhasp_client.mqtt_client import MqttClient
 from tests import TestBase
@@ -88,3 +91,39 @@ class TestMqttClient(TestBase):
         await mqtt_client.cancel_callback(callback=callback)
         # the last callback closes the connection
         assert not mqtt_client._subscribed.is_set()
+
+    async def test_a_callback_that_subscribes_another_topic_does_not_break_the_message_handling(self):
+        # e.g. a request for the state of another object, started while a message is handled
+        mqtt_client = MqttClient("localhost", 1883, "test", "test")
+        received = []
+
+        async def other(topic, payload):
+            pass
+
+        async def callback(topic, payload):
+            received.append(topic)
+            mqtt_client._callbacks["hasp/plate/state/p2b2"] = [other]
+            mqtt_client._callbacks.pop("hasp/plate/state/p1b1")
+
+        mqtt_client._callbacks = {"hasp/plate/state/p1b1": [callback], "hasp/#": [callback]}
+
+        await mqtt_client._handle_message(SimpleNamespace(topic=Topic("hasp/plate/state/p1b1"), payload=b"{}"))
+
+        # both callbacks of the time the message arrived got it
+        assert received == ["hasp/plate/state/p1b1", "hasp/plate/state/p1b1"]
+
+    async def test_a_failing_callback_does_not_stop_the_others(self):
+        mqtt_client = MqttClient("localhost", 1883, "test", "test")
+        received = []
+
+        async def failing(topic, payload):
+            raise ValueError("broken")
+
+        async def callback(topic, payload):
+            received.append(topic)
+
+        mqtt_client._callbacks = {"hasp/#": [failing, callback]}
+
+        await mqtt_client._handle_message(SimpleNamespace(topic=Topic("hasp/plate/state/p1b1"), payload=b"{}"))
+
+        assert received == ["hasp/plate/state/p1b1"]

@@ -85,8 +85,8 @@ async def test_switch_with_entity_list_fails_init(simulator, page: PageControlle
     assert plate.commands == []
 
 
-async def test_switch_click_fails_and_drops_the_mqtt_connection(simulator, page: PageController, plate: FakePlate, caplog):
-    """HaadController has no get_entity(): toggling raises inside the MQTT message handler, which ends the connection."""
+async def test_switch_click_fails_and_keeps_the_mqtt_connection(simulator, page: PageController, plate: FakePlate, caplog):
+    """HaadController has no get_entity(): toggling raises inside the MQTT message handler, MqttClient logs it and keeps the connection."""
     await simulator.ha.trigger_state_change("light.desk", "on")
     switch = await page.add_switch(obj_id=22, entity="light.desk")
     await switch.init()
@@ -97,7 +97,7 @@ async def test_switch_click_fails_and_drops_the_mqtt_connection(simulator, page:
     await plate.send("state/p1b22", {"event": "up", "val": 0})
 
     assert "object has no attribute 'get_entity'" in caplog.text
-    assert not plate.subscribed
+    assert plate.subscribed
     assert simulator.ha.called_services == []
 
 

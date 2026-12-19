@@ -43,12 +43,12 @@ async def test_button_property_setters(page: PageController, plate: FakePlate):
     ]
 
 
-async def test_scene_button_click_fails_and_drops_the_mqtt_connection(
+async def test_scene_button_click_fails_and_keeps_the_mqtt_connection(
     simulator, page: PageController, plate: FakePlate, caplog
 ):
     """
-    HaadController has no call_service(): the click raises inside the MQTT message handler, which ends the client's MQTT
-    connection (MqttClient reconnects after 5 seconds). No scene is activated.
+    HaadController has no call_service(): the click raises inside the MQTT message handler. MqttClient logs it and keeps
+    the connection for the other callbacks. No scene is activated.
     """
     button = await page.add_scene_button(obj_id=17, scene="sleeping")
     await button.init()
@@ -59,7 +59,7 @@ async def test_scene_button_click_fails_and_drops_the_mqtt_connection(
 
     assert "Activating scene scene.sleeping" in caplog.text
     assert "object has no attribute 'call_service'" in caplog.text
-    assert not plate.subscribed
+    assert plate.subscribed
     assert simulator.ha.called_services == []
 
 

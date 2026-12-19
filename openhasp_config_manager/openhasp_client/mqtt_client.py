@@ -137,8 +137,21 @@ class MqttClient:
                 await asyncio.sleep(self._reconnect_interval_seconds)
 
     async def _handle_message(self, message: Message):
-        for topic, callbacks in self._callbacks.items():
-            if message.topic.matches(topic):
-                for callback in callbacks:
-                    # convert topic to string to avoid exposing the aiomqtt.Topic class to the caller
-                    await callback(str(message.topic), message.payload)
+        # convert topic to string to avoid exposing the aiomqtt.Topic class to the caller
+        topic = str(message.topic)
+        for callback in self._callbacks_for(message):
+            try:
+                await callback(topic, message.payload)
+            except Exception:
+                # one broken callback must not drop the connection the others depend on
+                _LOGGER.exception(f"Error in the callback for {topic}")
+
+    def _callbacks_for(self, message: Message) -> List[Callable[[str, bytes], Awaitable[None]]]:
+        """
+        The callbacks subscribed to the topic of the message, as a new list: a callback awaited while handling it can let
+        other tasks subscribe or cancel (e.g. a request awaiting its answer), and a changed dict would stop the iteration
+        with a RuntimeError, which drops the connection.
+        """
+        return [callback
+                for subscribed_topic, callbacks in self._callbacks.items() if message.topic.matches(subscribed_topic)
+                for callback in callbacks]
