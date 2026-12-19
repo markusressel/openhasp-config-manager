@@ -462,6 +462,7 @@ class PageController:
         object_controller.props = dict(props or {})
         object_controller.parent = parent
         object_controller.trigger = trigger
+        object_controller.glyphs = self.plate.glyphs
         object_controller.declaration = object_controller.declaration or _declaration_site()
         self.objects[object_controller.obj_id] = object_controller
 

@@ -12,12 +12,14 @@ from openhasp_config_manager.haad.page import PageController
 from openhasp_config_manager.haad.page.state_updater import StateUpdater
 from openhasp_config_manager.haad.plate import device_factory
 from openhasp_config_manager.haad.plate.deployment import DeploymentController
+from openhasp_config_manager.haad.plate.glyphs import GlyphGuard
 from openhasp_config_manager.haad.plate.scheduler import FocusConfig, PageScheduler
 from openhasp_config_manager.haad.plate.screen import ScreenController
 from openhasp_config_manager.openhasp_client.model.configuration.gui_config import GuiConfig
 from openhasp_config_manager.openhasp_client.model.device import Device
 from openhasp_config_manager.model import ConfigModel
 from openhasp_config_manager.openhasp_client.openhasp import OpenHaspClient
+from openhasp_config_manager.plate_glyphs import device_font_files
 
 
 class ScreenState:
@@ -140,6 +142,13 @@ class PlateController:
             self.device = device
             self._client = device_factory.create_client(device)
 
+        self.glyphs = GlyphGuard(
+            font_files=device_font_files(self.device),
+            font_charset=self.device.config.openhasp_config_manager.device.font_charset,
+            logger=self.controller.logger,
+            plate=self._name,
+        )
+
         self.screen_controller = ScreenController(
             controller=self.controller,
             client=self.client,
@@ -238,6 +247,9 @@ class PlateController:
         """Renders the owned objects of a page into JSONL objects (in memory), see render_page()."""
         screen = self.screen
         rendered = render_page(page, self._config.theme, self.device.config, screen.width, screen.height)
+        for obj in rendered:
+            # in place: the objects are also the `jsonl` of their controllers
+            obj.update(self.glyphs.replace(f"p{obj.get('page')}b{obj.get('id')}", obj, obj.get("text_font")))
         if rendered:
             self.rendered[page.index] = rendered
             if self._layout_dump_dir is not None:

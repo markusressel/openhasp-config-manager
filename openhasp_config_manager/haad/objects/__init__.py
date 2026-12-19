@@ -62,6 +62,8 @@ class ObjectController:
         self.jsonl: Dict[str, Any] = {}
         # whether the object exists on the plate: external objects always, owned ones once their page was pushed
         self.live = False
+        # replaces characters of texts the font doesn't have, set by PageController.add_object_controller()
+        self.glyphs = None
         self._sync_names: List[str] = []
         # what bind() and init() registered, for unbind()
         self._reactions: List[Any] = []
@@ -90,8 +92,12 @@ class ObjectController:
     async def send_properties(self, properties: Dict[str, Any]):
         """Sends properties to the plate, without de-duplication (see set_object_properties())."""
         if self.deferred:
+            # replaced when the page is rendered
             self.props = {**self.props, **properties}
             return
+        if self.glyphs is not None and (self.owned or "text_font" in properties):
+            # the font of an object from the plate's flash is not known, unless it is set here
+            properties = self.glyphs.replace(self.object_id, properties, self.jsonl.get("text_font"))
         await self.client.set_object_properties(obj=self.object_id, properties=properties)
 
     @property

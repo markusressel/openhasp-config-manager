@@ -35,6 +35,10 @@ Open work and known issues. Done items are removed; the git history has them.
   compare a page with a screenshot of it from a plate (`openhasp-config-manager screenshot`).
 - [ ] Placeholders in commands of .cmd files (`p1b2.text=%ip%`): `check` (`placeholder_problems` in
   `gui/domain/source/placeholders.py`) and the editor only know them in .jsonl files.
+- [ ] Characters the fonts don't have (`plate_glyphs.py`): not checked for font files of the device (read the cmap of a `.ttf`,
+  the cmaps of an LVGL `.bin`), in commands of .cmd files (`p1b2.text=…`) and for the fonts of parts (`text_font` with a
+  part/state suffix). Only `latin1` is included: add the other character sets of the firmware (`CHARSETS` of
+  `scripts/plate_glyphs.py`). The preview draws them with the full Roboto Condensed, so it shows what the plate doesn't.
 - [ ] Children of an `obj` container (`parentid` of an object that isn't a tab) are drawn at plate coordinates instead of relative
   to their parent, and not clipped to it. Objects on a tab are (`PlateObjects._nest_items`); extend it to the other parents.
 - [ ] An object on a tab that isn't shown (`val` of the tabview) is invisible, so selecting it (e.g. from the text editor) shows no

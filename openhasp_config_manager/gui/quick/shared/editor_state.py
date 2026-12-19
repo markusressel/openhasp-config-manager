@@ -34,7 +34,7 @@ from openhasp_config_manager.gui.domain.draft.pages_data import OpenHaspDevicePa
 from openhasp_config_manager.gui.domain.draft.part_focus import PartFocus
 from openhasp_config_manager.gui.domain.draft.session import PlateSession
 from openhasp_config_manager.gui.domain.file_tree import default_target_component, relative_config_path
-from openhasp_config_manager.gui.domain.problems import Problem, find_problems
+from openhasp_config_manager.gui.domain.problems import Problem, device_font_files, find_problems
 from openhasp_config_manager.gui.domain.touch_actions import page_command
 from openhasp_config_manager.gui.domain.ui_session import DeviceSession
 from openhasp_config_manager.gui.qtcore.operations import BusyState, OperationStatus
@@ -636,8 +636,12 @@ class EditorState(QObject):
         self.stateChanged.emit()
 
     def _find_problems(self):
-        screen = self.pages_data.device.config.openhasp_config_manager.device.screen
-        self.problems = find_problems(self.page_objects, screen.width, screen.height)
+        device = self.pages_data.device
+        screen = device.config.openhasp_config_manager.device.screen
+        self.problems = find_problems(
+            self.page_objects, screen.width, screen.height, font_files=device_font_files(device),
+            font_charset=device.config.openhasp_config_manager.device.font_charset,
+        )
 
     def validate_property(self, obj: Dict, key: str, value: Any) -> Optional[str]:
         if key == "id" and is_id_used(self.working_objects, obj.get("page"), value, ignore=obj):

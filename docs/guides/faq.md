@@ -21,6 +21,12 @@ bash -c "screen -q -L -Logfile device.log /dev/ttyUSB0 115200 &> /dev/null; tail
 openhasp-config-manager joins the folders of a file into its name on the plate, and the plate limits the length of
 names. Use shorter folder or file names. See [The length of a file name](../configuration/index.md#the-length-of-a-file-name).
 
+## A character of a text is missing on the plate
+
+The fonts of the firmware have far fewer characters than the fonts on your computer: an en dash, curly quotes, `…` or
+an emoji show as nothing. `check` and the GUI report them, with a replacement the font has. See
+[Characters the fonts don't have](../configuration/images-and-fonts.md#characters-the-fonts-dont-have).
+
 ## The upload fails, but `cmd` works
 
 The upload goes over HTTP, commands go over MQTT. Check that the web server of the plate runs and that the `http`
