@@ -395,8 +395,6 @@ published by `.github/workflows/docs.yml` on every push to main.
 
 ## Agent guidelines
 
-- **Git**: do not stage, commit or push unless the user asks for it. Never use `git stash`, `reset` or `checkout` to compare with HEAD, use
-  `git show HEAD:<file>` instead.
 - **Secrets**: never print or copy plate credentials, `secrets.yaml` or MQTT passwords from config directories.
 - **Config directories**: `openhasp-configs/` is the user's real configuration. Read it only for analysis (structure, counts, without
   printing values); run anything that writes on a copy in a temporary directory.

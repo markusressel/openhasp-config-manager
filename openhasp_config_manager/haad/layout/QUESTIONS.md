@@ -17,13 +17,12 @@ that updates its test on purpose.
 
 Each one is pinned by a test in `tests/haad/` (named in brackets).
 
-3. **Switch and scene button clicks don't work and drop the MQTT connection.** `SwitchObjectController._toggle_entity()` calls
+3. **Switch and scene button clicks don't work.** `SwitchObjectController._toggle_entity()` calls
    `controller.get_entity()` and `SceneButtonObjectController` calls `controller.call_service()`; `HaadController` has neither (left
-   over from the AppDaemon API). The `AttributeError` is raised inside `MqttClient`'s message loop, which ends the connection and
-   reconnects after 5 seconds; all plate events in between are lost. Only pages that are not deployed today (markus, bathroom) use
-   them. Fix: `ha.perform_action("homeassistant/toggle", ...)` and `"scene/turn_on"`? And should `MqttClient._handle_message()`
-   isolate callback errors so one broken callback can't end the connection? (`test_switch_click_fails_and_drops_the_mqtt_connection`,
-   `test_scene_button_click_fails_and_drops_the_mqtt_connection`)
+   over from the AppDaemon API). The `AttributeError` is raised inside `MqttClient`'s message loop, which logs it and keeps the
+   connection (it used to end it, until callback errors were isolated on 2026-12-18). Only pages that are not deployed today
+   (markus, bathroom) use them. Fix: `ha.perform_action("homeassistant/toggle", ...)` and `"scene/turn_on"`?
+   (`test_switch_click_fails_and_keeps_the_mqtt_connection`, `test_scene_button_click_fails_and_keeps_the_mqtt_connection`)
 4. **An error in an immediate reaction aborts the whole plate setup.** `react_to(immediately=True)` propagates exceptions out of
    `ObjectController.init()`, through `initialize_objects()` and `PlateController.init()`, into `__failsafe_plate_setup()`, which
    logs it and does not retry. Triggered by: a switch or bar whose entity is `unknown`/`unavailable` at startup (the reaction gets
